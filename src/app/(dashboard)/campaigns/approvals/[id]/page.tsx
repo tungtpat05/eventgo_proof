@@ -73,34 +73,44 @@ export default async function ApprovalDetailPage({ params }: ApprovalDetailPageP
 
   const subRepo = new SupabaseSubmissionRepository();
   const checklistRepo = new SupabaseChecklistRepository();
-  const boothRepo = new SupabaseBoothRepository();
 
-  // Load submissions for all assigned booths
-  const allSubmissions = (
-    await Promise.all(boothIds.map((bId) => subRepo.findByBooth(bId)))
-  ).flat();
+  // Batch load submissions and checklists in parallel for all assigned booths (Eliminates N+1 queries)
+  const [allSubmissions, allChecklistItems] = await Promise.all([
+    subRepo.findByBooths(boothIds),
+    checklistRepo.findByBooths(boothIds),
+  ]);
 
-  // Load criteria & booth mapping
-  const enrichedSubmissions = await Promise.all(
-    allSubmissions.map(async (sub) => {
-      const [booth, checklistItems] = await Promise.all([
-        boothRepo.findById(sub.boothId),
-        checklistRepo.findByBooth(sub.boothId),
-      ]);
-      const checklistItem = checklistItems.find((ci) => ci.id === sub.checklistItemId) || null;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const assignedBoothObj = assignedBooths.find((b: any) => b.id === sub.boothId);
-      const location = assignedBoothObj?.locations || null;
+  const checklistMap = new Map(allChecklistItems.map((ci) => [ci.id, ci]));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const boothMap = new Map<string, any>(assignedBooths.map((b: any) => [b.id, b]));
 
-      return {
-        submission: sub,
-        booth,
-        boothName: booth?.name || t('defaultBoothName'),
-        checklistItem,
-        location,
-      };
-    })
-  );
+  // In-memory criteria & booth mapping (Zero extra database queries)
+  const enrichedSubmissions = allSubmissions.map((sub) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const assignedBoothObj = boothMap.get(sub.boothId);
+    const booth = assignedBoothObj
+      ? {
+          id: assignedBoothObj.id,
+          locationId: assignedBoothObj.location_id,
+          name: assignedBoothObj.name,
+          code: assignedBoothObj.code,
+          description: assignedBoothObj.description,
+          deadline: assignedBoothObj.deadline ? new Date(assignedBoothObj.deadline) : null,
+          createdAt: new Date(assignedBoothObj.created_at),
+          updatedAt: new Date(assignedBoothObj.updated_at),
+        }
+      : null;
+    const checklistItem = checklistMap.get(sub.checklistItemId) || null;
+    const location = assignedBoothObj?.locations || null;
+
+    return {
+      submission: sub,
+      booth,
+      boothName: booth?.name || t('defaultBoothName'),
+      checklistItem,
+      location,
+    };
+  });
 
   const pendingList = enrichedSubmissions.filter((s) => s.submission.status === 'SUBMITTED');
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import * as XLSX from 'xlsx';
+
 import { Campaign, Location } from '@/domain/entities';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/utils';
@@ -29,7 +29,7 @@ export function ReportView({ campaign, locations, locationStats }: ReportViewPro
     window.print();
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     const data = locations.map((loc, idx) => {
       const stat = locationStats?.[loc.id] || { totalChecklists: 0, approvedCount: 0, boothCount: 0 };
       let statusText = tExcel('statusNotConfigured');
@@ -60,6 +60,7 @@ export function ReportView({ campaign, locations, locationStats }: ReportViewPro
       };
     });
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, tExcel('sheetName'));

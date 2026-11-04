@@ -24,7 +24,20 @@ export function CampaignWizard({ initialData, initialStep = 1 }: CampaignWizardP
   // Read step from URL searchParams or fallback to initialStep
   const stepParam = searchParams.get('step');
   const parsedStep = stepParam ? parseInt(stepParam, 10) : initialStep;
-  const currentStep = !isNaN(parsedStep) && parsedStep >= 1 && parsedStep <= 5 ? parsedStep : 1;
+  const initialValidStep = !isNaN(parsedStep) && parsedStep >= 1 && parsedStep <= 5 ? parsedStep : 1;
+  const [currentStep, setCurrentStep] = useState(initialValidStep);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const s = parseInt(params.get('step') || '1', 10);
+      if (!isNaN(s) && s >= 1 && s <= 5) {
+        setCurrentStep(s);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const [isSavedNotify, setIsSavedNotify] = useState(true);
 
@@ -32,7 +45,10 @@ export function CampaignWizard({ initialData, initialStep = 1 }: CampaignWizardP
     // Optimistically update URL
     const url = new URL(window.location.href);
     url.searchParams.set('step', String(step));
-    router.push(url.pathname + url.search);
+    setCurrentStep(step);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', url.pathname + url.search);
+    }
 
     // Persist step to database
     updateWizardStepAction(initialData.campaign.id, step).catch(() => {});

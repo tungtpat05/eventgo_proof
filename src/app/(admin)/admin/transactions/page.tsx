@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import * as XLSX from 'xlsx';
+
 import { getAdminTransactionsAction } from '@/features/admin/actions/admin-actions';
 import { Transaction, TransactionStatus } from '@/domain/entities';
 import { Button } from '@/components/ui/button';
@@ -150,7 +150,7 @@ export default function AdminTransactionsPage() {
     currentPage * ITEMS_PER_PAGE
   );
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filtered.length === 0) {
       alert(t('excelNoDataAlert'));
       return;
@@ -170,6 +170,7 @@ export default function AdminTransactionsPage() {
       [t('colExcelNotes')]: item.notes || '',
     }));
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Giao_Dich');

@@ -91,6 +91,18 @@ export class SupabaseSubmissionRepository implements SubmissionRepository {
     return this.hydrate(data || []);
   }
 
+  async findByBooths(boothIds: string[]): Promise<Submission[]> {
+    if (boothIds.length === 0) return [];
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from('submissions')
+      .select('*')
+      .in('booth_id', boothIds)
+      .order('created_at');
+    if (error) throw new Error(error.message);
+    return this.hydrate(data || []);
+  }
+
   async findByChecklistItem(boothId: string, checklistItemId: string): Promise<Submission | null> {
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase

@@ -71,28 +71,50 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .filter((b: any) => b && b.locations && b.locations.campaign_id === id);
 
-  const boothRepo = new SupabaseBoothRepository();
   const checklistRepo = new SupabaseChecklistRepository();
   const submissionRepo = new SupabaseSubmissionRepository();
 
-  // Load checklist items và submissions cho từng booth
-  const boothsWithData = await Promise.all(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    assignedBooths.map(async (b: any) => {
-      const [fullBooth, checklistItems, submissions] = await Promise.all([
-        boothRepo.findById(b.id),
-        checklistRepo.findByBooth(b.id),
-        submissionRepo.findByBooth(b.id),
-      ]);
-      return {
-        booth: fullBooth!,
-        locationName: b.locations.name,
-        locationAddress: `${b.locations.address}, ${b.locations.city}`,
-        checklistItems,
-        submissions,
-      };
-    })
-  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const boothIds = assignedBooths.map((b: any) => b.id);
+
+  // Batch load checklists and submissions for all assigned booths in parallel (Eliminates N+1 queries)
+  const [allChecklistItems, allSubmissions] = await Promise.all([
+    checklistRepo.findByBooths(boothIds),
+    submissionRepo.findByBooths(boothIds),
+  ]);
+
+  const checklistsByBooth = new Map<string, any[]>();
+  allChecklistItems.forEach((item) => {
+    const list = checklistsByBooth.get(item.boothId) || [];
+    list.push(item);
+    checklistsByBooth.set(item.boothId, list);
+  });
+
+  const submissionsByBooth = new Map<string, any[]>();
+  allSubmissions.forEach((sub) => {
+    const list = submissionsByBooth.get(sub.boothId) || [];
+    list.push(sub);
+    submissionsByBooth.set(sub.boothId, list);
+  });
+
+  // Map booths from the already joined query in memory (Zero extra database queries)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const boothsWithData = assignedBooths.map((b: any) => ({
+    booth: {
+      id: b.id,
+      locationId: b.location_id,
+      name: b.name,
+      code: b.code,
+      description: b.description,
+      deadline: b.deadline ? new Date(b.deadline) : null,
+      createdAt: new Date(b.created_at),
+      updatedAt: new Date(b.updated_at),
+    },
+    locationName: b.locations.name,
+    locationAddress: `${b.locations.address}, ${b.locations.city}`,
+    checklistItems: checklistsByBooth.get(b.id) || [],
+    submissions: submissionsByBooth.get(b.id) || [],
+  }));
 
   return (
     <div className="space-y-6">

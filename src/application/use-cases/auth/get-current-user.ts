@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
 import { UserProfile } from '@/domain/entities';
 import { SubscriptionPlanTier } from '@/domain/enums';
@@ -13,7 +14,7 @@ export interface CurrentUserSession {
  * Retrieves the current authenticated user profile and organization.
  * Falls back to demo session if Supabase environment variables are pending.
  */
-export async function getCurrentUserSession(): Promise<CurrentUserSession | null> {
+export const getCurrentUserSession = cache(async function getCurrentUserSession(): Promise<CurrentUserSession | null> {
   if (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     try {
       const supabase = await createServerSupabaseClient();
@@ -135,4 +136,4 @@ export async function getCurrentUserSession(): Promise<CurrentUserSession | null
 
   // No authenticated session
   return null;
-}
+});

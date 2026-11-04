@@ -20,6 +20,18 @@ function mapChecklistItem(row: ChecklistRow): ChecklistItem {
 }
 
 export class SupabaseChecklistRepository implements ChecklistRepository {
+  async findByBooths(boothIds: string[]): Promise<ChecklistItem[]> {
+    if (boothIds.length === 0) return [];
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from('checklist_items')
+      .select('*')
+      .in('booth_id', boothIds)
+      .order('order_index');
+    if (error) throw new Error(error.message);
+    return (data || []).map(mapChecklistItem);
+  }
+
   async findByBooth(boothId: string): Promise<ChecklistItem[]> {
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase

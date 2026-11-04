@@ -137,8 +137,9 @@ export async function saveCampaignStep1Action(
       return { success: false, error: error.message };
     }
 
-    revalidatePath(`/campaigns/${campaignId}/wizard`);
-    revalidatePath('/campaigns');
+    // Do not revalidate wizard path during field auto-save to avoid triggering
+    // a full server-side re-render of getCampaignWizardDataUseCase (12+ queries).
+    revalidatePath('/campaigns/managed');
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err.message };

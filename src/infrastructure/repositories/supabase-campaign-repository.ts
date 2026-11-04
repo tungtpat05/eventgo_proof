@@ -57,19 +57,26 @@ export class SupabaseCampaignRepository implements CampaignRepository {
 
   async findAccessibleByUser(userId: string): Promise<Campaign[]> {
     const dbClient = env.SUPABASE_SERVICE_ROLE_KEY ? createAdminSupabaseClient() : await createServerSupabaseClient();
-    const [{ data: campaigns, error }, { data: memberships, error: membershipError }] = await Promise.all([
-      dbClient.from('campaigns').select('*').order('created_at', { ascending: false }),
-      dbClient
-        .from('campaign_members')
-        .select('campaign_id, role')
-        .eq('user_id', userId)
-        .eq('status', CampaignMemberStatus.ACTIVE),
-    ]);
+    const { data: memberships, error: membershipError } = await dbClient
+      .from('campaign_members')
+      .select('campaign_id, role')
+      .eq('user_id', userId)
+      .eq('status', CampaignMemberStatus.ACTIVE);
 
-    if (error) throw new Error(error.message);
     if (membershipError) throw new Error(membershipError.message);
+    if (!memberships || memberships.length === 0) return [];
 
     const roleByCampaign = new Map(memberships.map((item) => [item.campaign_id, item.role]));
+    const campaignIds = Array.from(roleByCampaign.keys());
+
+    const { data: campaigns, error } = await dbClient
+      .from('campaigns')
+      .select('*')
+      .in('id', campaignIds)
+      .order('created_at', { ascending: false });
+
+    if (error) throw new Error(error.message);
+
     return (campaigns || []).flatMap((row) => {
       const role = roleByCampaign.get(row.id);
       return role ? [mapCampaign(row, role)] : [];

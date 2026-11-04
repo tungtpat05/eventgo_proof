@@ -38,36 +38,26 @@ export async function getManagedCampaignsWithProgressUseCase(): Promise<Campaign
 
   const boothIds = booths.map((b) => b.id);
 
-  // 3. Fetch checklist item counts per booth
+  // 3. Fetch checklist items, supervisor assignments, and approver assignments in parallel
   const checklistCountsByBooth = new Map<string, number>();
+  const supervisorAssignments = new Set<string>();
+  const approverAssignments = new Set<string>();
+
   if (boothIds.length > 0) {
-    const { data: checklistData } = await supabase
-      .from('checklist_items')
-      .select('booth_id')
-      .in('booth_id', boothIds);
+    const [
+      { data: checklistData },
+      { data: supData },
+      { data: appData },
+    ] = await Promise.all([
+      supabase.from('checklist_items').select('booth_id').in('booth_id', boothIds),
+      supabase.from('booth_supervisor_assignments').select('booth_id').in('booth_id', boothIds),
+      supabase.from('booth_approver_assignments').select('booth_id').in('booth_id', boothIds),
+    ]);
 
     (checklistData || []).forEach((item) => {
       checklistCountsByBooth.set(item.booth_id, (checklistCountsByBooth.get(item.booth_id) || 0) + 1);
     });
-  }
-
-  // 4. Fetch supervisor assignments
-  const supervisorAssignments = new Set<string>();
-  if (boothIds.length > 0) {
-    const { data: supData } = await supabase
-      .from('booth_supervisor_assignments')
-      .select('booth_id')
-      .in('booth_id', boothIds);
     (supData || []).forEach((s) => supervisorAssignments.add(s.booth_id));
-  }
-
-  // 5. Fetch approver assignments
-  const approverAssignments = new Set<string>();
-  if (boothIds.length > 0) {
-    const { data: appData } = await supabase
-      .from('booth_approver_assignments')
-      .select('booth_id')
-      .in('booth_id', boothIds);
     (appData || []).forEach((a) => approverAssignments.add(a.booth_id));
   }
 

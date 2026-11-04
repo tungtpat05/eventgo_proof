@@ -140,7 +140,9 @@ export function ReviewPanel({ submission, location, checklistItem, boothName, ca
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={evi.imageUrl}
+                    src={evi.thumbnailUrl || evi.imageUrl}
+                    loading="lazy"
+                    decoding="async"
                     alt={t('photoBadge', { index: idx + 1 })}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />

@@ -4,6 +4,7 @@ import { ApprovalAction } from '@/domain/enums';
 export interface SubmissionRepository {
   findById(id: string): Promise<Submission | null>;
   findByBooth(boothId: string): Promise<Submission[]>;
+  findByBooths?(boothIds: string[]): Promise<Submission[]>;
   findByChecklistItem(boothId: string, checklistItemId: string): Promise<Submission | null>;
   findPendingReviews(userId: string): Promise<Submission[]>;
   submit(params: {
