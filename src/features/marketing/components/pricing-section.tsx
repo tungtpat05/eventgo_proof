@@ -15,13 +15,14 @@ export function PricingSection() {
       price: t('freePrice'),
       desc: t('freeDesc'),
       highlighted: false,
+      href: '/login',
       features: [
         t('featureCampaigns', { count: 1 }),
         t('featureBooths', { count: 10 }),
         t('featurePhotos'),
         t('featureReports'),
       ],
-      buttonText: t('getStarted'),
+      buttonText: t('planFreeCta'),
       buttonVariant: 'outline' as const,
     },
     {
@@ -29,7 +30,8 @@ export function PricingSection() {
       price: t('starterPrice'),
       desc: t('starterDesc'),
       highlighted: true,
-      badge: 'Phổ biến nhất',
+      badge: t('popularBadge'),
+      href: '/login?plan=starter',
       features: [
         t('featureCampaigns', { count: 5 }),
         t('featureBooths', { count: 50 }),
@@ -37,7 +39,7 @@ export function PricingSection() {
         t('featureReports'),
         t('featureSupport'),
       ],
-      buttonText: t('getStarted'),
+      buttonText: t('planStarterCta'),
       buttonVariant: 'default' as const,
     },
     {
@@ -45,6 +47,7 @@ export function PricingSection() {
       price: t('proPrice'),
       desc: t('proDesc'),
       highlighted: false,
+      href: '/login?plan=pro',
       features: [
         t('featureCampaigns', { count: 20 }),
         t('featureBooths', { count: 200 }),
@@ -52,18 +55,18 @@ export function PricingSection() {
         t('featureReports'),
         t('featureSupport'),
       ],
-      buttonText: t('getStarted'),
+      buttonText: t('planProCta'),
       buttonVariant: 'outline' as const,
     },
   ];
 
   return (
-    <section className="py-16 sm:py-24 bg-white">
+    <section id="pricing" className="py-16 sm:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Bảng giá B2B</span>
+            <span>{t('b2bBadge')}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
             {t('title')}
@@ -116,7 +119,7 @@ export function PricingSection() {
                 </ul>
               </div>
 
-              <Link href="/login" className="w-full">
+              <Link href={plan.href} className="w-full">
                 <Button
                   variant={plan.buttonVariant}
                   className={`w-full font-semibold h-11 text-sm cursor-pointer ${
@@ -135,4 +138,3 @@ export function PricingSection() {
     </section>
   );
 }
-

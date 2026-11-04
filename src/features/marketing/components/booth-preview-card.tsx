@@ -57,23 +57,22 @@ export function BoothPreviewCard() {
               {t('checklistItem')}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              1600x1200px • 1.2MB • JPEG 0.85 Client Compressed
+              {t('photoSpec')}
             </p>
           </div>
 
           <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[11px] px-2.5 py-1 rounded-md flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Chống gian lận: Camera thiết bị trực tiếp</span>
+            <span>{t('antiFraudBadge')}</span>
           </div>
         </div>
 
         {/* Checklist item verified badge */}
         <div className="rounded-lg bg-emerald-50/80 border border-emerald-200/60 p-3 flex items-center justify-between text-xs text-emerald-900">
-          <span className="font-medium">100% Tiêu chí tuân thủ đã phê duyệt</span>
-          <span className="text-emerald-700 font-bold">5 / 5 Checklist Đạt</span>
+          <span className="font-medium">{t('complianceRatio')}</span>
+          <span className="text-emerald-700 font-bold">{t('checklistPass')}</span>
         </div>
       </div>
     </div>
   );
 }
-

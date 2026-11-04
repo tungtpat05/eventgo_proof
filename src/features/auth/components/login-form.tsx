@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { signInWithGoogleAction } from '../actions/auth-actions';
+import { PwaInstallButton } from '@/components/shared/pwa-install-button';
 import {
   ShieldCheck,
   CheckCircle,
@@ -100,6 +101,18 @@ export function LoginForm({ error }: LoginFormProps) {
               <Lock className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
               <span>{t('oauthNote')}</span>
             </div>
+          </div>
+
+          {/* Direct PWA Mobile Install Callout */}
+          <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col items-center gap-2.5">
+            <span className="text-xs text-slate-500 font-medium">
+              {t('installAppPrompt')}
+            </span>
+            <PwaInstallButton
+              variant="outline"
+              size="sm"
+              className="w-full text-xs font-semibold h-10 border-blue-200 text-blue-700 hover:bg-blue-50/80 shadow-2xs"
+            />
           </div>
         </div>
 

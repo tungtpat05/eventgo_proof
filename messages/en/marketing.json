@@ -1,12 +1,14 @@
 {
   "hero": {
     "badge": "Field Evidence B2B SaaS Platform",
+    "brandSubtitle": "Event Booth Acceptance",
     "title": "Control compliance & verify event booths",
     "titleHighlight": "fast and transparent",
     "description": "Comprehensive solution for brands and agencies to oversee hundreds of event booths, capture camera evidence in real time, approve instantly, and export automated reports.",
     "startFreeButton": "Start for free",
     "loginButton": "Log in",
-    "viewDemoButton": "View demo",
+    "viewDemoButton": "View live preview",
+    "featureChecks": "✓ No credit card required • ✓ Free trial • ✓ Instant PWA install",
     "trustTag": "Trusted by leading brand activation and event management teams"
   },
   "stats": {
@@ -35,9 +37,15 @@
     "supervisorName": "Supervisor: John Doe",
     "checklistItem": "Item: Standee & Brand POSM Compliance",
     "statusVerified": "Approved & Verified",
-    "timestamp": "Captured at: 09:45:22"
+    "timestamp": "Captured at: 09:45:22",
+    "photoSpec": "Direct device camera • Client-side compression",
+    "antiFraudBadge": "Anti-fraud: Direct device camera only",
+    "complianceRatio": "100% Verified compliance criteria",
+    "checklistPass": "5 / 5 Checklist Items Passed"
   },
   "pricing": {
+    "b2bBadge": "B2B Pricing",
+    "popularBadge": "Most Popular",
     "title": "Transparent pricing that scales with you",
     "subtitle": "Start completely free, upgrade as your campaigns and booth volume expand.",
     "freePlan": "Free Plan",
@@ -51,6 +59,9 @@
     "proDesc": "For enterprise brands operating nationwide activations",
     "perMonth": "/month",
     "getStarted": "Get Started",
+    "planFreeCta": "Start for free",
+    "planStarterCta": "Choose Starter Plan",
+    "planProCta": "Choose Professional Plan",
     "featureCampaigns": "{count} active campaigns",
     "featureBooths": "Up to {count} booths",
     "featurePhotos": "Secure Cloudinary photo storage",
@@ -58,6 +69,7 @@
     "featureSupport": "24/7 technical support"
   },
   "faq": {
+    "badge": "FAQ",
     "title": "Frequently Asked Questions",
     "subtitle": "Everything you need to know before deploying EventGo Proof for your field teams.",
     "q1": "Do I need to install software from the App Store or Google Play?",
@@ -68,7 +80,13 @@
     "a3": "Yes. The platform exports full Excel spreadsheets containing progress metrics, assigned personnel, and verified evidence photo links."
   },
   "footer": {
+    "brandSubtitle": "B2B Booth Acceptance Platform",
     "desc": "B2B SaaS platform for brand activation campaign management, booth supervision, and professional field evidence compliance.",
+    "techBadge": "PWA Offline Ready • Secure Cloud • 24/7 Availability",
+    "navLogin": "Sign In",
+    "navStartFree": "Start Free",
+    "navDemo": "View Preview",
+    "navPricing": "Pricing",
     "product": "Product",
     "resources": "Resources",
     "company": "Company",
@@ -76,4 +94,3 @@
     "rightsReserved": "All rights reserved."
   }
 }
-

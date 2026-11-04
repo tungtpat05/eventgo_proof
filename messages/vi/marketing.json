@@ -1,12 +1,14 @@
 {
   "hero": {
     "badge": "Nền tảng B2B SaaS Nghiệm thu Hiện trường",
+    "brandSubtitle": "Nghiệm Thu Gian Hàng",
     "title": "Kiểm soát tuân thủ & nghiệm thu gian hàng sự kiện",
     "titleHighlight": "nhanh chóng, minh bạch",
     "description": "Giải pháp toàn diện giúp nhãn hàng và agency giám sát hàng trăm booth sự kiện, chụp ảnh đối soát qua camera thời gian thực, phê duyệt tức thì và xuất báo cáo tự động.",
     "startFreeButton": "Bắt đầu miễn phí",
     "loginButton": "Đăng nhập",
-    "viewDemoButton": "Xem mô phỏng",
+    "viewDemoButton": "Xem giao diện mẫu",
+    "featureChecks": "✓ Không cần thẻ tín dụng • ✓ Miễn phí trải nghiệm • ✓ Cài đặt PWA tức thì",
     "trustTag": "Được tin cậy bởi các đơn vị tổ chức kích hoạt thương hiệu hàng đầu"
   },
   "stats": {
@@ -35,9 +37,15 @@
     "supervisorName": "Giám sát: Nguyễn Văn A",
     "checklistItem": "Hạng mục: Standee & POSM đúng nhận diện",
     "statusVerified": "Đã phê duyệt đạt",
-    "timestamp": "Chụp lúc: 09:45:22"
+    "timestamp": "Chụp lúc: 09:45:22",
+    "photoSpec": "Ảnh camera trực tiếp • Tự động tối ưu dung lượng",
+    "antiFraudBadge": "Chống gian lận: Camera thiết bị trực tiếp",
+    "complianceRatio": "100% Tiêu chí tuân thủ đã phê duyệt",
+    "checklistPass": "5 / 5 Hạng mục Đạt"
   },
   "pricing": {
+    "b2bBadge": "Bảng giá Doanh nghiệp",
+    "popularBadge": "Phổ biến nhất",
     "title": "Bảng giá minh bạch, linh hoạt theo quy mô",
     "subtitle": "Bắt đầu hoàn toàn miễn phí, nâng cấp khi mở rộng số lượng chiến dịch và gian hàng.",
     "freePlan": "Gói Miễn Phí",
@@ -51,6 +59,9 @@
     "proDesc": "Dành cho doanh nghiệp tổ chức quy mô lớn toàn quốc",
     "perMonth": "/tháng",
     "getStarted": "Bắt đầu ngay",
+    "planFreeCta": "Trải nghiệm miễn phí",
+    "planStarterCta": "Chọn gói Khởi Nghiệp",
+    "planProCta": "Chọn gói Chuyên Nghiệp",
     "featureCampaigns": "{count} chiến dịch hoạt động",
     "featureBooths": "Tối đa {count} gian hàng",
     "featurePhotos": "Lưu trữ ảnh Cloudinary an toàn",
@@ -58,6 +69,7 @@
     "featureSupport": "Hỗ trợ kỹ thuật 24/7"
   },
   "faq": {
+    "badge": "Hỏi đáp",
     "title": "Câu hỏi thường gặp",
     "subtitle": "Mọi điều bạn cần biết trước khi triển khai EventGo Proof cho đội ngũ của mình.",
     "q1": "Tôi có cần cài đặt phần mềm từ App Store hay CH Play không?",
@@ -68,7 +80,13 @@
     "a3": "Hoàn toàn được. Hệ thống hỗ trợ xuất file Excel đầy đủ thống kê tiến độ, danh sách nhân sự phụ trách và liên kết ảnh bằng chứng nghiệm thu."
   },
   "footer": {
+    "brandSubtitle": "Nền tảng Nghiệm thu Gian hàng B2B",
     "desc": "Nền tảng B2B SaaS quản lý chiến dịch kích hoạt thương hiệu, giám sát gian hàng và kiểm soát tuân thủ bằng chứng hiện trường chuyên nghiệp.",
+    "techBadge": "Hỗ trợ PWA Ngoại tuyến • Bảo mật Đám mây • Hoạt động 24/7",
+    "navLogin": "Đăng nhập",
+    "navStartFree": "Dùng thử miễn phí",
+    "navDemo": "Xem giao diện mẫu",
+    "navPricing": "Bảng giá",
     "product": "Sản phẩm",
     "resources": "Tài nguyên",
     "company": "Công ty",
@@ -76,4 +94,3 @@
     "rightsReserved": "Bảo lưu mọi quyền."
   }
 }
-

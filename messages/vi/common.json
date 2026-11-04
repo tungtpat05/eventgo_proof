@@ -93,5 +93,19 @@
     "clearSearch": "Xóa tìm kiếm",
     "allOption": "Tất cả",
     "filterApplied": "Đang áp dụng bộ lọc cột này"
+  },
+  "pwa": {
+    "installApp": "Cài đặt App",
+    "installPromptTitle": "Cài đặt ứng dụng EventGo Proof",
+    "installPromptDesc": "Trải nghiệm chụp ảnh nghiệm thu mượt mà, khởi chạy tức thì trên điện thoại không cần mở trình duyệt.",
+    "iosGuideTitle": "Hướng dẫn cài đặt trên iOS (iPhone / iPad)",
+    "iosStep1": "Bấm nút Chia sẻ (Share) ở thanh công cụ trình duyệt Safari",
+    "iosStep2": "Cuộn xuống và chọn \"Thêm vào Màn hình chính\" (Add to Home Screen)",
+    "iosStep3": "Nhấn \"Thêm\" ở góc trên bên phải để hoàn tất",
+    "androidGuideTitle": "Hướng dẫn cài đặt trên Android / Máy tính",
+    "androidStep1": "Bấm vào menu ba chấm (⋮) ở góc phải trình duyệt",
+    "androidStep2": "Chọn \"Cài đặt ứng dụng\" hoặc \"Thêm vào màn hình chính\"",
+    "close": "Đóng",
+    "alreadyInstalled": "Đã cài đặt"
   }
 }

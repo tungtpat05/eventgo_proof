@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Shield, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
+import { PwaInstallButton } from '@/components/shared/pwa-install-button';
 import { BoothPreviewCard } from './booth-preview-card';
 import { useTranslations } from 'next-intl';
 
@@ -26,26 +27,35 @@ export function HeroSection() {
                 EventGo Proof
               </span>
               <span className="block text-[10px] font-medium text-slate-400 uppercase tracking-wider mt-0.5">
-                Nghiệm Thu Gian Hàng
+                {t('brandSubtitle')}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
+
+            {/* Direct PWA Install button in header */}
+            <PwaInstallButton
+              variant="outline"
+              size="sm"
+              className="border-blue-200 text-blue-700 hover:bg-blue-50 text-xs h-8 px-2.5 sm:px-3"
+            />
+
             <Link href="/login">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="font-medium text-slate-700 hover:text-slate-900"
+                className="font-medium text-slate-700 hover:text-slate-900 text-xs sm:text-sm h-8"
               >
                 {t('loginButton')}
               </Button>
             </Link>
+
             <Link href="/login" className="hidden sm:inline-block">
               <Button
                 size="sm"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-xs"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-xs h-8 text-xs sm:text-sm"
               >
                 {t('startFreeButton')}
               </Button>
@@ -86,11 +96,19 @@ export function HeroSection() {
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
+
+              {/* Direct PWA Install in hero action area */}
+              <PwaInstallButton
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto h-12 px-6 text-slate-800 border-slate-300 hover:bg-slate-50 text-sm font-semibold"
+              />
+
               <a href="#demo-preview" className="w-full sm:w-auto">
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="lg"
-                  className="w-full sm:w-auto h-12 px-6 text-slate-700 font-medium border-slate-200 hover:bg-slate-50 cursor-pointer"
+                  className="w-full sm:w-auto h-12 px-5 text-slate-600 hover:text-slate-900 font-medium cursor-pointer"
                 >
                   <Smartphone className="w-4 h-4 mr-1.5 text-slate-500" />
                   <span>{t('viewDemoButton')}</span>
@@ -98,13 +116,13 @@ export function HeroSection() {
               </a>
             </div>
 
-            <p className="text-xs text-slate-400 pt-1">
-              ✓ Không cần thẻ tín dụng • ✓ Miễn phí trải nghiệm • ✓ Cài đặt PWA tức thì
+            <p className="text-xs text-slate-500 pt-1">
+              {t('featureChecks')}
             </p>
           </div>
 
           {/* Right Column: Visual Interactive Mockup */}
-          <div id="demo-preview" className="lg:col-span-5">
+          <div id="demo-preview" className="lg:col-span-5 scroll-mt-20">
             <BoothPreviewCard />
           </div>
         </div>
@@ -132,4 +150,3 @@ export function HeroSection() {
     </div>
   );
 }
-

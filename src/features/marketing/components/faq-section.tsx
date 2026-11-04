@@ -19,7 +19,7 @@ export function FaqSection() {
         <div className="text-center mb-12 space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/60 text-slate-700 text-xs font-semibold">
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>Hỏi đáp</span>
+            <span>{t('badge')}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
             {t('title')}
@@ -48,4 +48,3 @@ export function FaqSection() {
     </section>
   );
 }
-

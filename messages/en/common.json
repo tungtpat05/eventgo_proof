@@ -93,5 +93,19 @@
     "clearSearch": "Clear search",
     "allOption": "All",
     "filterApplied": "Filter applied on this column"
+  },
+  "pwa": {
+    "installApp": "Install App",
+    "installPromptTitle": "Install EventGo Proof App",
+    "installPromptDesc": "Smooth on-site camera evidence capture and instant launch on your mobile device without a browser.",
+    "iosGuideTitle": "Installation Guide for iOS (iPhone / iPad)",
+    "iosStep1": "Tap the Share button on the Safari toolbar",
+    "iosStep2": "Scroll down and select \"Add to Home Screen\"",
+    "iosStep3": "Tap \"Add\" in the top right corner to finish",
+    "androidGuideTitle": "Installation Guide for Android / Desktop",
+    "androidStep1": "Tap the three-dot menu (⋮) in your browser",
+    "androidStep2": "Select \"Install app\" or \"Add to Home screen\"",
+    "close": "Close",
+    "alreadyInstalled": "Installed"
   }
 }

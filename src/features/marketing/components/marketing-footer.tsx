@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { PwaInstallButton } from '@/components/shared/pwa-install-button';
 
 export function MarketingFooter() {
   const t = useTranslations('marketing.footer');
@@ -21,34 +22,41 @@ export function MarketingFooter() {
                 EventGo Proof
               </span>
               <span className="block text-[10px] font-medium text-slate-500 uppercase tracking-wider mt-0.5">
-                B2B SaaS Acceptance Platform
+                {t('brandSubtitle')}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-6 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-400">
             <Link href="/login" className="hover:text-white transition-colors">
-              Đăng nhập
+              {t('navLogin')}
             </Link>
             <Link href="/login" className="hover:text-white transition-colors">
-              Dùng thử miễn phí
+              {t('navStartFree')}
             </Link>
-            <a href="#demo-preview" className="hover:text-white transition-colors">
-              Mô phỏng quy trình
+            <a href="#pricing" className="hover:text-white transition-colors">
+              {t('navPricing')}
             </a>
+            <a href="#demo-preview" className="hover:text-white transition-colors">
+              {t('navDemo')}
+            </a>
+            <PwaInstallButton
+              variant="ghost"
+              size="sm"
+              className="text-xs text-slate-400 hover:text-white hover:bg-slate-800 h-7 px-2"
+            />
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3 text-center sm:text-left">
           <p>
             © {new Date().getFullYear()} EventGo Proof. {t('rightsReserved')}
           </p>
-          <p className="text-[11px] text-slate-600">
-            PWA Enabled • Offline Shell • Next.js 16 App Router
+          <p className="text-[11px] text-slate-500">
+            {t('techBadge')}
           </p>
         </div>
       </div>
     </footer>
   );
 }
-
