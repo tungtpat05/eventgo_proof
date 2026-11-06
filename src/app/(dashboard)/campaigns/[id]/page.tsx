@@ -126,7 +126,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
               )}
               <StatusBadge status={campaign.status} />
               <Badge variant="outline" className="text-xs">
-                {getRoleLabel(campaign.currentUserRole, (k) => tRoles(k.replace('roles.', '') as any))}
+                {getRoleLabel(campaign.currentUserRole, tRoles)}
               </Badge>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{campaign.title}</h1>

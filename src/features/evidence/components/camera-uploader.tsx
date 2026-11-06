@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Camera, X, Loader2 } from 'lucide-react';
+import { Camera, X, Loader2, MapPin, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
 
@@ -9,21 +9,99 @@ export interface CapturedPhoto {
   id: string;
   dataUrl: string;
   fileSizeBytes: number;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationAccuracy?: number | null;
+  capturedAt?: string;
 }
 
 interface CameraUploaderProps {
   photos: CapturedPhoto[];
   onPhotosChange: (photos: CapturedPhoto[]) => void;
   maxPhotos?: number;
+  boothName?: string;
+  locationName?: string;
 }
 
-export function CameraUploader({ photos, onPhotosChange, maxPhotos = 5 }: CameraUploaderProps) {
+interface GeoLocationResult {
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  errorCode?: 'NOT_SUPPORTED' | 'PERMISSION_DENIED' | 'POSITION_UNAVAILABLE' | 'TIMEOUT' | 'UNKNOWN' | null;
+}
+
+const getBrowserLocation = (): Promise<GeoLocationResult> => {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      resolve({ latitude: null, longitude: null, accuracy: null, errorCode: 'NOT_SUPPORTED' });
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        resolve({
+          latitude: Number(pos.coords.latitude.toFixed(6)),
+          longitude: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Math.round(pos.coords.accuracy),
+          errorCode: null,
+        });
+      },
+      (err) => {
+        let code: GeoLocationResult['errorCode'] = 'UNKNOWN';
+        if (err.code === 1) code = 'PERMISSION_DENIED';
+        else if (err.code === 2) code = 'POSITION_UNAVAILABLE';
+        else if (err.code === 3) code = 'TIMEOUT';
+        resolve({ latitude: null, longitude: null, accuracy: null, errorCode: code });
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+    );
+  });
+};
+
+export function CameraUploader({
+  photos,
+  onPhotosChange,
+  maxPhotos = 5,
+  boothName,
+  locationName,
+}: CameraUploaderProps) {
   const t = useTranslations('operations.camera');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCompressing, setIsCompressing] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const cachedGeoRef = useRef<GeoLocationResult | null>(null);
 
-  // Compress image client-side before submission
-  const compressImage = (file: File): Promise<string> => {
+  // Gating check: Bắt buộc định vị GPS trước khi mở máy ảnh/hộp thoại chọn tệp
+  const handleInitiateCapture = async () => {
+    setGpsError(null);
+    setIsLocating(true);
+    const geo = await getBrowserLocation();
+    setIsLocating(false);
+
+    if (geo.latitude === null || geo.longitude === null) {
+      let msg = t('gpsRequiredDesc');
+      if (geo.errorCode === 'PERMISSION_DENIED') {
+        msg = t('gpsDenied');
+      } else if (geo.errorCode === 'POSITION_UNAVAILABLE') {
+        msg = t('gpsUnavailable');
+      } else if (geo.errorCode === 'TIMEOUT') {
+        msg = t('gpsTimeout');
+      }
+      setGpsError(msg);
+      return;
+    }
+
+    cachedGeoRef.current = geo;
+    fileInputRef.current?.click();
+  };
+
+  // Compress image and burn watermarked metadata (Time + GPS + Booth) directly on Canvas
+  const compressAndWatermarkImage = (
+    file: File,
+    geo: GeoLocationResult,
+    capturedDate: Date
+  ): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -52,7 +130,58 @@ export function CameraUploader({ photos, onPhotosChange, maxPhotos = 5 }: Camera
             return;
           }
 
+          // 1. Draw original compressed image
           ctx.drawImage(img, 0, 0, width, height);
+
+          // 2. Draw semi-transparent watermark banner at the bottom
+          const hasLocation = Boolean(boothName || locationName);
+          const lineCount = hasLocation ? 3 : 2;
+          const barHeight = Math.max(76, Math.round(height * (lineCount === 3 ? 0.11 : 0.085)));
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; // Slate-900 with opacity
+          ctx.fillRect(0, height - barHeight, width, barHeight);
+
+          // 3. Render watermark text
+          const fontSize = Math.max(14, Math.min(24, Math.round(barHeight / (lineCount + 1.2))));
+          const lineHeight = fontSize * 1.35;
+          const padX = Math.max(16, Math.round(width * 0.025));
+          let currentY = height - barHeight + fontSize + 10;
+
+          ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+
+          // Line 1: Timestamp GMT+7
+          const timeFormatted = capturedDate.toLocaleString('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          });
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(`🕒 ${timeFormatted} (GMT+7)`, padX, currentY);
+
+          // Line 2: GPS Coordinates
+          currentY += lineHeight;
+          if (geo.latitude !== null && geo.longitude !== null) {
+            ctx.fillStyle = '#34D399'; // Emerald-400
+            const accText = geo.accuracy ? ` (±${geo.accuracy}m)` : '';
+            ctx.fillText(`📍 GPS: ${geo.latitude.toFixed(6)}, ${geo.longitude.toFixed(6)}${accText}`, padX, currentY);
+          } else {
+            ctx.fillStyle = '#F87171'; // Red-400
+            ctx.fillText('📍 GPS: Không xác định', padX, currentY);
+          }
+
+          // Line 3: Booth / Location name
+          if (hasLocation) {
+            currentY += lineHeight;
+            ctx.fillStyle = '#E2E8F0'; // Slate-200
+            const locationText = [boothName, locationName].filter(Boolean).join(' • ');
+            ctx.fillText(`🏢 ${locationText}`, padX, currentY);
+          }
+
+          // 4. Export as compressed JPEG
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
           resolve(compressedDataUrl);
         };
@@ -69,20 +198,40 @@ export function CameraUploader({ photos, onPhotosChange, maxPhotos = 5 }: Camera
     if (!files || files.length === 0) return;
 
     setIsCompressing(true);
+    setGpsError(null);
+
+    // Sử dụng GPS đã xác thực hoặc lấy lại nếu chưa có
+    let geo = cachedGeoRef.current;
+    if (!geo || geo.latitude === null || geo.longitude === null) {
+      geo = await getBrowserLocation();
+    }
+
+    if (geo.latitude === null || geo.longitude === null) {
+      setGpsError(t('gpsMissingPhotosError'));
+      setIsCompressing(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     const newPhotos: CapturedPhoto[] = [];
 
     for (let i = 0; i < files.length; i++) {
       if (photos.length + newPhotos.length >= maxPhotos) break;
       const file = files[i];
+      const captureTime = new Date();
       try {
-        const compressedUrl = await compressImage(file);
+        const compressedUrl = await compressAndWatermarkImage(file, geo, captureTime);
         newPhotos.push({
           id: `photo-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           dataUrl: compressedUrl,
           fileSizeBytes: Math.round((compressedUrl.length * 3) / 4),
+          latitude: geo.latitude,
+          longitude: geo.longitude,
+          locationAccuracy: geo.accuracy,
+          capturedAt: captureTime.toISOString(),
         });
       } catch (err) {
-        console.error('Lỗi nén ảnh:', err);
+        console.error('Lỗi nén và đóng dấu ảnh:', err);
       }
     }
 
@@ -107,15 +256,48 @@ export function CameraUploader({ photos, onPhotosChange, maxPhotos = 5 }: Camera
         className="hidden"
       />
 
+      {/* Banner cảnh báo GPS nếu bị chặn hoặc chưa bật */}
+      {gpsError && (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-bold text-red-800">{t('gpsRequiredTitle')}</p>
+              <p className="text-[11px] leading-relaxed text-red-600">{gpsError}</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleInitiateCapture}
+            disabled={isLocating}
+            className="h-7 text-xs border-red-200 text-red-700 hover:bg-red-100 shrink-0 self-end sm:self-auto cursor-pointer"
+          >
+            {isLocating ? (
+              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+            ) : (
+              <RefreshCw className="h-3 w-3 mr-1" />
+            )}
+            {t('retryGps')}
+          </Button>
+        </div>
+      )}
+
       {/* Action Buttons */}
       <div className="flex gap-2">
         <Button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isCompressing || photos.length >= maxPhotos}
+          onClick={handleInitiateCapture}
+          disabled={isLocating || isCompressing || photos.length >= maxPhotos}
           className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2 h-11 text-sm font-semibold cursor-pointer"
         >
-          {isCompressing ? (
+          {isLocating ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('gpsAcquiring')}
+            </>
+          ) : isCompressing ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('optimizing')}
@@ -146,12 +328,20 @@ export function CameraUploader({ photos, onPhotosChange, maxPhotos = 5 }: Camera
               <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] px-1 rounded font-medium">
                 #{index + 1}
               </span>
+
+              {photo.latitude !== undefined && photo.latitude !== null && (
+                <span className="absolute bottom-1 right-1 bg-emerald-600/90 text-white text-[9px] px-1 rounded font-semibold flex items-center gap-0.5">
+                  <MapPin className="h-2.5 w-2.5" />
+                  {t('gpsBadge')}
+                </span>
+              )}
+
               <button
                 type="button"
                 onClick={() => handleRemovePhoto(photo.id)}
-                className="absolute top-1 right-1 h-6 w-6 rounded-full bg-red-600 text-white flex items-center justify-center shadow-md hover:bg-red-700 cursor-pointer"
+                className="absolute top-1 right-1 h-5 w-5 rounded-full bg-red-600/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3 w-3" />
               </button>
             </div>
           ))}

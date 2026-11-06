@@ -324,7 +324,8 @@ export interface Database {
           id: string;
           booth_id: string;
           checklist_item_id: string;
-          assigned_approver_member_id: string;
+          assigned_approver_member_id: string | null;
+          current_round: number;
           status: SubmissionStatus;
           notes: string | null;
           submitted_by: string;
@@ -336,14 +337,16 @@ export interface Database {
           id?: string;
           booth_id: string;
           checklist_item_id: string;
-          assigned_approver_member_id: string;
+          assigned_approver_member_id?: string | null;
+          current_round?: number;
           status?: SubmissionStatus;
           notes?: string | null;
           submitted_by: string;
           submitted_at?: string | null;
         },
         {
-          assigned_approver_member_id?: string;
+          assigned_approver_member_id?: string | null;
+          current_round?: number;
           status?: SubmissionStatus;
           notes?: string | null;
           submitted_by?: string;
@@ -355,6 +358,7 @@ export interface Database {
         {
           id: string;
           submission_id: string;
+          round_number: number;
           image_url: string;
           thumbnail_url: string | null;
           cloudinary_public_id: string;
@@ -362,15 +366,24 @@ export interface Database {
           width: number | null;
           height: number | null;
           uploaded_by: string;
+          latitude: number | null;
+          longitude: number | null;
+          location_accuracy: number | null;
+          captured_at: string;
           created_at: string;
         },
         {
           id?: string;
           submission_id: string;
+          round_number?: number;
           image_url: string;
           thumbnail_url?: string | null;
           cloudinary_public_id: string;
           uploaded_by: string;
+          latitude?: number | null;
+          longitude?: number | null;
+          location_accuracy?: number | null;
+          captured_at?: string;
         },
         Record<string, never>
       >;

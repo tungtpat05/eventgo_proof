@@ -11,7 +11,15 @@ export interface SubmissionRepository {
     boothId: string;
     checklistItemId: string;
     notes?: string;
-    photos: Array<{ imageUrl: string; thumbnailUrl?: string; cloudinaryPublicId: string }>;
+    photos: Array<{
+      imageUrl: string;
+      thumbnailUrl?: string;
+      cloudinaryPublicId: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      locationAccuracy?: number | null;
+      capturedAt?: string | null;
+    }>;
   }): Promise<Submission>;
   review(params: {
     submissionId: string;

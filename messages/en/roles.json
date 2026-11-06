@@ -43,5 +43,13 @@
     "STAFFING": "Staff & Uniforms",
     "CONDITION": "Cleanliness & Condition",
     "OTHER": "Other Criteria"
-  }
+  },
+  "MANAGER": "Campaign Manager",
+  "SUPERVISOR": "Site Supervisor",
+  "APPROVER": "Evidence Approver",
+  "ACTIVE": "Active",
+  "REVOKED": "Revoked",
+  "PENDING": "Pending Activation",
+  "ACCEPTED": "Joined",
+  "EXPIRED": "Expired"
 }

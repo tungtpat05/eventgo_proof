@@ -35,6 +35,11 @@ export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSub
       return;
     }
 
+    if (photos.some((p) => p.latitude === null || p.latitude === undefined || p.longitude === null || p.longitude === undefined)) {
+      setMessage({ text: 'Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ.', isError: true });
+      return;
+    }
+
     setIsSubmitting(true);
     setMessage(null);
 
@@ -131,7 +136,11 @@ export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSub
               <label className="text-xs font-semibold uppercase text-slate-700">
                 Ảnh bằng chứng thực tế * (Tối đa 5 ảnh)
               </label>
-              <CameraUploader photos={photos} onPhotosChange={setPhotos} />
+              <CameraUploader
+                photos={photos}
+                onPhotosChange={setPhotos}
+                locationName={location.name}
+              />
             </div>
 
             {/* Field Notes */}

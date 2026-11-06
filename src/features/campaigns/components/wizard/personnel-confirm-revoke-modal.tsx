@@ -117,7 +117,7 @@ export function PersonnelConfirmRevokeModal({
             <div className="flex items-center justify-between">
               <span className="text-slate-500 font-medium">{t('labelRole')}</span>
               <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
-                {getRoleLabel(personnel.role, (k) => tRoles(k.replace('roles.', '') as any))}
+                {getRoleLabel(personnel.role, tRoles)}
               </span>
             </div>
           </div>
@@ -152,7 +152,7 @@ export function PersonnelConfirmRevokeModal({
                       </div>
                     </div>
                     <span className="shrink-0 text-[10px] font-semibold text-amber-800 bg-amber-100/60 px-1.5 py-0.5 rounded">
-                      {getRoleLabel(b.role as CampaignRole, (k) => tRoles(k.replace('roles.', '') as any))}
+                      {getRoleLabel(b.role as CampaignRole, tRoles)}
                     </span>
                   </div>
                 ))}

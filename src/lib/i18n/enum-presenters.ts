@@ -9,7 +9,9 @@ import {
 
 type TranslateFn = (key: string) => string;
 
-export function getRoleLabel(role: CampaignRole, t: TranslateFn): string {
+export function getRoleLabel(role?: CampaignRole | string | null, t?: TranslateFn): string {
+  if (!role) return '—';
+  if (!t) return String(role);
   switch (role) {
     case CampaignRole.MANAGER:
       return t('roles.MANAGER');
@@ -18,7 +20,7 @@ export function getRoleLabel(role: CampaignRole, t: TranslateFn): string {
     case CampaignRole.APPROVER:
       return t('roles.APPROVER');
     default:
-      return role;
+      return String(role);
   }
 }
 
@@ -52,14 +54,16 @@ export function getCampaignStatusLabel(status: CampaignStatus, t: TranslateFn): 
   }
 }
 
-export function getMemberStatusLabel(status: CampaignMemberStatus, t: TranslateFn): string {
+export function getMemberStatusLabel(status?: CampaignMemberStatus | string | null, t?: TranslateFn): string {
+  if (!status) return '—';
+  if (!t) return String(status);
   switch (status) {
     case CampaignMemberStatus.ACTIVE:
       return t('memberStatus.ACTIVE');
     case CampaignMemberStatus.REVOKED:
       return t('memberStatus.REVOKED');
     default:
-      return status;
+      return String(status);
   }
 }
 

@@ -480,18 +480,18 @@ export function CampaignWorkspace({
                               className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs focus:ring-2 focus:ring-blue-600"
                             >
                               <option value={CampaignRole.SUPERVISOR}>
-                                {getRoleLabel(CampaignRole.SUPERVISOR, (k) => tRoles(k.replace('roles.', '') as any))}
+                                {getRoleLabel(CampaignRole.SUPERVISOR, tRoles)}
                               </option>
                               <option value={CampaignRole.APPROVER}>
-                                {getRoleLabel(CampaignRole.APPROVER, (k) => tRoles(k.replace('roles.', '') as any))}
+                                {getRoleLabel(CampaignRole.APPROVER, tRoles)}
                               </option>
                               <option value={CampaignRole.MANAGER}>
-                                {getRoleLabel(CampaignRole.MANAGER, (k) => tRoles(k.replace('roles.', '') as any))}
+                                {getRoleLabel(CampaignRole.MANAGER, tRoles)}
                               </option>
                             </select>
                           ) : (
                             <span className="font-semibold text-slate-700">
-                              {getRoleLabel(member.role, (k) => tRoles(k.replace('roles.', '') as any))}
+                              {getRoleLabel(member.role, tRoles)}
                             </span>
                           )}
                         </td>
@@ -500,11 +500,11 @@ export function CampaignWorkspace({
                           {member.status === CampaignMemberStatus.ACTIVE ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                               <CheckCircle2 className="h-3 w-3" />
-                              {getMemberStatusLabel(member.status, (k) => tRoles(k.replace('memberStatus.', '') as any))}
+                              {getMemberStatusLabel(member.status, tRoles)}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                              {getMemberStatusLabel(member.status, (k) => tRoles(k.replace('memberStatus.', '') as any))}
+                              {getMemberStatusLabel(member.status, tRoles)}
                             </span>
                           )}
                         </td>
@@ -553,7 +553,7 @@ export function CampaignWorkspace({
                         <div>
                           <span className="font-semibold text-slate-900">{inv.email}</span>
                           <span className="ml-2 text-slate-500 font-medium">
-                            ({getRoleLabel(inv.role, (k) => tRoles(k.replace('roles.', '') as any))})
+                            ({getRoleLabel(inv.role, tRoles)})
                           </span>
                           <span className="ml-2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.2 text-[10px] font-medium">
                             {tRoles('inviteStatus.PENDING')}
@@ -611,11 +611,13 @@ export function CampaignWorkspace({
                       <span>
                         {tCamp('team.auditEntry', {
                           oldRole: h.previousRole
-                            ? getRoleLabel(h.previousRole as CampaignRole, (k) => tRoles(k.replace('roles.', '') as any))
+                            ? getRoleLabel(h.previousRole as CampaignRole, tRoles)
                             : '—',
-                          oldStatus: h.previousStatus || '—',
-                          newRole: getRoleLabel(h.newRole as CampaignRole, (k) => tRoles(k.replace('roles.', '') as any)),
-                          newStatus: h.newStatus,
+                          oldStatus: h.previousStatus
+                            ? getMemberStatusLabel(h.previousStatus as CampaignMemberStatus, tRoles)
+                            : '—',
+                          newRole: getRoleLabel(h.newRole as CampaignRole, tRoles),
+                          newStatus: getMemberStatusLabel(h.newStatus as CampaignMemberStatus, tRoles),
                         })}
                       </span>
                     </div>

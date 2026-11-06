@@ -12,6 +12,7 @@ function mapEvidence(row: EvidenceRow): Evidence {
   return {
     id: row.id,
     submissionId: row.submission_id,
+    roundNumber: row.round_number || 1,
     imageUrl: row.image_url,
     thumbnailUrl: row.thumbnail_url,
     cloudinaryPublicId: row.cloudinary_public_id,
@@ -19,6 +20,10 @@ function mapEvidence(row: EvidenceRow): Evidence {
     width: row.width,
     height: row.height,
     uploadedBy: row.uploaded_by,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    locationAccuracy: row.location_accuracy,
+    capturedAt: row.captured_at ? new Date(row.captured_at) : null,
     createdAt: new Date(row.created_at),
   };
 }
@@ -40,6 +45,7 @@ function mapSubmission(row: SubmissionRow, evidence: Evidence[] = [], history: A
     boothId: row.booth_id,
     checklistItemId: row.checklist_item_id,
     assignedApproverMemberId: row.assigned_approver_member_id,
+    currentRound: row.current_round || 1,
     status: row.status,
     notes: row.notes,
     submittedBy: row.submitted_by,
@@ -127,12 +133,29 @@ export class SupabaseSubmissionRepository implements SubmissionRepository {
     if (membershipError) throw new Error(membershipError.message);
     if (!memberships || memberships.length === 0) return [];
 
-    const { data, error } = await supabase
+    const memberIds = memberships.map((membership) => membership.id);
+
+    // Tìm các booth được phân công cho các membership này để không bỏ sót submission chưa gắn approver_member_id
+    const { data: boothAssignments } = await supabase
+      .from('booth_approver_assignments')
+      .select('booth_id')
+      .in('approver_member_id', memberIds);
+    const boothIds = (boothAssignments || []).map((b) => b.booth_id);
+
+    let query = supabase
       .from('submissions')
       .select('*')
-      .in('assigned_approver_member_id', memberships.map((membership) => membership.id))
-      .eq('status', SubmissionStatus.SUBMITTED)
-      .order('submitted_at');
+      .eq('status', SubmissionStatus.SUBMITTED);
+
+    if (boothIds.length > 0) {
+      query = query.or(
+        `assigned_approver_member_id.in.(${memberIds.join(',')}),booth_id.in.(${boothIds.join(',')})`
+      );
+    } else {
+      query = query.in('assigned_approver_member_id', memberIds);
+    }
+
+    const { data, error } = await query.order('submitted_at');
     if (error) throw new Error(error.message);
     return this.hydrate(data || []);
   }
@@ -141,7 +164,15 @@ export class SupabaseSubmissionRepository implements SubmissionRepository {
     boothId: string;
     checklistItemId: string;
     notes?: string;
-    photos: Array<{ imageUrl: string; thumbnailUrl?: string; cloudinaryPublicId: string }>;
+    photos: Array<{
+      imageUrl: string;
+      thumbnailUrl?: string;
+      cloudinaryPublicId: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      locationAccuracy?: number | null;
+      capturedAt?: string | null;
+    }>;
   }): Promise<Submission> {
     const supabase = await createServerSupabaseClient();
     const { data: submissionId, error } = await supabase.rpc('submit_evidence', {

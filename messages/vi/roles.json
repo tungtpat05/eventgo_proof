@@ -43,5 +43,13 @@
     "STAFFING": "Nhân sự & Đồng phục",
     "CONDITION": "Vệ sinh & Tình trạng",
     "OTHER": "Tiêu chí khác"
-  }
+  },
+  "MANAGER": "Quản lý chiến dịch",
+  "SUPERVISOR": "Giám sát hiện trường",
+  "APPROVER": "Người kiểm duyệt",
+  "ACTIVE": "Đang hoạt động",
+  "REVOKED": "Đã thu hồi",
+  "PENDING": "Chờ kích hoạt",
+  "ACCEPTED": "Đã tham gia",
+  "EXPIRED": "Đã hết hạn"
 }

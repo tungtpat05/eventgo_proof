@@ -77,7 +77,7 @@ export function CampaignCard({ campaign, locationsCount = 0 }: CampaignCardProps
       <CardContent className="pb-3 space-y-2">
         <div className="flex items-center justify-between text-xs">
           <Badge variant="outline" className="text-[11px] font-medium text-slate-700">
-            {getRoleLabel(campaign.currentUserRole, (k) => tRoles(k.replace('roles.', '') as any))}
+            {getRoleLabel(campaign.currentUserRole, tRoles)}
           </Badge>
 
           {/* Phân biệt rõ loại tiến độ: Setup vs Runtime */}

@@ -29,18 +29,24 @@ export default async function ApprovalCampaignsPage() {
   const pendingSubmissions = session ? await subRepo.findPendingReviews(session.user.id) : [];
 
   const pendingByCampaign: Record<string, number> = {};
-  if (session?.user && campaigns.length > 0) {
+  if (session?.user && campaigns.length > 0 && pendingSubmissions.length > 0) {
     const supabase = await createServerSupabaseClient();
-    const { data: memberships } = await supabase
-      .from('campaign_members')
-      .select('id, campaign_id')
-      .eq('user_id', session.user.id)
-      .eq('role', CampaignRole.APPROVER)
-      .eq('status', CampaignMemberStatus.ACTIVE);
+    const boothIds = Array.from(new Set(pendingSubmissions.map((s) => s.boothId)));
+    const { data: boothLocations } = await supabase
+      .from('booths')
+      .select('id, locations(campaign_id)')
+      .in('id', boothIds);
 
-    const memberToCampaign = new Map((memberships || []).map((m) => [m.id, m.campaign_id]));
-    (pendingSubmissions || []).forEach((sub) => {
-      const campId = memberToCampaign.get(sub.assignedApproverMemberId);
+    const boothToCampaign = new Map<string, string>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (boothLocations || []).forEach((b: any) => {
+      if (b.locations?.campaign_id) {
+        boothToCampaign.set(b.id, b.locations.campaign_id);
+      }
+    });
+
+    pendingSubmissions.forEach((sub) => {
+      const campId = boothToCampaign.get(sub.boothId);
       if (campId) {
         pendingByCampaign[campId] = (pendingByCampaign[campId] || 0) + 1;
       }
