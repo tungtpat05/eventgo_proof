@@ -31,6 +31,8 @@ Hệ thống đã được triển khai chính thức trên môi trường Produ
 
 ---
 
+<img width="1916" height="902" alt="image" src="https://github.com/user-attachments/assets/82d98223-4a8f-45be-b490-2fe4975e426b" />
+
 ## 🎯 Quy trình nghiệp vụ cốt lõi (Core Workflow)
 
 Hệ thống kết nối các bên tham gia trong suốt vòng đời của chiến dịch kích hoạt thương hiệu:
