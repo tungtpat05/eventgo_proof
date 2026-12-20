@@ -11,21 +11,8 @@ import {
   resendAdminInviteEmailAction,
 } from '@/features/admin/actions/admin-actions';
 import { UserProfile, SystemAdminInvite } from '@/domain/entities';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { formatDateTime } from '@/lib/utils';
-import {
-  UserPlus,
-  Mail,
-  ShieldCheck,
-  Trash2,
-  Clock,
-  Loader2,
-  CheckCircle2,
-  Send,
-  Copy,
-  Check,
-} from 'lucide-react';
+import { Loader2, Send, Copy, Check } from 'lucide-react';
 
 function AdminAvatar({ fullName, avatarUrl }: { fullName: string; avatarUrl?: string | null }) {
   const [imgError, setImgError] = useState(false);
@@ -35,14 +22,14 @@ function AdminAvatar({ fullName, avatarUrl }: { fullName: string; avatarUrl?: st
   }, [avatarUrl]);
 
   return (
-    <div className="h-10 w-10 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-bold text-sm overflow-hidden shrink-0 shadow-xs">
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--ad-bg)] text-xs font-semibold text-[var(--ad-fg)] overflow-hidden">
       {avatarUrl && !imgError ? (
         <img
           src={avatarUrl}
           alt={fullName || 'Admin avatar'}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          className="h-full w-full object-cover"
+          className="size-full object-cover"
         />
       ) : (
         <span>{fullName ? fullName.charAt(0).toUpperCase() : 'A'}</span>
@@ -100,8 +87,8 @@ export function AdminMembersView({
       try {
         await resendAdminInviteEmailAction(inviteId);
         alert(t('alertResendSuccess'));
-      } catch (err: any) {
-        alert(err.message || 'Error resending email');
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Error resending email');
       }
     });
   };
@@ -122,12 +109,16 @@ export function AdminMembersView({
           alert(
             t('alertInviteFallback', {
               email: res.email,
-              error: res.emailError || (locale === 'en' ? 'Email could not be sent due to unconfigured SMTP' : 'Chưa gửi được email do thiếu cấu hình SMTP'),
+              error:
+                res.emailError ||
+                (locale === 'en'
+                  ? 'Email could not be sent due to unconfigured SMTP'
+                  : 'Chưa gửi được email do thiếu cấu hình SMTP'),
             })
           );
         }
-      } catch (err: any) {
-        alert(err.message || 'Error inviting admin');
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Error inviting admin');
       }
     });
   };
@@ -139,8 +130,8 @@ export function AdminMembersView({
         await revokeAdminAction(userId);
         await loadData();
         router.refresh();
-      } catch (err: any) {
-        alert(err.message || 'Error revoking admin');
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Error revoking admin');
       }
     });
   };
@@ -151,172 +142,157 @@ export function AdminMembersView({
         await revokeInviteAction(inviteId);
         await loadData();
         router.refresh();
-      } catch (err: any) {
-        alert(err.message || 'Error cancelling invite');
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Error cancelling invite');
       }
     });
   };
 
   return (
-    <div className="space-y-8 max-w-5xl">
-      {/* Invite Box */}
-      <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div className="flex items-center gap-2 text-slate-900 font-bold text-base">
-          <UserPlus className="h-5 w-5 text-blue-600" />
-          <span>{t('inviteTitle')}</span>
-        </div>
-        <p className="text-xs text-slate-500">
-          {t('inviteDesc')}
-        </p>
+    <div className="max-w-4xl space-y-6">
+      <h1 className="text-xl font-semibold tracking-tight text-[var(--ad-fg)]">{t('title')}</h1>
 
-        <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="email"
-              required
-              placeholder={t('inputPlaceholder')}
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-          <Button
+      {/* Invite Form Card */}
+      <section className="rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-5 space-y-3">
+        <h2 className="text-base font-semibold text-[var(--ad-fg)]">{t('inviteTitle')}</h2>
+        <p className="text-xs text-pretty text-[var(--ad-muted)]">{t('inviteDesc')}</p>
+
+        <form onSubmit={handleInvite} className="flex flex-col gap-2.5 sm:flex-row">
+          <input
+            type="email"
+            required
+            placeholder={t('inputPlaceholder')}
+            value={emailInput}
+            onChange={(e) => setEmailInput(e.target.value)}
+            className="h-11 sm:h-10 w-full sm:flex-1 shrink-0 rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3.5 text-sm text-[var(--ad-fg)] placeholder:text-[var(--ad-muted)] outline-hidden focus:border-[var(--ad-border-focus)] focus:ring-2 focus:ring-[var(--ad-ring-focus)]"
+          />
+          <button
             type="submit"
-            disabled={isPending || !emailInput}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5 shrink-0"
+            disabled={isPending || !emailInput.trim()}
+            className="inline-flex h-11 sm:h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--ad-primary)] px-4 text-sm font-medium text-[var(--ad-primary-fg)] transition-colors duration-75 hover:bg-[var(--ad-primary-hover)] cursor-pointer disabled:opacity-50"
           >
-            {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
-            {t('sendInviteBtn')}
-          </Button>
+            {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            <span>{t('sendInviteBtn')}</span>
+          </button>
         </form>
-      </div>
+      </section>
 
       {/* Active Admins List */}
-      <div className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          {t('activeAdminsTitle', { count: admins.length })}
-        </h2>
-
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100 overflow-hidden">
-          {admins.map((admin) => (
-            <div key={admin.id} className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors">
-              <div className="flex items-center gap-3">
-                <AdminAvatar fullName={admin.fullName} avatarUrl={admin.avatarUrl} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                    {admin.fullName}
-                    <Badge className="bg-blue-50 text-blue-700 border-blue-200 text-[10px]">
-                      System Admin
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-slate-500">{admin.email}</p>
-                </div>
-              </div>
-
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => handleRevokeAdmin(admin.id)}
-                disabled={isPending || admins.length <= 1}
-                className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1"
-                title={admins.length <= 1 ? t('cannotRevokeOnlyAdmin') : t('revoke')}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                {t('revoke')}
-              </Button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Pending Invites List */}
-      {invites.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Clock className="h-5 w-5 text-amber-500" />
-            {t('pendingInvitesTitle', { count: invites.filter((i) => i.status === 'PENDING').length })}
+      <section className="overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
+        <header className="border-b border-[var(--ad-border)] px-5 py-4">
+          <h2 className="text-base font-semibold text-[var(--ad-fg)]">
+            {t('activeAdminsTitle', { count: admins.length })}
           </h2>
-
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100 overflow-hidden">
-            {invites.map((invite) => (
-              <div key={invite.id} className="p-4 flex items-center justify-between text-xs">
-                <div>
-                  <p className="font-semibold text-slate-800">{invite.email}</p>
-                  <div className="text-slate-400 text-[11px] mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span>{t('sentAt', { date: formatDateTime(invite.createdAt, locale) })}</span>
-                    {invite.status === 'ACCEPTED' && invite.acceptedAt && (
-                      <>
-                        <span className="text-slate-300">•</span>
-                        <span className="text-emerald-600 font-medium">
-                          {t('activatedAt', { date: formatDateTime(invite.acceptedAt, locale) })}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {invite.status === 'PENDING' ? (
-                    <>
-                      <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs gap-1 mr-1">
-                        <Clock className="h-3 w-3" />
-                        {t('pendingStatus')}
-                      </Badge>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleCopyInviteLink(invite.email)}
-                        className="text-xs h-7 px-2 gap-1 border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-200 cursor-pointer"
-                        title={t('copyLink')}
-                      >
-                        {copiedEmail === invite.email ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-600" />
-                            <span className="text-emerald-600 font-medium">{t('copiedLink')}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5 text-slate-500" />
-                            <span>{t('copyLink')}</span>
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleResendEmail(invite.id)}
-                        disabled={isPending}
-                        className="text-xs h-7 px-2 gap-1 border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-200 cursor-pointer"
-                        title={t('resendEmail')}
-                      >
-                        <Send className="h-3 w-3 text-slate-500" />
-                        <span>{t('resendEmail')}</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleRevokeInvite(invite.id)}
-                        disabled={isPending}
-                        className="text-xs h-7 px-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title={t('cancelInvite')}
-                      >
-                        <Trash2 className="h-3 w-3 mr-0.5" />
-                        {t('cancelInvite')}
-                      </Button>
-                    </>
-                  ) : (
-                    <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1">
-                      <CheckCircle2 className="h-3 w-3" />
-                      {t('activatedStatus')}
-                    </Badge>
-                  )}
+        </header>
+        <ul className="divide-y divide-[var(--ad-border)]">
+          {admins.map((admin) => (
+            <li key={admin.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <AdminAvatar fullName={admin.fullName} avatarUrl={admin.avatarUrl} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-[var(--ad-fg)]">{admin.fullName}</p>
+                  <p className="truncate text-xs text-[var(--ad-muted)]">{admin.email}</p>
                 </div>
               </div>
+
+              {admins.length <= 1 ? (
+                <span className="shrink-0 text-xs text-[var(--ad-muted)]">
+                  {t('currentlySignedIn')}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleRevokeAdmin(admin.id)}
+                  disabled={isPending}
+                  title={t('revoke')}
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:border-transparent hover:bg-[var(--ad-danger-bg)] hover:text-[var(--ad-danger)] disabled:opacity-50"
+                >
+                  {t('revoke')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Pending / Past Invites */}
+      {invites.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
+          <header className="border-b border-[var(--ad-border)] px-5 py-4">
+            <h2 className="text-base font-semibold text-[var(--ad-fg)]">
+              {t('pendingInvitesTitle', {
+                count: invites.filter((i) => i.status === 'PENDING').length,
+              })}
+            </h2>
+          </header>
+          <ul className="divide-y divide-[var(--ad-border)]">
+            {invites.map((invite) => (
+              <li
+                key={invite.id}
+                className="flex flex-col gap-2.5 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-medium text-[var(--ad-fg)]">
+                      {invite.email}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)]">
+                      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                      <span>
+                        {invite.status === 'PENDING' ? t('pendingStatus') : t('activatedStatus')}
+                      </span>
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[var(--ad-muted)]">
+                    {t('sentAt', { date: formatDateTime(invite.createdAt, locale) })}
+                    {invite.status === 'ACCEPTED' && invite.acceptedAt
+                      ? ` · ${t('activatedAt', { date: formatDateTime(invite.acceptedAt, locale) })}`
+                      : ''}
+                  </p>
+                </div>
+
+                {invite.status === 'PENDING' && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyInviteLink(invite.email)}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-2.5 text-xs font-medium text-[var(--ad-fg)] hover:bg-[var(--ad-btn-hover)]"
+                    >
+                      {copiedEmail === invite.email ? (
+                        <>
+                          <Check className="size-3.5" aria-hidden="true" />
+                          <span>{t('copiedLink')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3.5" aria-hidden="true" />
+                          <span>{t('copyLink')}</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleResendEmail(invite.id)}
+                      disabled={isPending}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-2.5 text-xs font-medium text-[var(--ad-fg)] hover:bg-[var(--ad-btn-hover)] disabled:opacity-50"
+                    >
+                      <Send className="size-3" aria-hidden="true" />
+                      <span>{t('resendEmail')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRevokeInvite(invite.id)}
+                      disabled={isPending}
+                      className="inline-flex h-8 cursor-pointer items-center rounded-lg px-2.5 text-xs font-medium text-[var(--ad-muted)] transition-colors hover:bg-[var(--ad-danger-bg)] hover:text-[var(--ad-danger)] disabled:opacity-50"
+                    >
+                      {t('cancelInvite')}
+                    </button>
+                  </div>
+                )}
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
     </div>
   );

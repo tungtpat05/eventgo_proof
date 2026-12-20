@@ -3,28 +3,47 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import type { AdminOverviewData } from '@/features/admin/queries/admin-queries';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import {
-  Users,
-  Flag,
-  DollarSign,
-  ArrowRight,
-  CreditCard,
-  ListChecks,
-  TrendingUp,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  Package,
-  Landmark,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { TransactionStatus } from '@/domain/entities';
+import { TransactionStatus } from '@/domain/enums';
+import { Receipt } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 export interface AdminDashboardViewProps {
   initialData: AdminOverviewData;
+}
+
+function formatAxisTick(value: number): string {
+  if (value <= 0) return '0';
+  if (value >= 1_000_000_000) {
+    const b = value / 1_000_000_000;
+    return Number.isInteger(b) ? `${b}B` : `${b.toFixed(1)}B`;
+  }
+  if (value >= 1_000_000) {
+    const m = value / 1_000_000;
+    return Number.isInteger(m) ? `${m}M` : `${m.toFixed(1)}M`;
+  }
+  if (value >= 1_000) {
+    return `${Math.round(value / 1_000)}K`;
+  }
+  return String(value);
+}
+
+function computeChartScale(amounts: number[]): { max: number; ticks: string[] } {
+  const peak = Math.max(...amounts, 0);
+  if (peak <= 0) {
+    return { max: 30_000, ticks: ['30K', '20K', '10K', '0'] };
+  }
+
+  const rawStep = peak / 3;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const fraction = rawStep / magnitude;
+  let niceStep = magnitude;
+  if (fraction > 5) niceStep = 10 * magnitude;
+  else if (fraction > 2) niceStep = 5 * magnitude;
+  else if (fraction > 1) niceStep = 2 * magnitude;
+
+  const max = Math.max(niceStep * 3, 3000);
+  const ticks = [max, Math.round((max * 2) / 3), Math.round(max / 3), 0].map(formatAxisTick);
+  return { max, ticks };
 }
 
 export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
@@ -35,372 +54,277 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
     setData(initialData);
   }, [initialData]);
 
-  const conversionRate = data.totalUsers > 0
-    ? Math.round((data.paidSubscriptions / data.totalUsers) * 100)
-    : 0;
+  const conversionRate =
+    data.totalUsers > 0 ? Math.round((data.paidSubscriptions / data.totalUsers) * 100) : 0;
+
+  const growthNum = data.revenueGrowthRate || 0;
+  const growthText = `${growthNum >= 0 ? '+' : ''}${growthNum}%`;
 
   const kpis = [
     {
+      id: 'revenue',
       label: t('kpiTotalRevenue'),
-      value: `${data.totalRevenue.toLocaleString('vi-VN')} đ`,
-      desc: t('kpiRevenueDesc'),
-      icon: DollarSign,
-      color: 'text-emerald-600 bg-emerald-50 border-emerald-200',
-      badge: `${(data.revenueGrowthRate || 0) >= 0 ? '+' : ''}${data.revenueGrowthRate || 0}%`,
-      badgeColor: (data.revenueGrowthRate || 0) >= 0
-        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-        : 'bg-rose-50 text-rose-700 border-rose-200',
+      value: `${data.totalRevenue.toLocaleString('vi-VN')}\u00A0đ`,
+      sub: t('vsPreviousMonth', { growth: growthText }),
     },
     {
+      id: 'users',
       label: t('kpiTotalUsers'),
       value: data.totalUsers.toString(),
-      desc: t('kpiUsersDesc'),
-      icon: Users,
-      color: 'text-blue-600 bg-blue-50 border-blue-200',
-      badge: t('kpiUsersActive'),
-      badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
+      sub: null,
     },
     {
+      id: 'campaigns',
       label: t('kpiActiveCampaigns'),
       value: data.activeCampaigns.toString(),
-      desc: t('kpiCampaignsDesc'),
-      icon: Flag,
-      color: 'text-indigo-600 bg-indigo-50 border-indigo-200',
-      badge: t('kpiGpsTracking'),
-      badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      sub: null,
     },
     {
+      id: 'paid',
       label: t('kpiPaidSubscribers'),
       value: data.paidSubscriptions.toString(),
-      desc: t('kpiPaidSubscriptionsDesc'),
-      icon: CreditCard,
-      color: 'text-purple-600 bg-purple-50 border-purple-200',
-      badge: t('kpiConversionRateBadge', { rate: conversionRate }),
-      badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
+      sub: t('kpiConversionRateBadge', { rate: conversionRate }),
     },
   ];
 
-  // Real 6-month revenue trend from database
   const monthlyRevenue = data.monthlyRevenue || [];
+  const { max: chartMax, ticks: yTicks } = computeChartScale(monthlyRevenue.map((m) => m.amount));
 
   const planDist = data.planDistribution || { free: 0, starter: 0, pro: 0 };
   const totalSubCount = planDist.free + planDist.starter + planDist.pro;
   const freePct = totalSubCount > 0 ? Math.round((planDist.free / totalSubCount) * 100) : 0;
-  const starterPct = totalSubCount > 0 ? Math.round((planDist.starter / totalSubCount) * 100) : 0;
   const proPct = totalSubCount > 0 ? Math.round((planDist.pro / totalSubCount) * 100) : 0;
+  const starterPct = totalSubCount > 0 ? Math.round((planDist.starter / totalSubCount) * 100) : 0;
 
-  const getTxnStatusBadge = (status: string) => {
-    switch (status) {
-      case TransactionStatus.SUCCESS:
-        return (
-          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1 text-[11px] font-medium">
-            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-            {t('statusSuccess')}
-          </Badge>
-        );
-      case TransactionStatus.PENDING:
-        return (
-          <Badge className="bg-amber-50 text-amber-700 border-amber-200 gap-1 text-[11px] font-medium">
-            <Clock className="h-3 w-3 text-amber-600" />
-            {t('statusPending')}
-          </Badge>
-        );
-      default:
-        return (
-          <Badge className="bg-rose-50 text-rose-700 border-rose-200 gap-1 text-[11px] font-medium">
-            <XCircle className="h-3 w-3 text-rose-600" />
-            {status}
-          </Badge>
-        );
-    }
+  const tierRows = [
+    { tier: 'FREE', label: t('freePlanLabel'), count: planDist.free, pct: freePct },
+    { tier: 'PRO', label: t('proPlanLabel'), count: planDist.pro, pct: proPct },
+    { tier: 'STARTER', label: t('starterPlanLabel'), count: planDist.starter, pct: starterPct },
+  ];
+
+  const renderStatusPill = (status: TransactionStatus | string) => {
+    let label = status;
+    if (status === TransactionStatus.SUCCESS) label = t('statusSuccess');
+    else if (status === TransactionStatus.PENDING) label = t('statusPending');
+
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)]">
+        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* Header Summary */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {t('title')}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            {t('desc')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/transactions"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-xs"
-          >
-            <span>{t('reconcileVietQR')}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+    <div className="space-y-4 sm:space-y-5">
+      {/* Minimal Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ad-fg)]">
+          {t('title')}
+        </h1>
+        <Link
+          href="/admin/transactions"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--ad-primary)] px-4 text-sm font-medium text-[var(--ad-primary-fg)] transition-colors duration-75 hover:bg-[var(--ad-primary-hover)] w-fit"
+        >
+          <Receipt className="size-4 shrink-0" aria-hidden="true" />
+          <span>{t('reconcileVietQR')}</span>
+        </Link>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((kpi, idx) => {
-          const Icon = kpi.icon;
-          return (
-            <Card key={idx} className="border-slate-200 bg-white shadow-xs hover:shadow-md transition-shadow rounded-2xl">
-              <CardContent className="p-5 flex items-start justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{kpi.label}</p>
-                  </div>
-                  <p className="text-2xl font-extrabold text-slate-900 mt-1.5 tracking-tight">{kpi.value}</p>
-                  <p className="text-[11px] text-slate-400 mt-1">{kpi.desc}</p>
-                </div>
-                <div className={`p-2.5 rounded-xl border ${kpi.color} shrink-0`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+      {/* Shared 4-Metric Hairline Card */}
+      <section className="grid grid-cols-2 divide-x divide-y divide-[var(--ad-border)] overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] lg:grid-cols-4 lg:divide-y-0">
+        {kpis.map((kpi) => (
+          <div key={kpi.id} className="min-w-0 p-4 sm:p-5">
+            <p className="truncate text-sm font-medium text-[var(--ad-muted)]">{kpi.label}</p>
+            <p className="mt-2 whitespace-nowrap text-2xl font-semibold tabular-nums text-[var(--ad-fg)]">
+              {kpi.value}
+            </p>
+            {kpi.sub && (
+              <p className="mt-1 text-xs text-pretty text-[var(--ad-muted)]">{kpi.sub}</p>
+            )}
+          </div>
+        ))}
+      </section>
 
-      {/* Analytics Grid: Revenue Trend & Plan Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left (7 cols): Revenue Trend Chart */}
-        <Card className="lg:col-span-7 border-slate-200 bg-white shadow-xs rounded-2xl">
-          <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-emerald-600" />
+      {/* Asymmetric 2:1 Analytics Grid */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 items-stretch">
+        {/* Left (2 cols): 6-Month Revenue Bar Chart with True Y-Axis */}
+        <section className="lg:col-span-2 flex flex-col rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-5">
+          <header className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-balance text-[var(--ad-fg)]">
                 {t('revenueGrowthTitle')}
-              </CardTitle>
-              <CardDescription className="text-xs text-slate-500">
-                {t('revenueGrowthDesc')}
-              </CardDescription>
-            </div>
-            <Badge
-              className={cn(
-                'font-semibold text-xs',
-                (data.revenueGrowthRate || 0) > 0
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : (data.revenueGrowthRate || 0) < 0
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                  : 'bg-slate-100 text-slate-700 border-slate-200'
-              )}
-            >
-              {t('vsPreviousMonth', { growth: (data.revenueGrowthRate || 0) > 0 ? `+${data.revenueGrowthRate}%` : `${data.revenueGrowthRate || 0}%` })}
-            </Badge>
-          </CardHeader>
-          <CardContent className="pt-6 pb-5">
-            <div className="h-56 flex items-end justify-between gap-3 px-2 pt-4">
-              {monthlyRevenue.map((item, idx) => (
-                <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
-                  <div className="text-[10px] font-semibold text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                    {item.amount > 0 ? (item.amount >= 1000000 ? `${(item.amount / 1000000).toFixed(1)}M` : `${(item.amount / 1000).toFixed(0)}K`) : '0 đ'}
-                  </div>
-                  <div
-                    className={cn(
-                      'w-full max-w-[42px] rounded-t-xl transition-all duration-300 group-hover:brightness-110 shadow-xs',
-                      item.amount > 0
-                        ? item.isCurrent
-                          ? 'bg-gradient-to-t from-blue-600 to-indigo-500'
-                          : 'bg-slate-300 hover:bg-slate-400'
-                        : 'bg-slate-100 hover:bg-slate-200'
-                    )}
-                    style={{ height: item.height }}
-                    title={`${item.fullMonthName}: ${item.amount.toLocaleString('vi-VN')} đ (${item.count} giao dịch)`}
-                  />
-                  <span className={cn('text-xs font-semibold', item.isCurrent ? 'text-blue-700 font-bold' : 'text-slate-500')}>
-                    {item.month}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-600 inline-block" />
-                {t('currentMonth', { month: data.currentMonthLabel || 'Tháng này' })}
-              </span>
-              <span>{t('cumulativeRevenue')}<strong className="text-slate-900">{data.totalRevenue.toLocaleString('vi-VN')} đ</strong></span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Right (5 cols): Plan Distribution & Quota Stats */}
-        <Card className="lg:col-span-5 border-slate-200 bg-white shadow-xs rounded-2xl">
-          <CardHeader className="pb-3 border-b border-slate-100">
-            <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Package className="h-4 w-4 text-blue-600" />
-              {t('planDistTitle')}
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500">
-              {t('planDistDesc')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-6 pb-5 space-y-5">
-            {/* Pro Plan */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-purple-600 inline-block" />
-                  {t('proPlanLabel')}
+              </h2>
+              <div className="mt-1 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
+                <p className="text-2xl font-semibold tabular-nums whitespace-nowrap text-[var(--ad-fg)]">
+                  {data.totalRevenue.toLocaleString('vi-VN')}&nbsp;đ
+                </p>
+                <span className="inline-flex items-center rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)] whitespace-nowrap">
+                  {t('vsPreviousMonth', { growth: `${growthNum > 0 ? '+' : ''}${growthNum}%` })}
                 </span>
-                <span className="font-bold text-slate-900">{t('customerCount', { count: planDist.pro, pct: proPct })}</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-purple-600 rounded-full" style={{ width: `${proPct}%` }} />
               </div>
             </div>
+          </header>
 
-            {/* Starter Plan */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-blue-600 inline-block" />
-                  {t('starterPlanLabel')}
-                </span>
-                <span className="font-bold text-slate-900">{t('customerCount', { count: planDist.starter, pct: starterPct })}</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-blue-600 rounded-full" style={{ width: `${starterPct}%` }} />
-              </div>
-            </div>
-
-            {/* Free Plan */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-400 inline-block" />
-                  {t('freePlanLabel')}
-                </span>
-                <span className="font-bold text-slate-900">{t('customerCount', { count: planDist.free, pct: freePct })}</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-slate-400 rounded-full" style={{ width: `${freePct}%` }} />
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100">
-              <Link
-                href="/admin/subscriptions"
-                className="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center justify-between cursor-pointer"
-              >
-                <span>{t('viewSubscriptions')}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Bottom Section: Recent Activity & Quick Navigation */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left (7 cols): Recent Transactions Feed */}
-        <Card className="lg:col-span-7 border-slate-200 bg-white shadow-xs rounded-2xl overflow-hidden">
-          <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-emerald-600" />
-                {t('recentTxnTitle')}
-              </CardTitle>
-              <CardDescription className="text-xs text-slate-500">
-                {t('recentTxnDesc')}
-              </CardDescription>
-            </div>
-            <Link
-              href="/admin/transactions"
-              className="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1"
-            >
-              <span>{t('viewAll')}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </CardHeader>
-
-          <CardContent className="p-0">
-            {data.recentTransactions && data.recentTransactions.length > 0 ? (
-              <div className="divide-y divide-slate-100 text-xs">
-                {data.recentTransactions.map((tx) => (
-                  <div key={tx.id} className="p-4 flex items-center justify-between hover:bg-slate-50/70 transition-colors">
-                    <div className="min-w-0 pr-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-slate-900">{tx.transactionCode}</span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                          {tx.plan}
-                        </span>
-                      </div>
-                      <p className="text-slate-500 truncate mt-0.5 font-medium">
-                        {tx.customerName} {tx.customerEmail ? `(${tx.customerEmail})` : ''}
-                      </p>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <p className="font-bold text-slate-900 text-sm">
-                        {tx.amount.toLocaleString('vi-VN')} đ
-                      </p>
-                      <div className="mt-1">{getTxnStatusBadge(tx.status)}</div>
-                    </div>
-                  </div>
+          {monthlyRevenue.length > 0 ? (
+            <div className="mt-5 flex flex-1 gap-3 min-h-[13rem] min-w-0">
+              {/* Real Y-Axis */}
+              <div className="flex flex-col justify-between pb-7 text-right text-xs tabular-nums text-[var(--ad-muted)] select-none shrink-0">
+                {yTicks.map((tk, i) => (
+                  <span key={`${tk}-${i}`}>{tk}</span>
                 ))}
               </div>
-            ) : (
-              <div className="p-8 text-center text-xs text-slate-400">
-                {t('noRecentTxns')}
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
-        {/* Right (5 cols): Quick Operational Center */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">
-            {t('quickShortcuts')}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
-            <Link href="/admin/subscriptions" className="group">
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs hover:border-blue-500 hover:shadow-md transition-all flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <CreditCard className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{t('manageUserPlans')}</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{t('manageUserPlansDesc')}</p>
-                  </div>
+              {/* Gridlines + Column Bars */}
+              <div className="relative flex flex-1 flex-col min-w-0 overflow-hidden">
+                <div className="pointer-events-none absolute inset-x-0 top-2 bottom-7 flex flex-col justify-between">
+                  {yTicks.map((_, i) => (
+                    <div key={i} className="border-t border-[var(--ad-border)]" />
+                  ))}
                 </div>
-                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
-              </div>
-            </Link>
 
-            <Link href="/admin/templates" className="group">
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs hover:border-blue-500 hover:shadow-md transition-all flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <ListChecks className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{t('checklistLibrary')}</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{t('checklistLibraryDesc')}</p>
-                  </div>
-                </div>
-                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-purple-600 transition-colors shrink-0" />
-              </div>
-            </Link>
+                <div className="relative z-10 flex flex-1 items-end gap-2 sm:gap-3 pt-2 min-w-0">
+                  {monthlyRevenue.map((item, idx) => {
+                    const pct =
+                      item.amount > 0 ? Math.max(8, Math.round((item.amount / chartMax) * 100)) : 2;
+                    const valueLabel = item.amount > 0 ? formatAxisTick(item.amount) : '0';
 
-            <Link href="/admin/payment-settings" className="group">
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs hover:border-blue-500 hover:shadow-md transition-all flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Landmark className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{t('paymentConfig')}</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{t('paymentConfigDesc')}</p>
-                  </div>
+                    return (
+                      <div
+                        key={idx}
+                        title={`${item.fullMonthName}: ${item.amount.toLocaleString('vi-VN')} đ (${item.count})`}
+                        className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+                      >
+                        <span
+                          className={`max-w-full truncate text-xs font-medium tabular-nums ${
+                            item.amount > 0 ? 'text-[var(--ad-fg)]' : 'text-[var(--ad-muted)]'
+                          }`}
+                        >
+                          {valueLabel}
+                        </span>
+                        <div
+                          className={`mx-auto w-full max-w-8 rounded-t-md ${
+                            item.amount === 0
+                              ? 'bg-black/10'
+                              : item.isCurrent
+                              ? 'bg-[var(--ad-chart-fill)]/50'
+                              : 'bg-[var(--ad-chart-fill)]'
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
-                <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-emerald-600 transition-colors shrink-0" />
+
+                <div className="mt-2 flex gap-2 sm:gap-3 border-t border-[var(--ad-border)] pt-2 min-w-0">
+                  {monthlyRevenue.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className={`min-w-0 flex-1 truncate text-center text-xs ${
+                        item.isCurrent ? 'font-medium text-[var(--ad-fg)]' : 'text-[var(--ad-muted)]'
+                      }`}
+                    >
+                      {item.month}
+                    </span>
+                  ))}
+                </div>
               </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 min-h-[12rem] items-center justify-center text-xs text-[var(--ad-muted)]">
+              {t('noRecentTxns')}
+            </div>
+          )}
+        </section>
+
+        {/* Right (1 col): Plan Distribution */}
+        <section className="flex flex-col rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-5">
+          <header className="mb-4 flex min-h-8 items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-balance text-[var(--ad-fg)]">
+              {t('planDistTitle')}
+            </h2>
+            <Link
+              href="/admin/subscriptions"
+              className="inline-flex h-8 shrink-0 items-center text-sm font-medium whitespace-nowrap text-[var(--ad-fg)]/75 transition-colors hover:text-[var(--ad-fg)] hover:underline"
+            >
+              {t('viewSubscriptions')}
             </Link>
-          </div>
-        </div>
+          </header>
+
+          <ul className="space-y-4">
+            {tierRows.map((row) => (
+              <li key={row.tier}>
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="font-medium text-[var(--ad-fg)]">{row.label}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-[var(--ad-muted)]">
+                    <strong className="font-medium text-[var(--ad-fg)]">{row.count}</strong> ({row.pct}%)
+                  </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/5">
+                  <div
+                    className="h-full rounded-full bg-[var(--ad-chart-fill)]"
+                    style={{ width: `${row.pct}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
+
+      {/* Bottom Section: Recent PayOS Transactions */}
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
+        <header className="flex items-center justify-between gap-3 border-b border-[var(--ad-border)] px-5 py-4">
+          <h2 className="text-base font-semibold text-balance text-[var(--ad-fg)]">
+            {t('recentTxnTitle')}
+          </h2>
+          <Link
+            href="/admin/transactions"
+            className="inline-flex h-8 shrink-0 items-center text-sm font-medium whitespace-nowrap text-[var(--ad-fg)]/75 transition-colors hover:text-[var(--ad-fg)] hover:underline"
+          >
+            {t('viewAll')}
+          </Link>
+        </header>
+
+        {data.recentTransactions && data.recentTransactions.length > 0 ? (
+          <ul className="divide-y divide-[var(--ad-border)]">
+            {data.recentTransactions.map((tx) => (
+              <li key={tx.id} className="px-5 py-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="truncate font-mono text-xs font-semibold text-[var(--ad-fg)]"
+                      title={tx.transactionCode}
+                    >
+                      {tx.transactionCode}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[var(--ad-bg)] px-2 py-0.5 text-xs font-medium text-[var(--ad-muted)]">
+                      {tx.plan}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums whitespace-nowrap text-[var(--ad-fg)]">
+                    {tx.amount.toLocaleString('vi-VN')}&nbsp;đ
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <p
+                    className="min-w-0 truncate text-xs text-[var(--ad-muted)]"
+                    title={tx.customerEmail ? `${tx.customerName} (${tx.customerEmail})` : tx.customerName}
+                  >
+                    <span className="font-medium text-[var(--ad-fg)]/80">{tx.customerName}</span>
+                  </p>
+                  <div className="shrink-0">{renderStatusPill(tx.status)}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="p-8 text-center text-xs text-[var(--ad-muted)]">
+            {t('noRecentTxns')}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,53 +1,52 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
-  Wallet,
   Package,
   RefreshCw,
   Receipt,
   Landmark,
   ListChecks,
-  UserCheck,
   ShieldCheck,
   ChevronDown,
+  ExternalLink,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAdminLayout } from '../context/admin-layout-context';
+import { ProductBrand } from '@/components/product-brand/product-brand';
+import { switchPersonaViewAction } from '@/features/auth/actions/auth-actions';
 import { useTranslations } from 'next-intl';
 
 export function AdminSidebar() {
   const pathname = usePathname();
   const t = useTranslations('admin.sidebar');
-  const { sidebarOpen, closeSidebar } = useAdminLayout();
-  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const { sidebarOpen, closeSidebar, sidebarCollapsed } = useAdminLayout();
 
-  // Nhóm các route liên quan đến tiền & thanh toán
-  const billingSubRoutes = [
-    { href: '/admin/plans', label: t('plans'), icon: Package },
-    { href: '/admin/subscriptions', label: t('subscriptions'), icon: RefreshCw },
+  const billingRoutes = [
     { href: '/admin/transactions', label: t('transactions'), icon: Receipt },
+    { href: '/admin/subscriptions', label: t('subscriptions'), icon: RefreshCw },
+    { href: '/admin/plans', label: t('plans'), icon: Package },
     { href: '/admin/payment-settings', label: t('paymentSettings'), icon: Landmark },
   ];
 
-  const isBillingActive = billingSubRoutes.some((item) =>
-    pathname.startsWith(item.href)
-  );
+  const systemRoutes = [
+    { href: '/admin/templates', label: t('checklistTemplates'), icon: ListChecks },
+    { href: '/admin/admins', label: t('admins'), icon: ShieldCheck },
+  ];
 
+  const isBillingActive = billingRoutes.some((item) => pathname.startsWith(item.href));
   const [isBillingOpen, setIsBillingOpen] = useState(true);
 
-  // Tự động mở submenu khi người dùng duyệt đến một trong các trang thuộc nhóm
   useEffect(() => {
     if (isBillingActive) {
       setIsBillingOpen(true);
     }
   }, [isBillingActive]);
 
-  // Handle ESC key to close mobile drawer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && sidebarOpen) {
@@ -58,190 +57,184 @@ export function AdminSidebar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [sidebarOpen, closeSidebar]);
 
-  const renderNavContent = (isMobile = false) => (
-    <div className="flex-1 flex flex-col min-h-0 bg-slate-900 text-white">
-      {/* Logo / Title */}
-      <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-sm">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="font-bold text-sm tracking-tight text-white block">EventGo Admin</span>
-            <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-medium">
-              {t('systemSubtitle')}
-            </span>
-          </div>
-        </div>
-        {isMobile && (
-          <button
-            type="button"
-            onClick={closeSidebar}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-            aria-label={t('closeMenu')}
-          >
-            <X className="h-5 w-5" />
-          </button>
+  const isOverviewActive = pathname === '/admin/dashboard' || pathname === '/admin';
+
+  const renderNavLink = (
+    href: string,
+    label: string,
+    Icon: React.ComponentType<{ className?: string }>,
+    active: boolean,
+    isMobile: boolean,
+    collapsed: boolean
+  ) => (
+    <Link
+      key={href}
+      href={href}
+      title={label}
+      aria-current={active ? 'page' : undefined}
+      onClick={() => isMobile && closeSidebar()}
+      className={cn(
+        'flex h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 text-sm transition-colors cursor-pointer',
+        active
+          ? 'bg-[var(--ad-secondary)] font-medium text-[var(--ad-primary)]'
+          : 'text-[var(--ad-fg)]/75 hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)]'
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      <span
+        className={cn(
+          'min-w-0 flex-1 truncate transition-opacity duration-150',
+          collapsed && 'opacity-0 pointer-events-none'
         )}
-      </div>
+      >
+        {label}
+      </span>
+    </Link>
+  );
 
-      {/* Navigation Links */}
-      <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
-        {/* 1. Tổng quan */}
-        <Link
-          href="/admin/dashboard"
-          onClick={() => isMobile && closeSidebar()}
-          className={cn(
-            'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer',
-            pathname === '/admin/dashboard' || pathname === '/admin'
-              ? 'bg-blue-600 text-white font-semibold shadow-xs'
-              : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-          )}
-        >
-          <LayoutDashboard
-            className={cn(
-              'h-4 w-4',
-              pathname === '/admin/dashboard' || pathname === '/admin'
-                ? 'text-white'
-                : 'text-blue-400'
-            )}
-          />
-          <span>{t('dashboard')}</span>
-        </Link>
+  const renderContent = (isMobile = false) => {
+    const collapsed = !isMobile && sidebarCollapsed;
 
-        {/* 2. Nhóm: Thanh toán & Gói dịch vụ (Collapsible Dropdown) */}
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => setIsBillingOpen((prev) => !prev)}
-            className={cn(
-              'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors select-none cursor-pointer',
-              isBillingActive
-                ? 'text-white font-semibold bg-slate-800/50'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-            )}
+    return (
+      <div className="flex flex-1 flex-col min-h-0 bg-[var(--ad-surface)] text-[var(--ad-fg)]">
+        {/* Top brand bar matching sticky header h-16 */}
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--ad-border)] px-4">
+          <Link
+            href="/admin/dashboard"
+            onClick={() => isMobile && closeSidebar()}
+            className="flex min-w-0 items-center outline-hidden"
           >
-            <div className="flex items-center gap-3">
-              <Wallet className={cn('h-4 w-4', isBillingActive ? 'text-blue-400' : 'text-slate-400')} />
-              <span>{t('billing')}</span>
-            </div>
-            <ChevronDown
+            <ProductBrand name={t('brandName')} collapsed={collapsed} />
+          </Link>
+
+          {isMobile && (
+            <button
+              type="button"
+              onClick={closeSidebar}
+              aria-label={t('closeMenu')}
+              className="flex size-8 items-center justify-center rounded-lg text-[var(--ad-muted)] hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)] transition-colors cursor-pointer"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Navigation links */}
+        <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label={t('adminMenu')}>
+          <div className="flex flex-col gap-1">
+            {renderNavLink('/admin/dashboard', t('dashboard'), LayoutDashboard, isOverviewActive, isMobile, collapsed)}
+          </div>
+
+          {/* Group 1: Billing */}
+          <div className="mt-4 relative">
+            {collapsed && (
+              <div className="flex h-10 items-center px-3" aria-hidden="true">
+                <span className="block h-px w-4 bg-[var(--ad-border-strong)]" />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsBillingOpen((prev) => !prev)}
+              aria-expanded={isBillingOpen}
               className={cn(
-                'h-4 w-4 text-slate-400 transition-transform duration-200',
-                isBillingOpen ? 'rotate-0' : '-rotate-90'
+                'flex h-10 w-full items-center rounded-xl px-3 text-xs font-medium uppercase tracking-wide text-[var(--ad-muted)] transition-colors hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)] cursor-pointer select-none',
+                collapsed && 'hidden'
               )}
-            />
-          </button>
+            >
+              <span className="truncate">{t('billing')}</span>
+              <ChevronDown
+                className={cn(
+                  'ml-auto size-4 shrink-0 transition-transform duration-200',
+                  !isBillingOpen && '-rotate-90'
+                )}
+              />
+            </button>
 
-          {/* Submenu Items */}
-          {isBillingOpen && (
-            <div className="mt-1 pl-3 space-y-1 border-l-2 border-slate-800 ml-4">
-              {billingSubRoutes.map((subItem) => {
-                const SubIcon = subItem.icon;
-                const isSubActive = pathname === subItem.href || pathname.startsWith(subItem.href + '/');
+            <div
+              className={cn(
+                'grid transition-[grid-template-rows] duration-200 ease-out',
+                collapsed || isBillingOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+              )}
+            >
+              <div className="flex min-h-0 flex-col gap-1 overflow-hidden">
+                {billingRoutes.map((sub) => {
+                  const active = pathname === sub.href || pathname.startsWith(sub.href + '/');
+                  return renderNavLink(sub.href, sub.label, sub.icon, active, isMobile, collapsed);
+                })}
+              </div>
+            </div>
+          </div>
 
-                return (
-                  <Link
-                    key={subItem.href}
-                    href={subItem.href}
-                    onClick={() => isMobile && closeSidebar()}
-                    className={cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer',
-                      isSubActive
-                        ? 'bg-slate-800 text-white font-semibold shadow-xs ring-1 ring-slate-700/60'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                    )}
-                  >
-                    <SubIcon
-                      className={cn(
-                        'h-4 w-4 shrink-0',
-                        isSubActive ? 'text-blue-400' : 'text-slate-400'
-                      )}
-                    />
-                    <span>{subItem.label}</span>
-                  </Link>
-                );
+          {/* Group 2: System */}
+          <div className="mt-4 relative">
+            {collapsed && (
+              <div className="flex h-10 items-center px-3" aria-hidden="true">
+                <span className="block h-px w-4 bg-[var(--ad-border-strong)]" />
+              </div>
+            )}
+            {!collapsed && (
+              <div className="flex h-10 items-center px-3 text-xs font-medium uppercase tracking-wide text-[var(--ad-muted)] select-none">
+                <span className="truncate">{t('systemGroup')}</span>
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
+              {systemRoutes.map((sub) => {
+                const active = pathname.startsWith(sub.href);
+                return renderNavLink(sub.href, sub.label, sub.icon, active, isMobile, collapsed);
               })}
             </div>
-          )}
-        </div>
+          </div>
+        </nav>
 
-        {/* 3. Mẫu Checklist */}
-        <Link
-          href="/admin/templates"
-          onClick={() => isMobile && closeSidebar()}
-          className={cn(
-            'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer',
-            pathname.startsWith('/admin/templates')
-              ? 'bg-blue-600 text-white font-semibold shadow-xs'
-              : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-          )}
-        >
-          <ListChecks
-            className={cn(
-              'h-4 w-4',
-              pathname.startsWith('/admin/templates') ? 'text-white' : 'text-blue-400'
-            )}
-          />
-          <span>{t('checklistTemplates')}</span>
-        </Link>
-
-        {/* 4. Quản trị viên */}
-        <Link
-          href="/admin/admins"
-          onClick={() => isMobile && closeSidebar()}
-          className={cn(
-            'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer',
-            pathname.startsWith('/admin/admins')
-              ? 'bg-blue-600 text-white font-semibold shadow-xs'
-              : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-          )}
-        >
-          <UserCheck
-            className={cn(
-              'h-4 w-4',
-              pathname.startsWith('/admin/admins') ? 'text-white' : 'text-blue-400'
-            )}
-          />
-          <span>{t('admins')}</span>
-        </Link>
-      </nav>
-
-      {/* Footer / System Status */}
-      <div className="p-4 border-t border-slate-800/80 shrink-0">
-        <div className="rounded-xl bg-slate-800/60 p-2.5 text-xs text-slate-400 text-center border border-slate-700/50">
-          {t('version', { version: 'v1.0 (Admin)' })}
+        {/* Footer switch back to client workspace */}
+        <div className="shrink-0 border-t border-[var(--ad-border)] p-3">
+          <form action={() => switchPersonaViewAction('client')}>
+            <button
+              type="submit"
+              title={t('clientWorkspace')}
+              className="flex h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 text-sm text-[var(--ad-fg)]/75 transition-colors hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)] cursor-pointer"
+            >
+              <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+              <span
+                className={cn(
+                  'min-w-0 flex-1 truncate text-left transition-opacity duration-150',
+                  collapsed && 'opacity-0 pointer-events-none'
+                )}
+              >
+                {t('clientWorkspace')}
+              </span>
+            </button>
+          </form>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
-      {/* 1. Desktop Fixed Sidebar (Always visible on md screens) */}
-      <aside className="hidden md:flex md:w-64 md:fixed md:inset-y-0 md:left-0 md:z-40 bg-slate-900 text-white shrink-0 flex-col justify-between border-r border-slate-800 md:h-screen">
-        {renderNavContent(false)}
+      {/* Desktop collapsible sidebar */}
+      <aside
+        className={cn(
+          'hidden lg:flex shrink-0 flex-col sticky top-0 h-screen border-r border-[var(--ad-border)] bg-[var(--ad-surface)] transition-[width] duration-200 ease-out overflow-hidden',
+          sidebarCollapsed ? 'w-16' : 'w-60'
+        )}
+      >
+        {renderContent(false)}
       </aside>
 
-      {/* 2. Mobile Drawer Sidebar (Slide-in sheet on screens < md) */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={t('adminMenu')}>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
-            onClick={closeSidebar}
-            aria-hidden="true"
-          />
-
-          {/* Drawer Panel */}
-          <div
-            ref={mobileDrawerRef}
-            className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-slate-900 shadow-2xl flex flex-col z-50 transform transition-transform duration-300 ease-in-out animate-in slide-in-from-left"
-          >
-            {renderNavContent(true)}
-          </div>
-        </div>
-      )}
+      {/* Mobile slide-over drawer */}
+      <div className="admin-drawer-wrap lg:hidden" data-open={sidebarOpen ? 'true' : 'false'}>
+        <div className="admin-drawer-backdrop" onClick={closeSidebar} aria-hidden="true" />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('adminMenu')}
+          aria-hidden={!sidebarOpen}
+          className="admin-drawer-panel flex flex-col"
+        >
+          {renderContent(true)}
+        </aside>
+      </div>
     </>
   );
 }

@@ -14,6 +14,7 @@ export interface TablePaginationProps {
   onPageChange: (page: number) => void;
   itemName?: string;
   className?: string;
+  variant?: 'default' | 'neutral';
 }
 
 export function TablePagination({
@@ -24,6 +25,7 @@ export function TablePagination({
   onPageChange,
   itemName,
   className,
+  variant = 'default',
 }: TablePaginationProps) {
   const t = useTranslations('common.pagination');
   if (totalItems === 0) return null;
@@ -63,10 +65,15 @@ export function TablePagination({
 
   const pageNumbers = getPageNumbers();
 
+  const isNeutral = variant === 'neutral';
+
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-3.5 border-t border-slate-200 text-xs text-slate-500 bg-slate-50/60',
+        'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-3.5 text-xs',
+        isNeutral
+          ? 'border-t border-[var(--ad-border,#f0f0f3)] text-[var(--ad-muted,#6e6e73)] bg-white'
+          : 'border-t border-slate-200 text-slate-500 bg-slate-50/60',
         className
       )}
     >
@@ -112,9 +119,13 @@ export function TablePagination({
               type="button"
               onClick={() => onPageChange(pageNum)}
               className={cn(
-                'h-8 min-w-[32px] px-2 rounded-lg text-xs font-medium transition-all select-none',
+                'h-8 min-w-[32px] px-2 rounded-lg text-xs font-medium transition-colors select-none cursor-pointer',
                 isActive
-                  ? 'bg-blue-600 text-white font-semibold shadow-xs hover:bg-blue-700'
+                  ? isNeutral
+                    ? 'bg-[var(--ad-primary,#181818)] text-[var(--ad-primary-fg,#ffffff)] font-semibold'
+                    : 'bg-blue-600 text-white font-semibold shadow-xs hover:bg-blue-700'
+                  : isNeutral
+                  ? 'text-[var(--ad-muted,#6e6e73)] hover:bg-[var(--ad-item-hover,#f4f4f6)] hover:text-[var(--ad-fg,#2c2c2c)]'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               )}
             >

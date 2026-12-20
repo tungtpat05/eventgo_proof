@@ -28,66 +28,87 @@ export function AdminPaymentSettingsView({ initialData }: AdminPaymentSettingsVi
   const payos = data.payos;
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
-        {/* Phần 1: Tài khoản ngân hàng thụ hưởng */}
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900 mb-3">{t('bankAccount')}</h2>
-          <div className="space-y-2.5 text-xs text-slate-600">
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">{t('bankName')}</span>
-              <span className="font-medium text-slate-900">{bank.bankName}</span>
-            </div>
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">{t('accountNumber')}</span>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-slate-900">{bank.accountNumber}</span>
-                <button
-                  type="button"
-                  onClick={() => handleCopy(bank.accountNumber, 'acc')}
-                  className="p-1 text-slate-400 hover:text-blue-600 cursor-pointer"
-                  title={copiedKey === 'acc' ? t('copied') : t('copy')}
-                >
-                  {copiedKey === 'acc' ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            </div>
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">{t('accountName')}</span>
-              <span className="font-mono font-medium text-slate-900 uppercase">{bank.accountName}</span>
-            </div>
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-slate-500">{t('transferSyntax')}</span>
-              <span className="font-mono font-medium text-blue-600">{bank.transferSyntaxPrefix} [PLAN]</span>
-            </div>
-          </div>
-        </div>
+    <div className="max-w-3xl space-y-6">
+      <h1 className="text-xl font-semibold tracking-tight text-balance text-[var(--ad-fg)]">
+        {t('title')}
+      </h1>
 
-        {/* Phần 2: Cổng thanh toán */}
-        <div className="pt-4 border-t border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900 mb-3">{t('payosWebhook')}</h2>
-          <div className="space-y-2.5 text-xs text-slate-600">
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">{t('payosStatus')}</span>
-              <span className="font-medium text-slate-900">{payos.gatewayName}</span>
-            </div>
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">{t('payosStatus')}</span>
-              <span className={payos.isConfigured ? 'font-medium text-emerald-600' : 'font-medium text-slate-400'}>
-                {payos.isConfigured ? `● ${t('configured')}` : `○ ${t('notConfigured')}`}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-slate-500">{t('webhookUrl')}</span>
-              <span className="font-mono text-slate-700">{payos.webhookUrl}</span>
-            </div>
+      {/* Beneficiary Bank Account */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
+        <header className="border-b border-[var(--ad-border)] px-5 py-4">
+          <h2 className="text-base font-semibold text-balance text-[var(--ad-fg)]">
+            {t('bankAccount')}
+          </h2>
+        </header>
+        <dl className="divide-y divide-[var(--ad-border)] text-sm">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+            <dt className="text-[var(--ad-muted)]">{t('bankName')}</dt>
+            <dd className="font-medium sm:text-right text-pretty text-[var(--ad-fg)]">
+              {bank.bankName}
+            </dd>
           </div>
-        </div>
-      </div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+            <dt className="text-[var(--ad-muted)]">{t('accountNumber')}</dt>
+            <dd className="flex items-center gap-2">
+              <span className="font-mono font-semibold text-[var(--ad-fg)]">{bank.accountNumber}</span>
+              <button
+                type="button"
+                onClick={() => handleCopy(bank.accountNumber, 'acc')}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-2.5 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)]"
+              >
+                {copiedKey === 'acc' ? (
+                  <>
+                    <Check className="size-3.5" aria-hidden="true" />
+                    <span>{t('copied')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-3.5" aria-hidden="true" />
+                    <span>{t('copy')}</span>
+                  </>
+                )}
+              </button>
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+            <dt className="text-[var(--ad-muted)]">{t('accountName')}</dt>
+            <dd className="font-mono font-medium uppercase sm:text-right text-[var(--ad-fg)]">
+              {bank.accountName}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+            <dt className="text-[var(--ad-muted)]">{t('transferSyntax')}</dt>
+            <dd className="font-mono sm:text-right text-[var(--ad-fg)]">
+              {bank.transferSyntaxPrefix} [PLAN]
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* Automated PayOS Gateway */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
+        <header className="flex items-center justify-between gap-3 border-b border-[var(--ad-border)] px-5 py-4">
+          <h2 className="text-base font-semibold text-balance text-[var(--ad-fg)]">
+            {t('payosWebhook')}
+          </h2>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)]">
+            <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+            <span>{payos.isConfigured ? t('configured') : t('notConfigured')}</span>
+          </span>
+        </header>
+        <dl className="divide-y divide-[var(--ad-border)] text-sm">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+            <dt className="text-[var(--ad-muted)]">{t('payosStatus')}</dt>
+            <dd className="font-medium sm:text-right text-pretty text-[var(--ad-fg)]">
+              {payos.gatewayName}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
+            <dt className="text-[var(--ad-muted)] shrink-0">{t('webhookUrl')}</dt>
+            <dd className="truncate font-mono text-xs text-[var(--ad-muted)]">{payos.webhookUrl}</dd>
+          </div>
+        </dl>
+      </section>
     </div>
   );
 }

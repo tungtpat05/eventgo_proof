@@ -8,8 +8,6 @@ import {
 } from '@/features/admin/actions/admin-actions';
 import { SubscriptionPlanTier } from '@/domain/enums';
 import { PlanConfig, PLAN_CONFIGS } from '@/domain/entities';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -18,17 +16,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Loader2,
-  CheckCircle2,
-  Settings2,
-  Check,
-  Edit3,
-  Package,
-  RefreshCw,
-  Sparkles,
-  AlertCircle,
-} from 'lucide-react';
+import { Loader2, Check, RefreshCw, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
@@ -43,7 +31,6 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  // Modal: Edit Plan Configuration
   const [editingPlan, setEditingPlan] = useState<PlanConfig | null>(null);
   const [formName, setFormName] = useState('');
   const [formPrice, setFormPrice] = useState<number | ''>(0);
@@ -64,7 +51,6 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
       setPlanConfigs(configsData);
     } catch (err) {
       console.error('Failed to load plan configs:', err);
-      // Fallback statically configured plans
       setPlanConfigs([
         PLAN_CONFIGS[SubscriptionPlanTier.FREE],
         PLAN_CONFIGS[SubscriptionPlanTier.STARTER],
@@ -89,22 +75,18 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
 
   const handleSavePlanConfig = () => {
     if (!editingPlan) return;
-
     if (!formName.trim()) {
       setFormError(t('errNameRequired'));
       return;
     }
-
     if (formPrice === '' || formPrice < 0) {
       setFormError(t('errPriceInvalid'));
       return;
     }
-
     if (formMaxCampaigns === '' || formMaxCampaigns < 1) {
       setFormError(t('errMaxCampaignsMin'));
       return;
     }
-
     setFormError(null);
 
     startTransition(async () => {
@@ -127,13 +109,12 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
         setEditingPlan(null);
         await loadData();
         router.refresh();
-      } catch (err: any) {
-        setFormError(err.message || 'Lỗi khi lưu cấu hình gói dịch vụ');
+      } catch (err: unknown) {
+        setFormError(err instanceof Error ? err.message : 'Error updating plan config');
       }
     });
   };
 
-  // Resolve Free, Starter, Pro configs reliably
   const freePlan =
     planConfigs.find((p) => p.tier === SubscriptionPlanTier.FREE) ||
     PLAN_CONFIGS[SubscriptionPlanTier.FREE];
@@ -146,214 +127,256 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
 
   const plans = [freePlan, starterPlan, proPlan];
 
-  // Helper for matrix check/dash indicators
   const renderCheckOrDash = (isEnabled: boolean) => {
     if (isEnabled) {
       return (
-        <div className="flex justify-center items-center">
-          <div className="h-6 w-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/60 shadow-2xs">
-            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-          </div>
+        <div className="flex items-center justify-center">
+          <Check className="size-4 text-[var(--ad-fg)]" aria-hidden="true" />
         </div>
       );
     }
     return (
-      <div className="flex justify-center items-center">
-        <span className="text-slate-300 font-semibold text-sm select-none">—</span>
+      <div className="flex items-center justify-center">
+        <span className="text-sm text-[var(--ad-muted)] select-none">—</span>
       </div>
     );
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Page Title & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Package className="h-5 w-5 text-blue-600" />
-            {t('title')}
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            {t('desc')}
-          </p>
-        </div>
+  const renderModalCheckbox = (
+    checked: boolean,
+    onToggle: () => void,
+    label: string
+  ) => (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      onClick={onToggle}
+      className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left text-xs text-[#2c2c2c] cursor-pointer"
+    >
+      <span
+        className={cn(
+          'flex size-4.5 shrink-0 items-center justify-center rounded border transition-colors',
+          checked
+            ? 'border-[#181818] bg-[#181818] text-white'
+            : 'border-[#e4e4e7] bg-white'
+        )}
+      >
+        {checked && <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />}
+      </span>
+      <span className="font-medium">{label}</span>
+    </button>
+  );
 
-        <Button
-          variant="outline"
-          size="sm"
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ad-fg)]">{t('title')}</h1>
+        <button
+          type="button"
           onClick={() => {
             setIsLoading(true);
             void loadData();
             router.refresh();
           }}
           disabled={isLoading}
-          className="text-xs h-8 border-slate-300 gap-1.5 self-start sm:self-auto cursor-pointer hover:bg-slate-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)] cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={cn('h-3.5 w-3.5 text-slate-500', isLoading && 'animate-spin')} />
-          {t('refresh')}
-        </Button>
+          <RefreshCw
+            className={cn('size-3.5 text-[var(--ad-muted)]', isLoading && 'animate-spin')}
+            aria-hidden="true"
+          />
+          <span>{t('refresh')}</span>
+        </button>
       </div>
 
-      {isLoading ? (
-        <div className="py-24 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-          <p className="text-xs text-slate-500 font-medium">{t('loading')}</p>
+      {isLoading && planConfigs.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-16 flex flex-col items-center justify-center gap-2">
+          <Loader2 className="size-6 animate-spin text-[var(--ad-muted)]" />
+          <p className="text-xs text-[var(--ad-muted)]">{t('loading')}</p>
         </div>
       ) : (
-        /* Subscription Plan Comparison Table */
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
-              {/* TABLE HEADER */}
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-700">
-                  <th className="py-4 px-5 text-left font-semibold w-[34%] min-w-[260px] sticky left-0 bg-slate-50/95 z-20 backdrop-blur-xs shadow-[1px_0_0_0_#e2e8f0]">
-                    <span className="text-xs uppercase tracking-wider text-slate-500 font-bold">
-                      {t('featuresHeader')}
+        <>
+          {/* Mobile Stacked Plan Cards (< sm, avoids horizontal scroll & column crush) */}
+          <div className="sm:hidden space-y-4">
+            {plans.map((plan) => (
+              <section
+                key={plan.tier}
+                className="rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-5 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--ad-fg)]">{plan.name}</h2>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--ad-fg)]">
+                      {plan.priceMonthlyVnd === 0
+                        ? t('free')
+                        : t('pricePerMonth', {
+                            price: plan.priceMonthlyVnd.toLocaleString('vi-VN'),
+                          })}
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)]">
+                      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                      <span>{plan.isActive ? t('statusActive') : t('statusInactive')}</span>
                     </span>
+                    {plan.isPopular && (
+                      <span className="inline-flex items-center rounded-full bg-[var(--ad-bg)] px-2 py-0.5 text-xs font-medium text-[var(--ad-fg)]">
+                        {t('popular')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <dl className="divide-y divide-[var(--ad-border)] border-t border-[var(--ad-border)] text-xs">
+                  <div className="flex justify-between py-2.5">
+                    <dt className="text-[var(--ad-muted)]">{t('activeCampaigns')}</dt>
+                    <dd className="font-medium text-[var(--ad-fg)]">
+                      {t('campaignUnit', { count: plan.maxActiveCampaigns })}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between py-2.5">
+                    <dt className="text-[var(--ad-muted)]">{t('membersCount')}</dt>
+                    <dd className="font-medium text-[var(--ad-fg)]">
+                      {plan.maxParticipants === null
+                        ? t('unlimited')
+                        : t('memberUnit', { count: plan.maxParticipants })}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between py-2.5">
+                    <dt className="text-[var(--ad-muted)]">{t('locationsAndBooths')}</dt>
+                    <dd className="font-medium text-[var(--ad-fg)]">
+                      {plan.maxBooths === null
+                        ? t('unlimited')
+                        : t('locationUnit', { count: plan.maxBooths })}
+                    </dd>
+                  </div>
+                </dl>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditPlan(plan)}
+                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] text-sm font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)]"
+                >
+                  {t('edit')}
+                </button>
+              </section>
+            ))}
+          </div>
+
+          {/* Desktop Comparison Table (>= sm) */}
+          <div className="hidden sm:block overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--ad-border)]">
+                  <th className="py-4 px-5 text-left text-xs font-medium text-[var(--ad-muted)] min-w-[200px] sticky left-0 bg-[var(--ad-surface)] z-20 shadow-[1px_0_0_0_var(--ad-border)]">
+                    {t('featuresHeader')}
                   </th>
-                  {plans.map((plan) => {
-                    const isStarter = plan.tier === SubscriptionPlanTier.STARTER;
-                    const isPro = plan.tier === SubscriptionPlanTier.PRO;
-
-                    return (
-                      <th
-                        key={plan.tier}
-                        className={cn(
-                          'py-4 px-4 text-center w-[22%] min-w-[170px] border-l border-slate-200/80',
-                          isStarter && 'bg-blue-50/25',
-                          isPro && 'bg-purple-50/20'
-                        )}
-                      >
-                        <div className="flex flex-col items-center gap-1.5">
-                          <span className="font-bold text-slate-900 text-sm sm:text-base">
-                            {plan.name}
+                  {plans.map((plan) => (
+                    <th
+                      key={plan.tier}
+                      className="py-4 px-4 text-center min-w-[160px] border-l border-[var(--ad-border)]"
+                    >
+                      <span className="text-base font-semibold text-[var(--ad-fg)]">{plan.name}</span>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)]">
+                          <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                          <span>{plan.isActive ? t('statusActive') : t('statusInactive')}</span>
+                        </span>
+                        {plan.isPopular && (
+                          <span className="inline-flex items-center rounded-full bg-[var(--ad-bg)] px-2 py-0.5 text-xs font-medium text-[var(--ad-fg)]">
+                            {t('popular')}
                           </span>
-
-                          <div className="flex flex-wrap items-center justify-center gap-1.5">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                'text-[10px] font-medium px-2 py-0.5 gap-1',
-                                plan.isActive
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200'
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  'h-1.5 w-1.5 rounded-full',
-                                  plan.isActive ? 'bg-emerald-500' : 'bg-slate-400'
-                                )}
-                              />
-                              {plan.isActive ? t('statusActive') : t('statusInactive')}
-                            </Badge>
-
-                            {plan.isPopular && (
-                              <Badge
-                                variant="outline"
-                                className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] font-medium px-1.5 py-0.5 gap-1"
-                              >
-                                <Sparkles className="h-2.5 w-2.5 text-blue-600" />
-                                {t('popular')}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </th>
-                    );
-                  })}
+                        )}
+                      </div>
+                    </th>
+                  ))}
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
-                {/* ========================================================= */}
-                {/* NHÓM 1: THÔNG TIN GÓI */}
-                {/* ========================================================= */}
-                <tr className="bg-slate-100/80 border-y border-slate-200">
+              <tbody className="divide-y divide-[var(--ad-border)]">
+                {/* Group 1: Plan Info */}
+                <tr className="bg-[var(--ad-bg)]/70 border-y border-[var(--ad-border-strong)]">
                   <td
                     colSpan={4}
-                    className="py-2.5 px-5 font-bold text-xs uppercase tracking-wider text-slate-700"
+                    className="py-2 px-5 text-xs font-semibold uppercase tracking-wide text-[var(--ad-muted)]"
                   >
                     {t('groupPlanInfo')}
                   </td>
                 </tr>
 
-                {/* Hàng: Giá hàng tháng */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     {t('monthlyPrice')}
                   </td>
                   {plans.map((plan) => (
                     <td
                       key={plan.tier}
-                      className="py-3.5 px-4 text-center border-l border-slate-100 font-bold text-slate-900"
+                      className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] font-semibold tabular-nums text-[var(--ad-fg)]"
                     >
                       {plan.priceMonthlyVnd === 0
                         ? t('free')
-                        : t('pricePerMonth', { price: plan.priceMonthlyVnd.toLocaleString('vi-VN') })}
+                        : t('pricePerMonth', {
+                            price: plan.priceMonthlyVnd.toLocaleString('vi-VN'),
+                          })}
                     </td>
                   ))}
                 </tr>
 
-                {/* ========================================================= */}
-                {/* NHÓM 2: GIỚI HẠN SỬ DỤNG */}
-                {/* ========================================================= */}
-                <tr className="bg-slate-100/80 border-y border-slate-200">
+                {/* Group 2: Usage Limits */}
+                <tr className="bg-[var(--ad-bg)]/70 border-y border-[var(--ad-border-strong)]">
                   <td
                     colSpan={4}
-                    className="py-2.5 px-5 font-bold text-xs uppercase tracking-wider text-slate-700"
+                    className="py-2 px-5 text-xs font-semibold uppercase tracking-wide text-[var(--ad-muted)]"
                   >
                     {t('groupUsageLimits')}
                   </td>
                 </tr>
 
-                {/* Hàng: Chiến dịch đang hoạt động */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-balance text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     {t('activeCampaigns')}
                   </td>
                   {plans.map((plan) => (
                     <td
                       key={plan.tier}
-                      className="py-3.5 px-4 text-center border-l border-slate-100 font-semibold text-slate-800"
+                      className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]"
                     >
                       {t('campaignUnit', { count: plan.maxActiveCampaigns })}
                     </td>
                   ))}
                 </tr>
 
-                {/* Hàng: Dung lượng lưu trữ */}
-                {/* TODO: Giới hạn dung lượng lưu trữ chưa được triển khai */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     <div className="flex items-center gap-2">
                       <span>{t('storageQuota')}</span>
-                      <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+                      <span className="rounded-md bg-[var(--ad-bg)] px-1.5 py-0.5 text-xs font-normal text-[var(--ad-muted)] whitespace-nowrap">
                         {t('storageNotApplied')}
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100 text-slate-700 font-medium">
+                  <td className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]">
                     1 GB
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100 text-slate-700 font-medium">
+                  <td className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]">
                     10 GB
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100 text-slate-700 font-medium">
+                  <td className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]">
                     100 GB
                   </td>
                 </tr>
 
-                {/* Hàng: Thành viên tham gia */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     {t('membersCount')}
                   </td>
                   {plans.map((plan) => (
                     <td
                       key={plan.tier}
-                      className="py-3.5 px-4 text-center border-l border-slate-100 text-slate-700"
+                      className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]"
                     >
                       {plan.maxParticipants === null
                         ? t('unlimited')
@@ -362,148 +385,100 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                   ))}
                 </tr>
 
-                {/* Hàng: Địa điểm và gian hàng */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     {t('locationsAndBooths')}
                   </td>
                   {plans.map((plan) => (
                     <td
                       key={plan.tier}
-                      className="py-3.5 px-4 text-center border-l border-slate-100 text-slate-700"
+                      className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]"
                     >
-                      {plan.maxBooths === null ? t('unlimited') : t('locationUnit', { count: plan.maxBooths })}
+                      {plan.maxBooths === null
+                        ? t('unlimited')
+                        : t('locationUnit', { count: plan.maxBooths })}
                     </td>
                   ))}
                 </tr>
 
-                {/* ========================================================= */}
-                {/* NHÓM 3: TÍNH NĂNG NÂNG CAO */}
-                {/* ========================================================= */}
-                <tr className="bg-slate-100/80 border-y border-slate-200">
+                {/* Group 3: Advanced Features */}
+                <tr className="bg-[var(--ad-bg)]/70 border-y border-[var(--ad-border-strong)]">
                   <td
                     colSpan={4}
-                    className="py-2.5 px-5 font-bold text-xs uppercase tracking-wider text-slate-700"
+                    className="py-2 px-5 text-xs font-semibold uppercase tracking-wide text-[var(--ad-muted)]"
                   >
                     {t('groupAdvancedFeatures')}
                   </td>
                 </tr>
 
-                {/* Hàng: Nhân bản chiến dịch */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
-                    <div className="flex items-center gap-1.5">
-                      <span>{t('cloneCampaign')}</span>
-                      <span className="text-[10px] text-slate-400 font-normal">{t('planned')}</span>
-                    </div>
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
+                    <span>{t('cloneCampaign')}</span>{' '}
+                    <span className="text-xs font-normal text-[var(--ad-muted)]">{t('planned')}</span>
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
                 </tr>
 
-                {/* Hàng: Mẫu chiến dịch có sẵn */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
-                    <div className="flex items-center gap-1.5">
-                      <span>{t('presetTemplates')}</span>
-                      <span className="text-[10px] text-slate-400 font-normal">{t('planned')}</span>
-                    </div>
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
+                    <span>{t('presetTemplates')}</span>{' '}
+                    <span className="text-xs font-normal text-[var(--ad-muted)]">{t('planned')}</span>
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
                 </tr>
 
-                {/* Hàng: Xuất báo cáo Excel/PDF */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
-                    <div className="flex items-center gap-1.5">
-                      <span>{t('exportReports')}</span>
-                      <span className="text-[10px] text-emerald-600 font-normal">
-                        {t('excelSupported')}
-                      </span>
-                    </div>
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
+                    <span>{t('exportReports')}</span>{' '}
+                    <span className="text-xs font-normal text-[var(--ad-muted)]">
+                      {t('excelSupported')}
+                    </span>
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
                 </tr>
 
-                {/* Hàng: Báo cáo tổng hợp nhiều chiến dịch */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
-                    <div className="flex items-center gap-1.5">
-                      <span>{t('multiCampaignReport')}</span>
-                      <span className="text-[10px] text-slate-400 font-normal">{t('planned')}</span>
-                    </div>
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
+                    <span>{t('multiCampaignReport')}</span>{' '}
+                    <span className="text-xs font-normal text-[var(--ad-muted)]">{t('planned')}</span>
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
                 </tr>
 
-                {/* Hàng: Hỗ trợ kỹ thuật 24/7 */}
-                <tr className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-3.5 px-5 font-medium text-slate-700 sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#f1f5f9]">
+                <tr>
+                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     {t('support247')}
                   </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(false)}
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-slate-100">
-                    {renderCheckOrDash(true)}
-                  </td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
+                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
                 </tr>
 
-                {/* ========================================================= */}
-                {/* NHÓM 4: THAO TÁC QUẢN TRỊ */}
-                {/* ========================================================= */}
-                <tr className="bg-slate-50/90 border-t-2 border-slate-200">
-                  <td className="py-4 px-5 font-semibold text-slate-700 sticky left-0 bg-slate-50/95 z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                {/* Actions Row */}
+                <tr className="border-t border-[var(--ad-border)]">
+                  <td className="py-4 px-5 font-medium text-[var(--ad-muted)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
                     {t('groupAdminActions')}
                   </td>
                   {plans.map((plan) => (
                     <td
                       key={plan.tier}
-                      className="py-4 px-4 text-center border-l border-slate-100"
+                      className="py-4 px-4 text-center border-l border-[var(--ad-border)]"
                     >
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <button
+                        type="button"
                         onClick={() => handleOpenEditPlan(plan)}
-                        className="text-xs h-8 px-3.5 border-slate-300 hover:border-blue-600 hover:text-blue-600 font-medium cursor-pointer gap-1.5 shadow-2xs hover:bg-blue-50/40"
+                        className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)]"
                       >
-                        <Edit3 className="h-3.5 w-3.5" />
                         {t('edit')}
-                      </Button>
+                      </button>
                     </td>
                   ))}
                 </tr>
@@ -511,50 +486,43 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
             </table>
           </div>
         </div>
+        </>
       )}
 
-      {/* MODAL: Edit Plan Config Dialog */}
+      {/* Edit Plan Dialog */}
       {editingPlan && (
         <Dialog open={!!editingPlan} onOpenChange={() => setEditingPlan(null)}>
-          <DialogContent className="sm:max-w-lg bg-white rounded-2xl p-6 max-h-[90vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-lg rounded-2xl border border-[#f0f0f3] bg-white p-6 max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Settings2 className="h-5 w-5 text-blue-600" />
+              <DialogTitle className="text-base font-semibold text-[#2c2c2c]">
                 {t('dialogEditTitle', { name: editingPlan.name })}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-[#6e6e73] mt-1">
                 {t('systemCode', { tier: editingPlan.tier })}
               </DialogDescription>
             </DialogHeader>
 
             {formError && (
-              <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-rose-50 text-rose-700 border border-rose-200">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-[#fef2f2] text-[#c10007] border border-[#ffc9c9]">
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
                 <span>{formError}</span>
               </div>
             )}
 
-            <div className="space-y-4 py-3 text-xs">
-              {/* Tên hiển thị */}
+            <div className="space-y-4 py-2 text-xs">
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
-                  {t('fieldName')}
-                </label>
+                <label className="font-medium text-[#2c2c2c] block mb-1.5">{t('fieldName')}</label>
                 <input
                   type="text"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="Ví dụ: Gói Starter"
+                  className="h-10 w-full rounded-xl border border-[#e4e4e7] bg-white px-3.5 text-sm text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                 />
               </div>
 
-              {/* Giá & Hạn mức Chiến dịch */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    {t('fieldPrice')}
-                  </label>
+                  <label className="font-medium text-[#2c2c2c] block mb-1.5">{t('fieldPrice')}</label>
                   <input
                     type="number"
                     min={0}
@@ -564,9 +532,9 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                       const val = e.target.value;
                       setFormPrice(val === '' ? '' : Math.max(0, parseInt(val, 10) || 0));
                     }}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="h-10 w-full rounded-xl border border-[#e4e4e7] bg-white px-3.5 text-sm text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                   />
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[#6e6e73] mt-1">
                     {formPrice === '' || formPrice === 0
                       ? t('free')
                       : `${Number(formPrice).toLocaleString('vi-VN')} đ`}
@@ -574,7 +542,7 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
+                  <label className="font-medium text-[#2c2c2c] block mb-1.5">
                     {t('fieldMaxCampaigns')}
                   </label>
                   <input
@@ -586,90 +554,68 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                       const val = e.target.value;
                       setFormMaxCampaigns(val === '' ? '' : Math.max(1, parseInt(val, 10) || 1));
                     }}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="h-10 w-full rounded-xl border border-[#e4e4e7] bg-white px-3.5 text-sm text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                   />
-                  <p className="text-[11px] text-slate-400 mt-0.5">{t('fieldMaxCampaignsHelp')}</p>
+                  <p className="text-[11px] text-[#6e6e73] mt-1">{t('fieldMaxCampaignsHelp')}</p>
                 </div>
               </div>
 
-              {/* Mô tả tóm tắt */}
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-medium text-[#2c2c2c] block mb-1.5">
                   {t('fieldDescription')}
                 </label>
                 <input
                   type="text"
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="Mô tả đối tượng khách hàng mục tiêu"
+                  className="h-10 w-full rounded-xl border border-[#e4e4e7] bg-white px-3.5 text-sm text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                 />
               </div>
 
-              {/* Danh sách tính năng */}
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-medium text-[#2c2c2c] block mb-1.5">
                   {t('fieldFeatures')}
                 </label>
                 <textarea
                   rows={4}
                   value={formFeatures}
                   onChange={(e) => setFormFeatures(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono text-xs"
+                  className="w-full rounded-xl border border-[#e4e4e7] bg-white p-3.5 font-mono text-xs text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                   placeholder={t('fieldFeaturesPlaceholder')}
                 />
               </div>
 
-              {/* Checkboxes: Phổ biến & Kích hoạt */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={formIsPopular}
-                    onChange={(e) => setFormIsPopular(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                  />
-                  <span className="font-medium text-slate-700">
-                    {t('fieldIsPopular')}
-                  </span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={formIsActive}
-                    onChange={(e) => setFormIsActive(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                  />
-                  <span className="font-medium text-slate-700">
-                    {t('fieldIsActive')}
-                  </span>
-                </label>
+              <div className="pt-2 border-t border-[#f0f0f3] space-y-2">
+                {renderModalCheckbox(
+                  formIsPopular,
+                  () => setFormIsPopular((prev) => !prev),
+                  t('fieldIsPopular')
+                )}
+                {renderModalCheckbox(
+                  formIsActive,
+                  () => setFormIsActive((prev) => !prev),
+                  t('fieldIsActive')
+                )}
               </div>
             </div>
 
-            <DialogFooter className="flex sm:justify-end gap-2 pt-2 border-t border-slate-100">
-              <Button
-                variant="outline"
-                size="sm"
+            <DialogFooter className="flex sm:justify-end gap-2 pt-2 border-t border-[#f0f0f3]">
+              <button
+                type="button"
                 onClick={() => setEditingPlan(null)}
-                className="text-xs cursor-pointer"
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#e4e4e7] bg-white px-4 text-sm font-medium text-[#2c2c2c] hover:bg-[#f1f1f3] transition-colors cursor-pointer"
               >
                 {t('cancel')}
-              </Button>
-              <Button
-                size="sm"
+              </button>
+              <button
+                type="button"
                 onClick={handleSavePlanConfig}
                 disabled={isPending}
-                className="text-xs bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#181818] px-4 text-sm font-medium text-white hover:bg-[#3f3f46] transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                )}
-                {t('save')}
-              </Button>
+                {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                <span>{t('save')}</span>
+              </button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
