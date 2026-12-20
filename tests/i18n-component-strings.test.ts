@@ -256,8 +256,15 @@ test('phase 7 locations directory, form, and excel import are fully localized', 
 test('phase 8 billing page, plans grid, quotas, and PayOS modal are fully localized', () => {
   const billingPagePath = path.resolve(process.cwd(), 'src/app/(dashboard)/settings/billing/page.tsx');
   const billingPage = fs.readFileSync(billingPagePath, 'utf8');
-  assert.ok(billingPage.includes("useTranslations('billing.page')"));
-  assert.ok(!billingPage.includes('>Gói Dịch Vụ & Thanh Toán<'));
+  assert.ok(!billingPage.includes("'use client'"), 'settings/billing/page.tsx must be a Server Component');
+  assert.ok(!billingPage.includes('useEffect'), 'settings/billing/page.tsx must not use useEffect');
+  assert.ok(billingPage.includes('fetchBillingPageData'), 'settings/billing/page.tsx must call fetchBillingPageData');
+  assert.ok(billingPage.includes('BillingView'), 'settings/billing/page.tsx must render BillingView');
+
+  const billingViewPath = path.resolve(process.cwd(), 'src/features/subscriptions/components/billing-view.tsx');
+  const billingView = fs.readFileSync(billingViewPath, 'utf8');
+  assert.ok(billingView.includes("useTranslations('billing.page')"));
+  assert.ok(!billingView.includes('>Gói Dịch Vụ & Thanh Toán<'));
 
   const planGridPath = path.resolve(process.cwd(), 'src/features/subscriptions/components/billing-plan-grid.tsx');
   const planGrid = fs.readFileSync(planGridPath, 'utf8');
