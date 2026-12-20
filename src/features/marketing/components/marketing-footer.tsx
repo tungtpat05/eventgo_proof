@@ -1,13 +1,11 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { PwaInstallButton } from '@/components/shared/pwa-install-button';
 
-export function MarketingFooter() {
-  const t = useTranslations('marketing.footer');
+export async function MarketingFooter() {
+  const t = await getTranslations('marketing.footer');
 
   return (
     <footer className="bg-slate-950 text-slate-400 py-12 border-t border-slate-900">

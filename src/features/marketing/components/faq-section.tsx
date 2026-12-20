@@ -1,11 +1,9 @@
-'use client';
-
 import React from 'react';
 import { HelpCircle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
-export function FaqSection() {
-  const t = useTranslations('marketing.faq');
+export async function FaqSection() {
+  const t = await getTranslations('marketing.faq');
 
   const faqs = [
     { q: t('q1'), a: t('a1') },

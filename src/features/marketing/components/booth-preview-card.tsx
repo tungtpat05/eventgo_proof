@@ -1,11 +1,9 @@
-'use client';
-
 import React from 'react';
 import { Camera, CheckCircle2, ShieldCheck, MapPin, UserCheck, Clock } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
-export function BoothPreviewCard() {
-  const t = useTranslations('marketing.evidenceDemo');
+export async function BoothPreviewCard() {
+  const t = await getTranslations('marketing.evidenceDemo');
 
   return (
     <div className="relative mx-auto max-w-lg w-full rounded-2xl border border-slate-200/80 bg-white shadow-xl shadow-slate-200/50 overflow-hidden">

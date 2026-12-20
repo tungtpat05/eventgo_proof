@@ -1,6 +1,49 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies } from 'next/headers';
-import { defaultLocale, isValidLocale } from './config';
+import { defaultLocale, isValidLocale, type Locale } from './config';
+
+export const ALL_MESSAGE_NAMESPACES = [
+  'common',
+  'auth',
+  'roles',
+  'campaigns',
+  'operations',
+  'locations',
+  'billing',
+  'reports',
+  'admin',
+  'errors',
+  'marketing',
+] as const;
+
+export type MessageNamespace = (typeof ALL_MESSAGE_NAMESPACES)[number];
+
+const VALID_NAMESPACES = new Set<string>(ALL_MESSAGE_NAMESPACES);
+
+async function loadNamespaceMessages(
+  locale: Locale,
+  namespace: MessageNamespace
+): Promise<unknown> {
+  return (await import(`../../messages/${locale}/${namespace}.json`)).default;
+}
+
+export async function getMessagesForNamespaces(
+  locale: string,
+  namespaces: readonly MessageNamespace[]
+): Promise<Record<string, unknown>> {
+  const safeLocale: Locale = isValidLocale(locale) ? locale : defaultLocale;
+  const uniqueNamespaces = Array.from(
+    new Set(namespaces.filter((ns) => VALID_NAMESPACES.has(ns)))
+  );
+
+  const entries = await Promise.all(
+    uniqueNamespaces.map(
+      async (ns) => [ns, await loadNamespaceMessages(safeLocale, ns)] as const
+    )
+  );
+
+  return Object.fromEntries(entries);
+}
 
 export default getRequestConfig(async () => {
   const cookieStore = await cookies();
@@ -9,18 +52,6 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
-    messages: {
-      common: (await import(`../../messages/${locale}/common.json`)).default,
-      auth: (await import(`../../messages/${locale}/auth.json`)).default,
-      roles: (await import(`../../messages/${locale}/roles.json`)).default,
-      campaigns: (await import(`../../messages/${locale}/campaigns.json`)).default,
-      operations: (await import(`../../messages/${locale}/operations.json`)).default,
-      locations: (await import(`../../messages/${locale}/locations.json`)).default,
-      billing: (await import(`../../messages/${locale}/billing.json`)).default,
-      reports: (await import(`../../messages/${locale}/reports.json`)).default,
-      admin: (await import(`../../messages/${locale}/admin.json`)).default,
-      errors: (await import(`../../messages/${locale}/errors.json`)).default,
-      marketing: (await import(`../../messages/${locale}/marketing.json`)).default,
-    },
+    messages: await getMessagesForNamespaces(locale, ALL_MESSAGE_NAMESPACES),
   };
 });

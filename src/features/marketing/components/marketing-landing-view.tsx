@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { HeroSection } from './hero-section';
 import { FeatureGrid } from './feature-grid';

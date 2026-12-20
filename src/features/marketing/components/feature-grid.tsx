@@ -1,11 +1,9 @@
-'use client';
-
 import React from 'react';
 import { Camera, CheckCircle2, Layers, FileSpreadsheet } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
-export function FeatureGrid() {
-  const t = useTranslations('marketing.features');
+export async function FeatureGrid() {
+  const t = await getTranslations('marketing.features');
 
   const features = [
     {

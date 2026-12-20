@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Shield, Smartphone } from 'lucide-react';
@@ -7,11 +5,13 @@ import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { PwaInstallButton } from '@/components/shared/pwa-install-button';
 import { BoothPreviewCard } from './booth-preview-card';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
-export function HeroSection() {
-  const t = useTranslations('marketing.hero');
-  const tStats = useTranslations('marketing.stats');
+export async function HeroSection() {
+  const [t, tStats] = await Promise.all([
+    getTranslations('marketing.hero'),
+    getTranslations('marketing.stats'),
+  ]);
 
   return (
     <div className="relative overflow-hidden pt-4 pb-16 lg:pb-24">
