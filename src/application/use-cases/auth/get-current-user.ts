@@ -1,5 +1,7 @@
 import { cache } from 'react';
+import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import { hasSupabaseAuthCookie, verifyClaimsWithTimeout } from '@/infrastructure/supabase/auth-helpers';
 import { UserProfile } from '@/domain/entities';
 import { SubscriptionPlanTier } from '@/domain/enums';
 import { env } from '@/config/env';
@@ -15,12 +17,15 @@ export interface CurrentUserSession {
  * Falls back to demo session if Supabase environment variables are pending.
  */
 export const getCurrentUserSession = cache(async function getCurrentUserSession(): Promise<CurrentUserSession | null> {
-  if (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  const cookieStore = await cookies();
+  const hasAuthCookie = hasSupabaseAuthCookie(cookieStore.getAll());
+
+  if (hasAuthCookie && env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     try {
       const supabase = await createServerSupabaseClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const { userId, email, userMetadata } = await verifyClaimsWithTimeout(supabase, 4000);
 
-      if (user) {
+      if (userId) {
         // Use admin client if available to ensure session resolution is never
         // blocked by client-side RLS policies or recursive triggers.
         const dbClient = env.SUPABASE_SERVICE_ROLE_KEY ? createAdminSupabaseClient() : supabase;
@@ -28,19 +33,22 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
           dbClient
             .from('profiles')
             .select('*')
-            .eq('id', user.id)
+            .eq('id', userId)
             .single(),
           dbClient
             .from('subscriptions')
             .select('plan, status, expires_at')
-            .eq('user_id', user.id)
+            .eq('user_id', userId)
             .maybeSingle(),
         ]);
 
         const profile = profileData as (Database['public']['Tables']['profiles']['Row']) | null;
-        const meta = user.user_metadata || {};
-        const fallbackAvatar = meta.avatar_url || meta.picture || null;
-        const fallbackName = meta.full_name || meta.name || user.email?.split('@')[0] || 'Người dùng';
+        const avatarUrlClaim = typeof userMetadata.avatar_url === 'string' ? userMetadata.avatar_url : null;
+        const pictureClaim = typeof userMetadata.picture === 'string' ? userMetadata.picture : null;
+        const fullNameClaim = typeof userMetadata.full_name === 'string' ? userMetadata.full_name : null;
+        const nameClaim = typeof userMetadata.name === 'string' ? userMetadata.name : null;
+        const fallbackAvatar = avatarUrlClaim || pictureClaim || null;
+        const fallbackName = fullNameClaim || nameClaim || email?.split('@')[0] || 'Người dùng';
         const effectiveAvatar = profile?.avatar_url || fallbackAvatar;
 
         let userPlan = SubscriptionPlanTier.FREE;
@@ -57,7 +65,7 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
             void supabase
               .from('profiles')
               .update({ avatar_url: fallbackAvatar })
-              .eq('id', user.id);
+              .eq('id', userId);
           }
 
           return {
@@ -77,14 +85,14 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
         } else {
           return {
             user: {
-              id: user.id,
-              email: user.email || '',
+              id: userId,
+              email: email || '',
               fullName: fallbackName,
               avatarUrl: fallbackAvatar,
-              phone: user.phone || null,
+              phone: null,
               isSystemAdmin: false,
               plan: userPlan,
-              createdAt: new Date(user.created_at),
+              createdAt: new Date(),
               updatedAt: new Date(),
             },
             organizationName: 'EventGo Agency',
@@ -99,8 +107,6 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
   // Check for local development test session via cookie if in development mode
   if (process.env.NODE_ENV === 'development') {
     try {
-      const { cookies } = await import('next/headers');
-      const cookieStore = await cookies();
       const devUserId = cookieStore.get('dev_user_id')?.value;
       if (devUserId) {
         const dbClient = env.SUPABASE_SERVICE_ROLE_KEY ? createAdminSupabaseClient() : null;

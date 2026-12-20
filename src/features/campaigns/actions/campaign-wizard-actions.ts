@@ -1,6 +1,7 @@
 'use server';
 
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
 import { requireCampaignManager } from '@/application/authorization/campaign-access';
 import { revalidatePath } from 'next/cache';
 import { duplicateBoothUseCase, batchApplyChecklistUseCase, cascadeLocationSupervisorUseCase } from '@/application/use-cases/booths/wizard-booth-operations';
@@ -40,23 +41,17 @@ export async function createDraftCampaignAction(formData: FormData): Promise<Wiz
   }
 
   try {
-    const supabase = await createServerSupabaseClient();
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user) return { success: false, error: 'Yêu cầu đăng nhập.' };
+    const session = await getCurrentUserSession();
+    if (!session?.user) return { success: false, error: 'Yêu cầu đăng nhập.' };
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_system_admin')
-      .eq('id', userData.user.id)
-      .maybeSingle();
-
-    if (profile?.is_system_admin) {
+    if (session.user.isSystemAdmin) {
       return {
         success: false,
         error: 'Tài khoản Quản trị viên hệ thống (System Admin) không được tạo chiến dịch để đảm bảo toàn vẹn dữ liệu và phân tách vai trò. Vui lòng đăng nhập bằng tài khoản Khách hàng/Agency để tạo chiến dịch.',
       };
     }
 
+    const supabase = await createServerSupabaseClient();
     const { data: campaignId, error } = await supabase.rpc('create_campaign_with_manager', {
       p_title: title,
       p_brand_name: brandName,

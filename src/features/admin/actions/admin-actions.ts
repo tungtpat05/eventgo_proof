@@ -34,8 +34,7 @@ async function assertSystemAdmin() {
   if (!session?.user) {
     throw new Error('Yêu cầu đăng nhập trước khi thực hiện thao tác quản trị.');
   }
-  const isAdmin = await adminRepo.isSystemAdmin(session.user.id);
-  if (!isAdmin) {
+  if (!session.user.isSystemAdmin) {
     throw new Error('Yêu cầu quyền Quản trị viên hệ thống (403 Forbidden).');
   }
   return session.user;
@@ -349,6 +348,7 @@ export async function getAdminTransactionsAction() {
 
 // 5. Checklist Templates
 export async function getChecklistTemplatesAction() {
+  await assertSystemAdmin();
   const supabase = await createServerSupabaseClient();
   const [{ data: templates, error: tErr }, { data: items, error: iErr }] = await Promise.all([
     supabase.from('checklist_templates').select('*').order('created_at', { ascending: false }),
