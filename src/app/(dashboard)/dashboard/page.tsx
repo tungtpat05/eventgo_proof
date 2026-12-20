@@ -37,8 +37,10 @@ export default async function DashboardPage() {
   const user = session.user;
   const t = await getTranslations('campaigns.dashboard');
 
-  const campaigns = await getCampaignsUseCase();
-  const pendingReviews = await new SupabaseSubmissionRepository().findPendingReviews(user.id);
+  const [campaigns, pendingReviews] = await Promise.all([
+    getCampaignsUseCase(),
+    new SupabaseSubmissionRepository().findPendingReviews(user.id),
+  ]);
 
   const managed = campaigns.filter((c) => c.currentUserRole === CampaignRole.MANAGER);
   const supervised = campaigns.filter((c) => c.currentUserRole === CampaignRole.SUPERVISOR);

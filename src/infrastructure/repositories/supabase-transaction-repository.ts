@@ -4,8 +4,13 @@ import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrast
 import { Database } from '@/types/database.types';
 
 type TransactionRow = Database['public']['Tables']['transactions']['Row'];
+type TransactionSummaryRow = Omit<TransactionRow, 'payment_url' | 'qr_code_url'> &
+  Partial<Pick<TransactionRow, 'payment_url' | 'qr_code_url'>>;
 
-function mapTransaction(row: TransactionRow): Transaction {
+const SUMMARY_COLUMNS =
+  'id, transaction_code, user_id, plan, amount, currency, provider, status, gateway_transaction_id, notes, paid_at, created_at, updated_at';
+
+function mapTransaction(row: TransactionSummaryRow): Transaction {
   return {
     id: row.id,
     transactionCode: row.transaction_code,
@@ -15,8 +20,8 @@ function mapTransaction(row: TransactionRow): Transaction {
     currency: row.currency,
     provider: row.provider as PaymentGatewayProvider,
     status: row.status as TransactionStatus,
-    paymentUrl: row.payment_url,
-    qrCodeUrl: row.qr_code_url,
+    paymentUrl: row.payment_url ?? null,
+    qrCodeUrl: row.qr_code_url ?? null,
     gatewayTransactionId: row.gateway_transaction_id,
     notes: row.notes,
     paidAt: row.paid_at ? new Date(row.paid_at) : null,
@@ -109,6 +114,21 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return (data || []).map(mapTransaction);
   }
 
+  async getByUserIdSummaries(userId: string): Promise<Transaction[]> {
+    const supabase = await this.getClient();
+    const { data, error } = await supabase
+      .from('transactions')
+      .select(SUMMARY_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.warn('Transactions table summary query warning:', error.message);
+      return [];
+    }
+    return (data || []).map(mapTransaction);
+  }
+
   async getAll(params?: {
     status?: TransactionStatus;
     plan?: SubscriptionPlanTier;
@@ -128,6 +148,34 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     const { data, count, error } = await query;
     if (error) {
       console.warn('Transactions table getAll warning:', error.message);
+      return { transactions: [], total: 0 };
+    }
+
+    return {
+      transactions: (data || []).map(mapTransaction),
+      total: count || 0,
+    };
+  }
+
+  async getAllSummaries(params?: {
+    status?: TransactionStatus;
+    plan?: SubscriptionPlanTier;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ transactions: Transaction[]; total: number }> {
+    const supabase = await this.getClient();
+    let query = supabase.from('transactions').select(SUMMARY_COLUMNS, { count: 'exact' });
+
+    if (params?.status) query = query.eq('status', params.status);
+    if (params?.plan) query = query.eq('plan', params.plan);
+
+    const limit = params?.limit ?? 50;
+    const offset = params?.offset ?? 0;
+    query = query.range(offset, offset + limit - 1).order('created_at', { ascending: false });
+
+    const { data, count, error } = await query;
+    if (error) {
+      console.warn('Transactions table getAllSummaries warning:', error.message);
       return { transactions: [], total: 0 };
     }
 

@@ -44,6 +44,7 @@ export default async function SupervisionCampaignsPage() {
         .in('supervisor_member_id', memberIds);
 
       (assignments || []).forEach((a) => {
+        if (!a.supervisor_member_id) return;
         const campId = memberToCampaign.get(a.supervisor_member_id);
         if (campId) {
           assignedBoothsCountByCampaign[campId] = (assignedBoothsCountByCampaign[campId] || 0) + 1;

@@ -341,7 +341,7 @@ export function CampaignWorkspace({
                 </div>
               )}
 
-              {stats.missingStaffCount > 0 && (
+              {isManager && stats.missingStaffCount > 0 && (
                 <div className="flex items-center justify-between p-3 rounded-xl bg-red-50/70 border border-red-200 text-xs">
                   <div className="flex items-center gap-2 text-red-900">
                     <AlertTriangle className="h-4 w-4 text-red-600 shrink-0" />
@@ -360,7 +360,7 @@ export function CampaignWorkspace({
                 </div>
               )}
 
-              {stats.pendingReviewsCount === 0 && invites.length === 0 && stats.missingStaffCount === 0 && (
+              {stats.pendingReviewsCount === 0 && invites.length === 0 && (!isManager || stats.missingStaffCount === 0) && (
                 <div className="p-4 text-center text-xs text-emerald-700 bg-emerald-50/50 rounded-xl border border-emerald-200 flex items-center justify-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   <span>{tCamp('workspace.allOnTrack')}</span>

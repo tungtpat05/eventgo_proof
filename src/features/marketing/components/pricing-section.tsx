@@ -1,13 +1,11 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
-export function PricingSection() {
-  const t = useTranslations('marketing.pricing');
+export async function PricingSection() {
+  const t = await getTranslations('marketing.pricing');
 
   const plans = [
     {

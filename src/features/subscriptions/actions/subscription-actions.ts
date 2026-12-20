@@ -9,25 +9,18 @@ import {
   SubscriptionStatus,
   TransactionStatus,
   PaymentGatewayProvider,
-  CampaignStatus,
 } from '@/domain/enums';
-import { PLAN_CONFIGS, PlanConfig, Subscription } from '@/domain/entities';
-import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
+import { PLAN_CONFIGS, type PlanConfig } from '@/domain/entities';
+import {
+  buildUserSubscriptionSummary,
+  type UserSubscriptionSummary,
+} from '@/features/subscriptions/queries/billing-queries';
 import { revalidatePath } from 'next/cache';
 
 const subRepo = new SupabaseSubscriptionRepository();
 const txnRepo = new SupabaseTransactionRepository();
 
-export interface UserSubscriptionSummary {
-  subscription: Subscription | null;
-  planConfig: PlanConfig;
-  activeCampaignCount: number;
-  remainingCampaignSlots: number;
-  daysRemaining: number | null;
-  isExpiringSoon: boolean;
-  isExpired: boolean;
-  canCreateCampaign: boolean;
-}
+export type { UserSubscriptionSummary };
 
 export async function getSubscriptionPlanConfigsAction(): Promise<PlanConfig[]> {
   return subRepo.getPlanConfigs();
@@ -38,49 +31,7 @@ export async function getUserSubscriptionSummaryAction(): Promise<UserSubscripti
   if (!session?.user) {
     throw new Error('Yêu cầu đăng nhập để xem thông tin gói cước.');
   }
-  const userId = session.user.id;
-
-  const [sub, supabase] = await Promise.all([
-    subRepo.getByUserId(userId),
-    createServerSupabaseClient(),
-  ]);
-
-  // Count active campaigns created by this user
-  const { count: activeCount } = await supabase
-    .from('campaigns')
-    .select('*', { count: 'exact', head: true })
-    .eq('created_by', userId)
-    .eq('status', CampaignStatus.ACTIVE);
-
-  const planTier = sub?.plan || SubscriptionPlanTier.FREE;
-  const planConfig = await subRepo.getPlanConfigByTier(planTier);
-  const activeCampaignCount = activeCount || 0;
-  const remainingCampaignSlots = Math.max(0, planConfig.maxActiveCampaigns - activeCampaignCount);
-
-  let daysRemaining: number | null = null;
-  let isExpiringSoon = false;
-  let isExpired = false;
-
-  if (sub?.expiresAt) {
-    const diffMs = sub.expiresAt.getTime() - Date.now();
-    daysRemaining = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-    isExpiringSoon = daysRemaining <= 3 && daysRemaining > 0;
-    isExpired = diffMs <= 0;
-  }
-
-  // Soft-lock rule: Can only create/activate new campaign if active count < plan quota
-  const canCreateCampaign = activeCampaignCount < planConfig.maxActiveCampaigns;
-
-  return {
-    subscription: sub,
-    planConfig,
-    activeCampaignCount,
-    remainingCampaignSlots,
-    daysRemaining,
-    isExpiringSoon,
-    isExpired,
-    canCreateCampaign,
-  };
+  return buildUserSubscriptionSummary(session.user.id);
 }
 
 export async function createSubscriptionPaymentAction(targetPlan: SubscriptionPlanTier) {
@@ -309,5 +260,5 @@ export async function checkSubscriptionPaymentStatusAction(
 export async function getUserTransactionsAction() {
   const session = await getCurrentUserSession();
   if (!session?.user) return [];
-  return txnRepo.getByUserId(session.user.id);
+  return txnRepo.getByUserIdSummaries(session.user.id);
 }

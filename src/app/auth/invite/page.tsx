@@ -1,9 +1,13 @@
 import React from 'react';
+import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import { hasSupabaseAuthCookie, verifyClaimsWithTimeout } from '@/infrastructure/supabase/auth-helpers';
+import { buildInviteRetryHref, resolveInviteViewState } from '@/features/auth/utils/invite-state';
 import { signInWithGoogleAction, signOutAction } from '@/features/auth/actions/auth-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShieldCheck, Mail, AlertCircle, ArrowRight, LogOut, Briefcase } from 'lucide-react';
+import { ShieldCheck, Mail, AlertCircle, ArrowRight, LogOut, Briefcase, RefreshCw } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { Metadata } from 'next';
 import { CampaignRole } from '@/domain/enums';
@@ -31,94 +35,145 @@ interface InvitePageProps {
 export default async function InviteAcceptancePage({ searchParams }: InvitePageProps) {
   const t = await getTranslations('auth.invite');
   const tRoles = await getTranslations('roles');
+  const tErrors = await getTranslations('errors');
 
-  const { email, type = 'admin', campaignId, role } = await searchParams;
+  const resolvedSearchParams = await searchParams;
+  const { email, type = 'admin', campaignId, role } = resolvedSearchParams;
   const normalizedTargetEmail = (email || '').trim().toLowerCase();
   const isCampaignInvite = type === 'campaign' && Boolean(campaignId);
 
-  // Lấy thông tin chiến dịch nếu có
-  let campaignTitle = t('defaultCampaignTitle');
-  let brandName = '';
-  if (isCampaignInvite && campaignId) {
-    const adminClient = createAdminSupabaseClient();
-    const { data: campaign } = await adminClient
-      .from('campaigns')
-      .select('title, brand_name')
-      .eq('id', campaignId)
-      .maybeSingle();
+  const cookieStore = await cookies();
+  const hasAuthCookie = hasSupabaseAuthCookie(cookieStore.getAll());
+  const supabase = hasAuthCookie ? await createServerSupabaseClient() : null;
 
-    if (campaign) {
-      campaignTitle = campaign.title;
-      brandName = campaign.brand_name || '';
-    }
+  // Lấy thông tin chiến dịch và xác thực claims song song (bỏ qua auth call nếu chưa có cookie)
+  const [campaignResult, claims] = await Promise.all([
+    isCampaignInvite && campaignId
+      ? createAdminSupabaseClient()
+          .from('campaigns')
+          .select('title, brand_name')
+          .eq('id', campaignId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      ? verifyClaimsWithTimeout(supabase, 4000)
+      : Promise.resolve(null),
+  ]);
+
+  const viewState = resolveInviteViewState({
+    hasAuthCookie,
+    claims,
+    normalizedTargetEmail,
+    hasCampaignLookupError: Boolean(campaignResult.error),
+  });
+
+  if (viewState === 'recoverable_error') {
+    const retryHref = buildInviteRetryHref(resolvedSearchParams);
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
+          <LanguageSwitcher />
+        </div>
+        <Card className="w-full max-w-md border-amber-200 shadow-xl bg-white">
+          <CardHeader className="space-y-1 text-center">
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+              <AlertCircle className="h-6 w-6" />
+            </div>
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
+              {tErrors('serverError.badge')}
+            </span>
+            <CardTitle className="text-xl font-bold text-slate-900">
+              {tErrors('serverError.title')}
+            </CardTitle>
+            <CardDescription className="text-sm text-slate-500">
+              {tErrors('ERR_NETWORK')}
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex flex-col gap-2">
+            <Link href={retryHref} className="w-full">
+              <Button className="w-full gap-2 bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+                <RefreshCw className="h-4 w-4" />
+                {tErrors('serverError.tryAgain')}
+              </Button>
+            </Link>
+            <Link href="/" className="w-full">
+              <Button variant="outline" className="w-full border-slate-200 cursor-pointer">
+                {t('backHome')}
+              </Button>
+            </Link>
+          </CardFooter>
+        </Card>
+      </div>
+    );
   }
 
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const currentEmail = user?.email?.toLowerCase();
+  let campaignTitle = t('defaultCampaignTitle');
+  let brandName = '';
+  if (campaignResult.data) {
+    campaignTitle = campaignResult.data.title;
+    brandName = campaignResult.data.brand_name || '';
+  }
+
+  const currentEmail = claims?.email?.toLowerCase();
 
   const destinationUrl = isCampaignInvite ? `/campaigns/${campaignId}` : '/admin/dashboard';
 
   // 1. Người dùng đã đăng nhập sẵn
-  if (user && currentEmail) {
-    if (normalizedTargetEmail && currentEmail === normalizedTargetEmail) {
-      if (isCampaignInvite) {
-        await supabase.rpc('accept_pending_campaign_invites');
-        redirect(destinationUrl);
-      } else {
-        await supabase.rpc('accept_pending_admin_invites');
-        redirect('/admin/dashboard');
-      }
+  if (supabase && currentEmail && viewState === 'accept_invite') {
+    if (isCampaignInvite) {
+      await supabase.rpc('accept_pending_campaign_invites');
+      redirect(destinationUrl);
+    } else {
+      await supabase.rpc('accept_pending_admin_invites');
+      redirect('/admin/dashboard');
     }
+  }
 
-    // Đang đăng nhập email khác với email nhận lời mời
-    if (normalizedTargetEmail && currentEmail !== normalizedTargetEmail) {
-      return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative">
-          <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
-            <LanguageSwitcher />
-          </div>
-          <Card className="w-full max-w-md border-amber-200 shadow-xl bg-white">
-            <CardHeader className="space-y-1 text-center">
-              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-                <AlertCircle className="h-6 w-6" />
-              </div>
-              <CardTitle className="text-xl font-bold text-slate-900">
-                {t('invalidEmailTitle')}
-              </CardTitle>
-              <CardDescription className="text-sm text-slate-500">
-                {isCampaignInvite
-                  ? t('invalidEmailCampaignDesc')
-                  : t('invalidEmailAdminDesc')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm text-slate-600">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <p>
-                  {t('currentlyLoggedIn', { email: currentEmail })}
-                </p>
-                <p>
-                  {t('invitedEmail', { email: normalizedTargetEmail })}
-                </p>
-              </div>
-              <p className="text-xs text-slate-500">
-                {t('switchNotice', { email: normalizedTargetEmail })}
-              </p>
-            </CardContent>
-            <CardFooter className="flex flex-col gap-2">
-              <form action={signOutAction} className="w-full">
-                <Button type="submit" variant="outline" className="w-full gap-2 border-slate-200">
-                  <LogOut className="h-4 w-4" />
-                  {t('signOutThisAccount')}
-                </Button>
-              </form>
-            </CardFooter>
-          </Card>
+  // Đang đăng nhập email khác với email nhận lời mời
+  if (currentEmail && viewState === 'email_mismatch') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50">
+          <LanguageSwitcher />
         </div>
-      );
-    }
+        <Card className="w-full max-w-md border-amber-200 shadow-xl bg-white">
+          <CardHeader className="space-y-1 text-center">
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+              <AlertCircle className="h-6 w-6" />
+            </div>
+            <CardTitle className="text-xl font-bold text-slate-900">
+              {t('invalidEmailTitle')}
+            </CardTitle>
+            <CardDescription className="text-sm text-slate-500">
+              {isCampaignInvite
+                ? t('invalidEmailCampaignDesc')
+                : t('invalidEmailAdminDesc')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-slate-600">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <p>
+                {t('currentlyLoggedIn', { email: currentEmail })}
+              </p>
+              <p>
+                {t('invitedEmail', { email: normalizedTargetEmail })}
+              </p>
+            </div>
+            <p className="text-xs text-slate-500">
+              {t('switchNotice', { email: normalizedTargetEmail })}
+            </p>
+          </CardContent>
+          <CardFooter className="flex flex-col gap-2">
+            <form action={signOutAction} className="w-full">
+              <Button type="submit" variant="outline" className="w-full gap-2 border-slate-200">
+                <LogOut className="h-4 w-4" />
+                {t('signOutThisAccount')}
+              </Button>
+            </form>
+          </CardFooter>
+        </Card>
+      </div>
+    );
   }
 
   // 2. Chưa đăng nhập

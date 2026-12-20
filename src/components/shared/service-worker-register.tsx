@@ -4,18 +4,34 @@ import { useEffect } from 'react';
 
 export function ServiceWorkerRegister() {
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      // In production or when available, register sw
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+
+    if (process.env.NODE_ENV !== 'production') {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => regs.forEach((r) => void r.unregister()))
+        .catch(() => undefined);
+
+      if ('caches' in window) {
+        caches
+          .keys()
+          .then((keys) =>
+            keys
+              .filter((key) => key.startsWith('eventgo-cache-'))
+              .forEach((key) => void caches.delete(key))
+          )
+          .catch(() => undefined);
+      }
+      return;
+    }
+
+    if (process.env.NODE_ENV === 'production') {
       const handleLoad = () => {
-        navigator.serviceWorker.register('/sw.js')
-          .then((registration) => {
-            if (process.env.NODE_ENV !== 'production') {
-              console.log('[PWA] Service Worker registered:', registration.scope);
-            }
-          })
-          .catch((error) => {
-            console.warn('[PWA] Service Worker registration failed:', error);
-          });
+        navigator.serviceWorker.register('/sw.js').catch((error) => {
+          console.warn('[PWA] Service Worker registration failed:', error);
+        });
       };
 
       if (document.readyState === 'complete') {

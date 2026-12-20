@@ -2,9 +2,15 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCampaignDetailsUseCase } from '@/application/use-cases/campaigns/get-campaign-details';
+import { computeCampaignBoothStats } from '@/application/use-cases/campaigns/compute-campaign-booth-stats';
 import { SupabaseLocationRepository } from '@/infrastructure/repositories/supabase-location-repository';
 import { SupabaseCampaignMemberRepository } from '@/infrastructure/repositories/supabase-campaign-member-repository';
 import { createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import {
+  BATCH_CHUNK_SIZE,
+  chunkArray,
+  fetchAllChunkRows,
+} from '@/infrastructure/supabase/pagination';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/utils';
@@ -49,57 +55,29 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
     isManager ? memberRepo.findHistoryByCampaign(id) : Promise.resolve([]),
   ]);
 
-  // Compute operational stats
-  const supabase = createAdminSupabaseClient();
-  const locationIds = locations.map((l) => l.id);
-  let totalBooths = 0;
-  let missingStaffCount = 0;
-  let boothIds: string[] = [];
-
-  if (locationIds.length > 0) {
-    const { data: bData } = await supabase
-      .from('booths')
-      .select('id, location_id')
-      .in('location_id', locationIds);
-    totalBooths = bData?.length || 0;
-    boothIds = (bData || []).map((b) => b.id);
-  }
-
-  let submittedCount = 0;
-  let approvedCount = 0;
-  let pendingReviewsCount = 0;
+  // Reuse enriched booths from locationRepo.findByCampaign to avoid duplicate queries
+  const allBooths = locations.flatMap((l) => l.booths || []);
+  const boothIds = allBooths.map((b) => b.id);
+  let submissionStatuses: Array<{ status: SubmissionStatus }> = [];
 
   if (boothIds.length > 0) {
-    const [{ count: subTotal }, { count: appTotal }, { count: revTotal }, { data: supAss }, { data: appAss }] =
-      await Promise.all([
-        supabase.from('submissions').select('*', { count: 'exact', head: true }).in('booth_id', boothIds),
-        supabase
-          .from('submissions')
-          .select('*', { count: 'exact', head: true })
-          .in('booth_id', boothIds)
-          .eq('status', SubmissionStatus.APPROVED),
-        supabase
-          .from('submissions')
-          .select('*', { count: 'exact', head: true })
-          .in('booth_id', boothIds)
-          .eq('status', SubmissionStatus.SUBMITTED),
-        supabase.from('booth_supervisor_assignments').select('booth_id').in('booth_id', boothIds),
-        supabase.from('booth_approver_assignments').select('booth_id').in('booth_id', boothIds),
-      ]);
-
-    submittedCount = subTotal || 0;
-    approvedCount = appTotal || 0;
-    pendingReviewsCount = revTotal || 0;
-
-    const supAssignedSet = new Set((supAss || []).map((s) => s.booth_id));
-    const appAssignedSet = new Set((appAss || []).map((a) => a.booth_id));
-
-    boothIds.forEach((bId) => {
-      if (!supAssignedSet.has(bId) || !appAssignedSet.has(bId)) {
-        missingStaffCount++;
-      }
-    });
+    const supabase = createAdminSupabaseClient();
+    const submissionChunks = await Promise.all(
+      chunkArray(boothIds, BATCH_CHUNK_SIZE).map((chunkIds) =>
+        fetchAllChunkRows<{ status: SubmissionStatus }>('submissions', (from, to) =>
+          supabase
+            .from('submissions')
+            .select('status', { count: 'exact' })
+            .in('booth_id', chunkIds)
+            .order('id', { ascending: true })
+            .range(from, to)
+        )
+      )
+    );
+    submissionStatuses = submissionChunks.flat();
   }
+
+  const stats = computeCampaignBoothStats(allBooths, submissionStatuses, isManager);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -171,13 +149,7 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
         members={members}
         invites={invites}
         history={history}
-        stats={{
-          totalBooths,
-          submittedCount,
-          approvedCount,
-          pendingReviewsCount,
-          missingStaffCount,
-        }}
+        stats={stats}
         isManager={isManager}
       />
     </div>

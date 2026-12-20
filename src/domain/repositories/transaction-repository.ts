@@ -19,7 +19,14 @@ export interface TransactionRepository {
   getByCode(code: string): Promise<Transaction | null>;
   getByGatewayTransactionId(gatewayId: string): Promise<Transaction | null>;
   getByUserId(userId: string): Promise<Transaction[]>;
+  getByUserIdSummaries(userId: string): Promise<Transaction[]>;
   getAll(params?: {
+    status?: TransactionStatus;
+    plan?: SubscriptionPlanTier;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ transactions: Transaction[]; total: number }>;
+  getAllSummaries(params?: {
     status?: TransactionStatus;
     plan?: SubscriptionPlanTier;
     limit?: number;
