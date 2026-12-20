@@ -1,10 +1,12 @@
 import { Booth } from '@/domain/entities';
 import { BoothRepository, BoothWriteInput } from '@/domain/repositories/booth-repository';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
+import {
+  BATCH_CHUNK_SIZE,
+  chunkArray,
+  fetchAllChunkRows,
+} from '@/infrastructure/supabase/pagination';
 import { SubmissionStatus } from '@/domain/enums';
-
-const BATCH_CHUNK_SIZE = 200;
-const POSTGREST_PAGE_SIZE = 1000;
 
 export type BoothRow = {
   id: string;
@@ -19,58 +21,8 @@ export type BoothRow = {
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createServerSupabaseClient>>;
 
-function chunkArray<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
-}
-
 function incrementCount(map: Map<string, number>, key: string): void {
   map.set(key, (map.get(key) ?? 0) + 1);
-}
-
-type PaginatedQueryResult<T> = {
-  data: T[] | null;
-  count: number | null;
-  error: { message: string } | null;
-};
-
-/**
- * Fetches all rows matching a chunked PostgREST query using `{ count: 'exact' }`
- * and deterministic `.range()` pagination so server row caps (e.g. db-max-rows=1000)
- * cannot silently truncate counts.
- */
-async function fetchAllChunkRows<T>(
-  tableLabel: string,
-  fetchPage: (from: number, to: number) => PromiseLike<PaginatedQueryResult<T>>,
-  pageSize = POSTGREST_PAGE_SIZE
-): Promise<T[]> {
-  const allRows: T[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, count, error } = await fetchPage(offset, offset + pageSize - 1);
-    if (error) throw new Error(error.message);
-
-    const page = data ?? [];
-    allRows.push(...page);
-    offset += page.length;
-
-    if (count != null) {
-      if (allRows.length >= count) {
-        return allRows;
-      }
-      if (page.length === 0) {
-        throw new Error(
-          `Incomplete paginated result for ${tableLabel}: received ${allRows.length} of ${count} rows`
-        );
-      }
-    } else if (page.length < pageSize) {
-      return allRows;
-    }
-  }
 }
 
 /**
@@ -85,7 +37,9 @@ export async function enrichBoothsBatch(
 
   const boothIds = rows.map((row) => row.id);
   const supervisorMap = new Map<string, string>();
+  const supervisorPendingSet = new Set<string>();
   const approverMap = new Map<string, string>();
+  const approverPendingSet = new Set<string>();
   const memberIds = new Set<string>();
   const checklistCountMap = new Map<string, number>();
   const completedCountMap = new Map<string, number>();
@@ -99,11 +53,11 @@ export async function enrichBoothsBatch(
     ] = await Promise.all([
       supabase
         .from('booth_supervisor_assignments')
-        .select('booth_id, supervisor_member_id')
+        .select('booth_id, supervisor_member_id, supervisor_invite_id')
         .in('booth_id', chunkIds),
       supabase
         .from('booth_approver_assignments')
-        .select('booth_id, approver_member_id')
+        .select('booth_id, approver_member_id, approver_invite_id')
         .in('booth_id', chunkIds),
       fetchAllChunkRows('checklist_items', (from, to) =>
         supabase
@@ -131,6 +85,8 @@ export async function enrichBoothsBatch(
       if (sup.supervisor_member_id) {
         supervisorMap.set(sup.booth_id, sup.supervisor_member_id);
         memberIds.add(sup.supervisor_member_id);
+      } else if (sup.supervisor_invite_id) {
+        supervisorPendingSet.add(sup.booth_id);
       }
     }
 
@@ -138,6 +94,8 @@ export async function enrichBoothsBatch(
       if (app.approver_member_id) {
         approverMap.set(app.booth_id, app.approver_member_id);
         memberIds.add(app.approver_member_id);
+      } else if (app.approver_invite_id) {
+        approverPendingSet.add(app.booth_id);
       }
     }
 
@@ -182,8 +140,10 @@ export async function enrichBoothsBatch(
       deadline: row.deadline ? new Date(row.deadline) : null,
       supervisorMemberId,
       supervisorName: supervisorMemberId ? (memberNameMap.get(supervisorMemberId) ?? null) : null,
+      isSupervisorPending: !supervisorMemberId && supervisorPendingSet.has(row.id),
       approverMemberId,
       approverName: approverMemberId ? (memberNameMap.get(approverMemberId) ?? null) : null,
+      isApproverPending: !approverMemberId && approverPendingSet.has(row.id),
       checklistCount: checklistCountMap.get(row.id) ?? 0,
       completedChecklistCount: completedCountMap.get(row.id) ?? 0,
       createdAt: new Date(row.created_at),

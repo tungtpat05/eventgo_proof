@@ -255,18 +255,21 @@ export interface Database {
       booth_supervisor_assignments: TableDefinition<
         {
           booth_id: string;
-          supervisor_member_id: string;
+          supervisor_member_id: string | null;
+          supervisor_invite_id: string | null;
           assigned_by: string;
           created_at: string;
           updated_at: string;
         },
         {
           booth_id: string;
-          supervisor_member_id: string;
+          supervisor_member_id?: string | null;
+          supervisor_invite_id?: string | null;
           assigned_by: string;
         },
         {
-          supervisor_member_id?: string;
+          supervisor_member_id?: string | null;
+          supervisor_invite_id?: string | null;
           assigned_by?: string;
           updated_at?: string;
         }
@@ -274,18 +277,21 @@ export interface Database {
       booth_approver_assignments: TableDefinition<
         {
           booth_id: string;
-          approver_member_id: string;
+          approver_member_id: string | null;
+          approver_invite_id: string | null;
           assigned_by: string;
           created_at: string;
           updated_at: string;
         },
         {
           booth_id: string;
-          approver_member_id: string;
+          approver_member_id?: string | null;
+          approver_invite_id?: string | null;
           assigned_by: string;
         },
         {
-          approver_member_id?: string;
+          approver_member_id?: string | null;
+          approver_invite_id?: string | null;
           assigned_by?: string;
           updated_at?: string;
         }

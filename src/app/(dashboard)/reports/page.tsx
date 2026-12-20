@@ -4,59 +4,16 @@ import { Location } from '@/domain/entities';
 import { SubmissionStatus } from '@/domain/enums';
 import { ReportView, LocationAuditStat } from '@/features/reports/components/report-view';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
+import {
+  BATCH_CHUNK_SIZE,
+  chunkArray,
+  fetchAllChunkRows,
+} from '@/infrastructure/supabase/pagination';
 import { Database } from '@/types/database.types';
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
-const BATCH_CHUNK_SIZE = 200;
-const POSTGREST_PAGE_SIZE = 1000;
-
 type LocationRow = Database['public']['Tables']['locations']['Row'];
-
-type PaginatedResult<T> = {
-  data: T[] | null;
-  count: number | null;
-  error: { message: string } | null;
-};
-
-function chunkArray<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
-}
-
-async function fetchAllRows<T>(
-  tableLabel: string,
-  fetchPage: (from: number, to: number) => PromiseLike<PaginatedResult<T>>,
-  pageSize = POSTGREST_PAGE_SIZE
-): Promise<T[]> {
-  const allRows: T[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, count, error } = await fetchPage(offset, offset + pageSize - 1);
-    if (error) throw new Error(error.message);
-
-    const page = data ?? [];
-    allRows.push(...page);
-    offset += page.length;
-
-    if (count != null) {
-      if (allRows.length >= count) {
-        return allRows;
-      }
-      if (page.length === 0) {
-        throw new Error(
-          `Incomplete paginated result for ${tableLabel}: received ${allRows.length} of ${count} rows`
-        );
-      }
-    } else if (page.length < pageSize) {
-      return allRows;
-    }
-  }
-}
 
 function mapLocation(row: LocationRow): Location {
   return {
@@ -106,7 +63,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       .select('*')
       .eq('campaign_id', selectedCampaign.id)
       .order('name'),
-    fetchAllRows<{ id: string; location_id: string }>('booths', (from, to) =>
+    fetchAllChunkRows<{ id: string; location_id: string }>('booths', (from, to) =>
       supabase
         .from('booths')
         .select('id, location_id, locations!inner(campaign_id)', { count: 'exact' })
@@ -140,7 +97,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       const [checklistChunks, approvedSubmissionChunks] = await Promise.all([
         Promise.all(
           boothChunks.map((chunkIds) =>
-            fetchAllRows<{ booth_id: string }>('checklist_items', (from, to) =>
+            fetchAllChunkRows<{ booth_id: string }>('checklist_items', (from, to) =>
               supabase
                 .from('checklist_items')
                 .select('booth_id', { count: 'exact' })
@@ -152,7 +109,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         ),
         Promise.all(
           boothChunks.map((chunkIds) =>
-            fetchAllRows<{ booth_id: string }>('submissions', (from, to) =>
+            fetchAllChunkRows<{ booth_id: string }>('submissions', (from, to) =>
               supabase
                 .from('submissions')
                 .select('booth_id', { count: 'exact' })

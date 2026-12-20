@@ -2,9 +2,11 @@ import { CampaignStatus } from '@/domain/enums';
 import { Campaign } from '@/domain/entities';
 import { getManagedCampaignsUseCase } from './get-managed-campaigns';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
-
-const BATCH_CHUNK_SIZE = 200;
-const POSTGREST_PAGE_SIZE = 1000;
+import {
+  BATCH_CHUNK_SIZE,
+  chunkArray,
+  fetchAllChunkRows,
+} from '@/infrastructure/supabase/pagination';
 
 export interface CampaignWithProgress extends Campaign {
   locationCount: number;
@@ -21,51 +23,6 @@ export interface LocationSummary {
 export interface BoothSummary {
   id: string;
   location_id: string;
-}
-
-type PaginatedResult<T> = {
-  data: T[] | null;
-  count: number | null;
-  error: { message: string } | null;
-};
-
-function chunkArray<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
-}
-
-async function fetchAllRows<T>(
-  tableLabel: string,
-  fetchPage: (from: number, to: number) => PromiseLike<PaginatedResult<T>>,
-  pageSize = POSTGREST_PAGE_SIZE
-): Promise<T[]> {
-  const allRows: T[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, count, error } = await fetchPage(offset, offset + pageSize - 1);
-    if (error) throw new Error(error.message);
-
-    const page = data ?? [];
-    allRows.push(...page);
-    offset += page.length;
-
-    if (count != null) {
-      if (allRows.length >= count) {
-        return allRows;
-      }
-      if (page.length === 0) {
-        throw new Error(
-          `Incomplete paginated result for ${tableLabel}: received ${allRows.length} of ${count} rows`
-        );
-      }
-    } else if (page.length < pageSize) {
-      return allRows;
-    }
-  }
 }
 
 export function collectDraftBoothIds(
@@ -208,7 +165,7 @@ export async function getManagedCampaignsWithProgressUseCase(): Promise<Campaign
   const [locationChunks, boothChunks] = await Promise.all([
     Promise.all(
       campaignChunks.map((chunkIds) =>
-        fetchAllRows<LocationSummary>('locations', (from, to) =>
+        fetchAllChunkRows<LocationSummary>('locations', (from, to) =>
           supabase
             .from('locations')
             .select('id, campaign_id', { count: 'exact' })
@@ -220,7 +177,7 @@ export async function getManagedCampaignsWithProgressUseCase(): Promise<Campaign
     ),
     Promise.all(
       campaignChunks.map((chunkIds) =>
-        fetchAllRows<BoothSummary>('booths', (from, to) =>
+        fetchAllChunkRows<BoothSummary>('booths', (from, to) =>
           supabase
             .from('booths')
             .select('id, location_id, locations!inner(campaign_id)', { count: 'exact' })
@@ -249,7 +206,7 @@ export async function getManagedCampaignsWithProgressUseCase(): Promise<Campaign
     const [checklistChunks, supResults, appResults] = await Promise.all([
       Promise.all(
         draftBoothChunks.map((chunkIds) =>
-          fetchAllRows<{ booth_id: string }>('checklist_items', (from, to) =>
+          fetchAllChunkRows<{ booth_id: string }>('checklist_items', (from, to) =>
             supabase
               .from('checklist_items')
               .select('booth_id', { count: 'exact' })

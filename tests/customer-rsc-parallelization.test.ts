@@ -2,12 +2,28 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Campaign } from '../src/domain/entities';
-import { CampaignRole, CampaignStatus } from '../src/domain/enums';
+import type { Booth, Campaign } from '../src/domain/entities';
+import { CampaignRole, CampaignStatus, SubmissionStatus } from '../src/domain/enums';
+import { computeCampaignBoothStats } from '../src/application/use-cases/campaigns/compute-campaign-booth-stats';
 import {
   buildManagedCampaignsWithProgress,
   collectDraftBoothIds,
 } from '../src/application/use-cases/campaigns/get-managed-campaigns-with-progress';
+
+function makeBooth(id: string, overrides: Partial<Booth> = {}): Booth {
+  return {
+    id,
+    locationId: 'loc-1',
+    name: `Booth ${id}`,
+    supervisorMemberId: null,
+    isSupervisorPending: false,
+    approverMemberId: null,
+    isApproverPending: false,
+    createdAt: new Date('2026-11-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-11-01T00:00:00.000Z'),
+    ...overrides,
+  };
+}
 
 function makeCampaign(overrides: Partial<Campaign>): Campaign {
   return {
@@ -146,4 +162,90 @@ test('buildManagedCampaignsWithProgress computes ACTIVE/COMPLETED as 100% and DR
   assert.equal(result[2].boothCount, 1);
   assert.equal(result[2].setupProgress, 10);
   assert.equal(result[2].isFullyConfigured, false);
+});
+
+test('computeCampaignBoothStats forces missingStaffCount to 0 for non-managers', () => {
+  const booths = [
+    makeBooth('b-1'),
+    makeBooth('b-2', { supervisorMemberId: 'mem-1' }),
+    makeBooth('b-3', { approverMemberId: 'mem-2' }),
+  ];
+  const submissions = [
+    { status: SubmissionStatus.APPROVED },
+    { status: SubmissionStatus.SUBMITTED },
+    { status: SubmissionStatus.NEEDS_REVISION },
+  ];
+
+  const stats = computeCampaignBoothStats(booths, submissions, false);
+
+  assert.deepEqual(stats, {
+    totalBooths: 3,
+    submittedCount: 3,
+    approvedCount: 1,
+    pendingReviewsCount: 1,
+    missingStaffCount: 0,
+  });
+});
+
+test('computeCampaignBoothStats counts pending-invite booths as staffed for managers', () => {
+  const booths = [
+    makeBooth('b-active-both', { supervisorMemberId: 'mem-s1', approverMemberId: 'mem-a1' }),
+    makeBooth('b-pending-both', { isSupervisorPending: true, isApproverPending: true }),
+    makeBooth('b-mixed', { supervisorMemberId: 'mem-s1', isApproverPending: true }),
+    makeBooth('b-missing-app', { isSupervisorPending: true }),
+    makeBooth('b-missing-sup', { approverMemberId: 'mem-a1' }),
+  ];
+  const submissions = [
+    { status: SubmissionStatus.APPROVED },
+    { status: SubmissionStatus.APPROVED },
+    { status: SubmissionStatus.SUBMITTED },
+    { status: SubmissionStatus.DRAFT },
+  ];
+
+  const stats = computeCampaignBoothStats(booths, submissions, true);
+
+  assert.deepEqual(stats, {
+    totalBooths: 5,
+    submittedCount: 4,
+    approvedCount: 2,
+    pendingReviewsCount: 1,
+    missingStaffCount: 2,
+  });
+});
+
+test('CampaignWorkspace gates missing-staff banner and allOnTrack check on isManager', () => {
+  const content = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/campaigns/components/workspace/campaign-workspace.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    content.includes('isManager && stats.missingStaffCount > 0'),
+    'Missing-staff banner must only render for managers'
+  );
+  assert.ok(
+    content.includes('(!isManager || stats.missingStaffCount === 0)'),
+    'allOnTrack condition must ignore missingStaffCount for non-managers'
+  );
+});
+
+test('shared pagination helper is reused across booth repo, reports, campaign detail, and managed campaigns', () => {
+  const helperPath = path.resolve(process.cwd(), 'src/infrastructure/supabase/pagination.ts');
+  assert.ok(fs.existsSync(helperPath), 'Shared pagination helper must exist');
+
+  for (const relPath of [
+    'src/infrastructure/repositories/supabase-booth-repository.ts',
+    'src/app/(dashboard)/reports/page.tsx',
+    'src/app/(dashboard)/campaigns/[id]/page.tsx',
+    'src/application/use-cases/campaigns/get-managed-campaigns-with-progress.ts',
+  ]) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
+    assert.ok(
+      content.includes('@/infrastructure/supabase/pagination'),
+      `${relPath} must import shared pagination helper`
+    );
+    assert.ok(
+      !content.includes('function fetchAllRows') && !content.includes('function fetchAllChunkRows'),
+      `${relPath} must not duplicate fetchAllRows/fetchAllChunkRows`
+    );
+  }
 });

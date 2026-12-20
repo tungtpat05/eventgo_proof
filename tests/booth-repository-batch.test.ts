@@ -23,8 +23,16 @@ type FakeResponse = {
 };
 
 type FakeTableData = {
-  booth_supervisor_assignments?: Array<{ booth_id: string; supervisor_member_id: string | null }>;
-  booth_approver_assignments?: Array<{ booth_id: string; approver_member_id: string | null }>;
+  booth_supervisor_assignments?: Array<{
+    booth_id: string;
+    supervisor_member_id: string | null;
+    supervisor_invite_id?: string | null;
+  }>;
+  booth_approver_assignments?: Array<{
+    booth_id: string;
+    approver_member_id: string | null;
+    approver_invite_id?: string | null;
+  }>;
   checklist_items?: Array<{ id?: string; booth_id: string }>;
   submissions?: Array<{ id?: string; booth_id: string; status: string }>;
   campaign_members?: Array<{ id: string; profiles: { full_name: string | null } | null }>;
@@ -253,8 +261,10 @@ test('enrichBoothsBatch hydrates partial assignments, deduplicates members in on
     deadline: new Date(deadlineIso),
     supervisorMemberId: 'mem-sup-1',
     supervisorName: 'Alice Nguyen',
+    isSupervisorPending: false,
     approverMemberId: 'mem-app-1',
     approverName: 'Bob Tran',
+    isApproverPending: false,
     checklistCount: 3,
     completedChecklistCount: 2,
     createdAt: new Date('2026-12-01T08:00:00.000Z'),
@@ -490,4 +500,65 @@ test('enrichBoothsBatch throws explicit error when paginated query returns empty
     /checklist_items.*0.*5/i,
     'Must throw instead of looping forever or silently returning truncated counts'
   );
+});
+
+test('enrichBoothsBatch marks pending-invite-only assignments without querying campaign_members', async () => {
+  const { client, calls } = createFakeSupabaseClient({
+    booth_supervisor_assignments: [
+      { booth_id: 'booth-1', supervisor_member_id: null, supervisor_invite_id: 'inv-sup-1' },
+    ],
+    booth_approver_assignments: [
+      { booth_id: 'booth-1', approver_member_id: null, approver_invite_id: 'inv-app-1' },
+    ],
+    checklist_items: [],
+    submissions: [],
+    campaign_members: [],
+  });
+
+  const [booth] = await enrichBoothsBatch(client, [makeBoothRow(1)]);
+
+  assert.equal(booth.supervisorMemberId, null);
+  assert.equal(booth.supervisorName, null);
+  assert.equal(booth.isSupervisorPending, true);
+  assert.equal(booth.approverMemberId, null);
+  assert.equal(booth.approverName, null);
+  assert.equal(booth.isApproverPending, true);
+
+  const supCall = calls.find((c) => c.table === 'booth_supervisor_assignments');
+  const appCall = calls.find((c) => c.table === 'booth_approver_assignments');
+  assert.ok(supCall?.selectColumns.includes('supervisor_invite_id'), 'Must select supervisor_invite_id');
+  assert.ok(appCall?.selectColumns.includes('approver_invite_id'), 'Must select approver_invite_id');
+  assert.equal(
+    calls.filter((c) => c.table === 'campaign_members').length,
+    0,
+    'Must not query campaign_members when only pending invites are assigned'
+  );
+});
+
+test('enrichBoothsBatch sets isSupervisorPending and isApproverPending false for active and unassigned booths', async () => {
+  const { client } = createFakeSupabaseClient({
+    booth_supervisor_assignments: [
+      { booth_id: 'booth-1', supervisor_member_id: 'mem-sup-1', supervisor_invite_id: null },
+      { booth_id: 'booth-2', supervisor_member_id: 'mem-sup-1', supervisor_invite_id: 'stale-inv' },
+    ],
+    booth_approver_assignments: [
+      { booth_id: 'booth-2', approver_member_id: null, approver_invite_id: 'inv-app-2' },
+    ],
+    checklist_items: [],
+    submissions: [],
+    campaign_members: [{ id: 'mem-sup-1', profiles: { full_name: 'Alice' } }],
+  });
+
+  const [booth1, booth2] = await enrichBoothsBatch(client, [makeBoothRow(1), makeBoothRow(2)]);
+
+  assert.equal(booth1.supervisorMemberId, 'mem-sup-1');
+  assert.equal(booth1.supervisorName, 'Alice');
+  assert.equal(booth1.isSupervisorPending, false);
+  assert.equal(booth1.approverMemberId, null);
+  assert.equal(booth1.isApproverPending, false);
+
+  assert.equal(booth2.supervisorMemberId, 'mem-sup-1');
+  assert.equal(booth2.isSupervisorPending, false);
+  assert.equal(booth2.approverMemberId, null);
+  assert.equal(booth2.isApproverPending, true);
 });
