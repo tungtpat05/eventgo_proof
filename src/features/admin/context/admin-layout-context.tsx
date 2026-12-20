@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 
 interface AdminLayoutContextValue {
@@ -8,18 +8,22 @@ interface AdminLayoutContextValue {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   closeSidebar: () => void;
+  sidebarCollapsed: boolean;
+  toggleSidebarCollapsed: () => void;
 }
 
 const AdminLayoutContext = createContext<AdminLayoutContextValue | null>(null);
 
 export function AdminLayoutProvider({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = usePathname();
 
-  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
-  const closeSidebar = () => setSidebarOpen(false);
+  const toggleSidebar = useCallback(() => setSidebarOpen((prev) => !prev), []);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const toggleSidebarCollapsed = useCallback(() => setSidebarCollapsed((prev) => !prev), []);
 
-  // Auto-close sidebar on route change on mobile
+  // Auto-close mobile drawer on route change
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
@@ -42,6 +46,8 @@ export function AdminLayoutProvider({ children }: { children: React.ReactNode })
         setSidebarOpen,
         toggleSidebar,
         closeSidebar,
+        sidebarCollapsed,
+        toggleSidebarCollapsed,
       }}
     >
       {children}

@@ -2,20 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import type { ExtendedTransaction } from '@/features/admin/queries/admin-queries';
-import { TransactionStatus } from '@/domain/entities';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { TransactionStatus } from '@/domain/enums';
 import { formatDateTime } from '@/lib/utils';
-import {
-  Download,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  AlertCircle,
-  RotateCcw,
-  FilterX,
-  CreditCard,
-} from 'lucide-react';
+import { Download, RotateCcw, FilterX, ChevronDown, Check } from 'lucide-react';
 import { TablePagination } from '@/components/shared/table-pagination';
 import { DataTableToolbar } from '@/components/shared/data-table-toolbar';
 import { useTranslations } from 'next-intl';
@@ -32,16 +21,15 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
     setTransactions(initialTransactions);
   }, [initialTransactions]);
 
-  // Pagination (8 items per page)
   const ITEMS_PER_PAGE = 8;
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Toolbar Filters State
   const [searchQuery, setSearchQuery] = useState('');
   const [filterPlan, setFilterPlan] = useState<string>('ALL');
   const [filterProvider, setFilterProvider] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [filterTime, setFilterTime] = useState<string>('ALL');
+  const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
 
   const activeFiltersCount =
     (searchQuery.trim() ? 1 : 0) +
@@ -80,17 +68,12 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
       return diff >= 0 && diff <= 30 * 24 * 60 * 60 * 1000;
     }
     if (filter === 'THIS_MONTH') {
-      return (
-        d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear()
-      );
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     }
     return true;
   };
 
-  // Filtered List
   const filtered = transactions.filter((txn) => {
-    // 1. Universal Search (Code, Customer name, Email)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       const matchCode = txn.transactionCode?.toLowerCase().includes(q);
@@ -98,8 +81,6 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
       const matchEmail = txn.userEmail?.toLowerCase().includes(q);
       if (!matchCode && !matchName && !matchEmail) return false;
     }
-
-    // 2. Plan / Amount
     if (filterPlan !== 'ALL') {
       if (filterPlan === 'PAID') {
         if (txn.amount <= 0) return false;
@@ -107,26 +88,12 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
         return false;
       }
     }
-
-    // 3. Provider
-    if (filterProvider !== 'ALL' && txn.provider !== filterProvider) {
-      return false;
-    }
-
-    // 4. Status
-    if (filterStatus !== 'ALL' && txn.status !== filterStatus) {
-      return false;
-    }
-
-    // 5. Time range
-    if (!matchesTimeFilter(txn.createdAt, filterTime)) {
-      return false;
-    }
-
+    if (filterProvider !== 'ALL' && txn.provider !== filterProvider) return false;
+    if (filterStatus !== 'ALL' && txn.status !== filterStatus) return false;
+    if (!matchesTimeFilter(txn.createdAt, filterTime)) return false;
     return true;
   });
 
-  // Pagination (8 items per page)
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const paginatedTransactions = filtered.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
@@ -160,66 +127,147 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
     XLSX.writeFile(wb, `EventGo_Transactions_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const getStatusBadge = (status: TransactionStatus) => {
+  const statusTabs = [
+    { value: 'ALL', label: t('allTab'), count: transactions.length },
+    {
+      value: TransactionStatus.SUCCESS,
+      label: t('statusSuccess'),
+      count: transactions.filter((x) => x.status === TransactionStatus.SUCCESS).length,
+    },
+    {
+      value: TransactionStatus.PENDING,
+      label: t('statusPending'),
+      count: transactions.filter((x) => x.status === TransactionStatus.PENDING).length,
+    },
+    {
+      value: TransactionStatus.CANCELLED,
+      label: t('statusCancelled'),
+      count: transactions.filter((x) => x.status === TransactionStatus.CANCELLED).length,
+    },
+    {
+      value: TransactionStatus.REFUNDED,
+      label: t('statusRefunded'),
+      count: transactions.filter((x) => x.status === TransactionStatus.REFUNDED).length,
+    },
+  ];
+
+  const getStatusLabel = (status: TransactionStatus | string) => {
     switch (status) {
       case TransactionStatus.SUCCESS:
-        return (
-          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1.5 text-xs font-medium">
-            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-            {t('statusSuccess')}
-          </Badge>
-        );
+        return t('statusSuccess');
       case TransactionStatus.PENDING:
-        return (
-          <Badge className="bg-amber-50 text-amber-700 border-amber-200 gap-1.5 text-xs font-medium">
-            <Clock className="h-3 w-3 text-amber-600" />
-            {t('statusPending')}
-          </Badge>
-        );
+        return t('statusPending');
       case TransactionStatus.CANCELLED:
-        return (
-          <Badge className="bg-slate-100 text-slate-600 border-slate-200 gap-1.5 text-xs font-medium">
-            <XCircle className="h-3 w-3 text-slate-500" />
-            {t('statusCancelled')}
-          </Badge>
-        );
+        return t('statusCancelled');
       case TransactionStatus.REFUNDED:
-        return (
-          <Badge className="bg-purple-50 text-purple-700 border-purple-200 gap-1.5 text-xs font-medium">
-            <AlertCircle className="h-3 w-3 text-purple-600" />
-            {t('statusRefunded')}
-          </Badge>
-        );
+        return t('statusRefunded');
       default:
-        return (
-          <Badge className="bg-rose-50 text-rose-700 border-rose-200 gap-1.5 text-xs font-medium">
-            <XCircle className="h-3 w-3 text-rose-600" />
-            {status}
-          </Badge>
-        );
+        return String(status);
     }
   };
 
+  const renderStatusPill = (status: TransactionStatus) => (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)]">
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      <span>{getStatusLabel(status)}</span>
+    </span>
+  );
+
+  const activeStatusLabel =
+    statusTabs.find((tab) => tab.value === filterStatus)?.label || t('allTab');
+
   return (
-    <div className="space-y-5">
-      {/* Header Summary */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {t('title')}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            {t('desc')}
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--ad-fg)]">{t('title')}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-medium">
-            {t('totalTxns', { count: transactions.length })}
-          </span>
+        <span className="text-xs font-medium tabular-nums text-[var(--ad-muted)]">
+          {t('totalTxns', { count: filtered.length })}
+        </span>
+      </div>
+
+      {/* Boxed Status Tabs (>= sm) & Labeled Status Popover (< sm) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label={t('filterStatus')}
+          className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] p-1"
+        >
+          {statusTabs.map((tab) => {
+            const active = filterStatus === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setFilterStatus(tab.value);
+                  setCurrentPage(1);
+                }}
+                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[var(--ad-tab-selected)] font-semibold text-[var(--ad-fg)]'
+                    : 'text-[var(--ad-muted)] hover:text-[var(--ad-fg)]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`tabular-nums ${
+                    active ? 'text-[var(--ad-fg)]/80' : 'text-[var(--ad-muted)]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="sm:hidden relative w-fit">
+          <button
+            type="button"
+            onClick={() => setMobileStatusOpen((prev) => !prev)}
+            aria-expanded={mobileStatusOpen}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3.5 text-sm"
+          >
+            <span className="text-[var(--ad-muted)]">{t('filterStatus')}:</span>
+            <span className="font-medium text-[var(--ad-fg)]">{activeStatusLabel}</span>
+            <ChevronDown className="size-4 text-[var(--ad-muted)]" aria-hidden="true" />
+          </button>
+
+          {mobileStatusOpen && (
+            <div className="absolute left-0 top-12 z-40 w-52 rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface-overlay)] p-1 shadow-[var(--ad-shadow-popover)]">
+              {statusTabs.map((tab) => {
+                const active = filterStatus === tab.value;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => {
+                      setFilterStatus(tab.value);
+                      setCurrentPage(1);
+                      setMobileStatusOpen(false);
+                    }}
+                    className={`flex h-9 w-full items-center justify-between rounded-xl px-3 text-sm hover:bg-[var(--ad-item-hover)] cursor-pointer ${
+                      active ? 'font-medium text-[var(--ad-fg)]' : 'text-[var(--ad-fg)]/80'
+                    }`}
+                  >
+                    <span>
+                      {tab.label} ({tab.count})
+                    </span>
+                    {active && <Check className="size-4" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Modern DataTableToolbar with Filters & Excel Export */}
+      {/* Filter Toolbar */}
       <DataTableToolbar
         searchPlaceholder={t('searchPlaceholder')}
         searchValue={searchQuery}
@@ -237,27 +285,11 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
               setCurrentPage(1);
             },
             options: [
-              { value: 'FREE', label: 'Gói Free' },
-              { value: 'STARTER', label: 'Gói Starter' },
-              { value: 'PRO', label: 'Gói Pro' },
+              { value: 'FREE', label: t('tierFree') },
+              { value: 'STARTER', label: t('tierStarter') },
+              { value: 'PRO', label: t('tierPro') },
             ],
             allLabel: t('allPlans'),
-          },
-          {
-            id: 'status',
-            label: t('filterStatus'),
-            value: filterStatus,
-            onChange: (v) => {
-              setFilterStatus(v);
-              setCurrentPage(1);
-            },
-            options: [
-              { value: TransactionStatus.SUCCESS, label: t('statusSuccess') },
-              { value: TransactionStatus.PENDING, label: t('statusPending') },
-              { value: TransactionStatus.CANCELLED, label: t('statusCancelled') },
-              { value: TransactionStatus.REFUNDED, label: t('statusRefunded') },
-            ],
-            allLabel: t('allStatuses'),
           },
           {
             id: 'provider',
@@ -267,9 +299,7 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
               setFilterProvider(v);
               setCurrentPage(1);
             },
-            options: [
-              { value: 'PAYOS_VIETQR', label: 'VietQR PayOS' },
-            ],
+            options: [{ value: 'PAYOS_VIETQR', label: 'VietQR PayOS' }],
             allLabel: t('allGateways'),
           },
           {
@@ -292,73 +322,58 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
         activeFiltersCount={activeFiltersCount}
         onResetFilters={resetAllFilters}
         actions={
-          <Button
-            size="sm"
+          <button
+            type="button"
             onClick={handleExportExcel}
             disabled={filtered.length === 0}
-            className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 disabled:opacity-50 h-9 px-3.5 rounded-xl shadow-xs cursor-pointer font-semibold"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3.5 text-sm font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download className="h-3.5 w-3.5" />
-            {t('exportExcel', { count: filtered.length })}
-          </Button>
+            <Download className="size-4 shrink-0" aria-hidden="true" />
+            <span>{t('exportExcel', { count: filtered.length })}</span>
+          </button>
         }
       />
 
-      {/* Main Table Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      {/* Desktop Data Table (>= sm) */}
+      <div className="hidden sm:block overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-semibold">
-                <th className="py-3 px-4 min-w-[140px]">
-                  <span className="font-semibold text-slate-800">{t('colCode')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[210px]">
-                  <span className="font-semibold text-slate-800">{t('colCustomer')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[160px]">
-                  <span className="font-semibold text-slate-800">{t('colPlanAmount')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[140px]">
-                  <span className="font-semibold text-slate-800">{t('colMethod')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[150px]">
-                  <span className="font-semibold text-slate-800">{t('colStatus')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[170px]">
-                  <span className="font-semibold text-slate-800">{t('colTime')}</span>
-                </th>
+              <tr className="border-b border-[var(--ad-border)] text-xs font-medium text-[var(--ad-muted)]">
+                <th className="py-3 px-4 whitespace-nowrap">{t('colCode')}</th>
+                <th className="py-3 px-3">{t('colCustomer')}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t('colPlanAmount')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('colMethod')}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t('colStatus')}</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">{t('colTime')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--ad-border)]">
               {paginatedTransactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3.5 px-4 font-mono font-medium text-slate-900 text-xs">
+                <tr key={tx.id}>
+                  <td className="py-3 px-4 font-mono text-xs font-semibold whitespace-nowrap text-[var(--ad-fg)]">
                     {tx.transactionCode}
                   </td>
-                  <td className="py-3.5 px-4">
-                    <p className="font-semibold text-slate-900">{tx.userFullName}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{tx.userEmail}</p>
+                  <td className="py-3 px-3 min-w-0 max-w-[200px]">
+                    <p className="truncate font-medium text-[var(--ad-fg)]">{tx.userFullName}</p>
+                    <p className="truncate text-xs text-[var(--ad-muted)] mt-0.5">{tx.userEmail}</p>
                   </td>
-                  <td className="py-3.5 px-4">
-                    <p className="font-bold text-slate-900 text-sm">
+                  <td className="py-3 px-3 text-right whitespace-nowrap">
+                    <span className="font-semibold tabular-nums text-[var(--ad-fg)]">
                       {tx.amount.toLocaleString('vi-VN')} {tx.currency}
-                    </p>
-                    <span className="inline-block text-[11px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 mt-0.5">
+                    </span>
+                    <span className="ml-1.5 inline-block rounded-full bg-[var(--ad-bg)] px-2 py-0.5 text-xs font-medium text-[var(--ad-muted)]">
                       {tx.plan}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                      <CreditCard className="h-3.5 w-3.5 text-slate-400" />
-                      {tx.provider === 'PAYOS_VIETQR' ? 'VietQR PayOS' : t('transferManual')}
-                    </span>
+                  <td className="py-3 px-3 whitespace-nowrap text-xs text-[var(--ad-muted)]">
+                    {tx.provider === 'PAYOS_VIETQR' ? 'VietQR PayOS' : t('transferManual')}
                   </td>
-                  <td className="py-3.5 px-4">{getStatusBadge(tx.status)}</td>
-                  <td className="py-3.5 px-4 text-slate-600">
-                    <p className="font-medium text-slate-800">{formatDateTime(tx.createdAt)}</p>
+                  <td className="py-3 px-3 whitespace-nowrap">{renderStatusPill(tx.status)}</td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap text-xs tabular-nums text-[var(--ad-muted)]">
+                    <p className="text-[var(--ad-fg)]">{formatDateTime(tx.createdAt)}</p>
                     {tx.paidAt && (
-                      <p className="text-[11px] text-emerald-600 font-medium mt-0.5">
+                      <p className="mt-0.5 text-[var(--ad-muted)]">
                         {t('paidAt', { date: formatDateTime(tx.paidAt) })}
                       </p>
                     )}
@@ -369,24 +384,23 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
-                      <FilterX className="h-9 w-9 text-slate-300 stroke-[1.5]" />
-                      <p className="text-sm font-semibold text-slate-700">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <FilterX className="size-8 text-[var(--ad-muted)]" aria-hidden="true" />
+                      <p className="text-sm font-semibold text-[var(--ad-fg)]">
                         {t('noTransactionsFound')}
                       </p>
-                      <p className="text-xs text-slate-400 max-w-sm">
+                      <p className="text-xs text-[var(--ad-muted)] max-w-sm">
                         {t('noTransactionsHelp')}
                       </p>
                       {activeFiltersCount > 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
+                        <button
+                          type="button"
                           onClick={resetAllFilters}
-                          className="mt-3 text-xs border-slate-200 hover:bg-slate-50 gap-1.5 cursor-pointer rounded-lg"
+                          className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] hover:bg-[var(--ad-btn-hover)] cursor-pointer"
                         >
-                          <RotateCcw className="h-3 w-3" />
-                          {t('clearAllFilters', { count: activeFiltersCount })}
-                        </Button>
+                          <RotateCcw className="size-3.5" aria-hidden="true" />
+                          <span>{t('clearAllFilters', { count: activeFiltersCount })}</span>
+                        </button>
                       )}
                     </div>
                   </td>
@@ -396,8 +410,60 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
           </table>
         </div>
 
-        {/* Pagination Footer */}
         <TablePagination
+          variant="neutral"
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filtered.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          itemName={t('itemName')}
+        />
+      </div>
+
+      {/* Mobile Stacked List (< sm) */}
+      <div className="sm:hidden overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] divide-y divide-[var(--ad-border)]">
+        {paginatedTransactions.map((tx) => (
+          <div key={tx.id} className="p-4 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate font-mono text-xs font-semibold text-[var(--ad-fg)]">
+                  {tx.transactionCode}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-[var(--ad-muted)]">{tx.userFullName}</p>
+              </div>
+              <span className="shrink-0 text-sm font-semibold tabular-nums whitespace-nowrap text-[var(--ad-fg)]">
+                {tx.amount.toLocaleString('vi-VN')} {tx.currency}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              {renderStatusPill(tx.status)}
+              <span className="text-xs tabular-nums text-[var(--ad-muted)]">
+                {formatDateTime(tx.createdAt)}
+              </span>
+            </div>
+          </div>
+        ))}
+
+        {filtered.length === 0 && (
+          <div className="p-8 text-center space-y-2">
+            <p className="text-sm font-semibold text-[var(--ad-fg)]">{t('noTransactionsFound')}</p>
+            <p className="text-xs text-[var(--ad-muted)]">{t('noTransactionsHelp')}</p>
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] hover:bg-[var(--ad-btn-hover)] cursor-pointer"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                <span>{t('clearAllFilters', { count: activeFiltersCount })}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <TablePagination
+          variant="neutral"
           currentPage={currentPage}
           totalPages={totalPages}
           totalItems={filtered.length}

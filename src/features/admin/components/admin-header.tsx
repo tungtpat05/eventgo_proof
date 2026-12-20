@@ -5,7 +5,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserProfile } from '@/domain/entities';
 import { signOutAction, switchPersonaViewAction } from '@/features/auth/actions/auth-actions';
-import { User, LogOut, ChevronDown, UserCircle, ShieldCheck, ChevronRight, Menu, ExternalLink } from 'lucide-react';
+import {
+  LogOut,
+  ChevronDown,
+  UserCircle,
+  ChevronRight,
+  Menu,
+  ExternalLink,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react';
 import { useAdminLayout } from '../context/admin-layout-context';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { useTranslations } from 'next-intl';
@@ -25,7 +34,7 @@ function getAdminBreadcrumb(
   t: (key: string) => string
 ): AdminBreadcrumb {
   if (pathname === '/admin' || pathname === '/admin/dashboard') {
-    return { title: t('breadcrumbs.dashboard') };
+    return { group: t('breadcrumbRoot'), title: t('breadcrumbs.dashboard') };
   }
   if (pathname.startsWith('/admin/transactions')) {
     return { group: t('breadcrumbs.groupBilling'), title: t('breadcrumbs.transactions') };
@@ -61,7 +70,7 @@ function getAdminBreadcrumb(
 export function AdminHeader({ user }: AdminHeaderProps) {
   const pathname = usePathname();
   const t = useTranslations('admin.header');
-  const { toggleSidebar } = useAdminLayout();
+  const { toggleSidebar, sidebarCollapsed, toggleSidebarCollapsed } = useAdminLayout();
   const breadcrumb = getAdminBreadcrumb(pathname, t);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -72,148 +81,146 @@ export function AdminHeader({ user }: AdminHeaderProps) {
         setIsOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
+  const userInitial = user.fullName ? user.fullName.charAt(0).toUpperCase() : 'A';
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 sm:px-6 backdrop-blur">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-        {/* Mobile Hamburger Button */}
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--ad-border)] bg-[var(--ad-surface)] px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {/* Mobile Hamburger */}
         <button
           type="button"
           onClick={toggleSidebar}
           aria-label={t('openMenu')}
-          className="md:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[var(--ad-fg)]/70 transition-colors hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)] lg:hidden cursor-pointer"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="size-5" aria-hidden="true" />
         </button>
 
-        {/* 1-Line Breadcrumb: Nhóm > Tên trang */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium min-w-0">
-        {breadcrumb.group ? (
-          <>
-            {breadcrumb.groupHref ? (
-              <Link
-                href={breadcrumb.groupHref}
-                className="text-slate-400 hover:text-slate-700 transition-colors"
-              >
-                {breadcrumb.group}
-              </Link>
-            ) : (
-              <span className="text-slate-400 select-none">{breadcrumb.group}</span>
-            )}
-            <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-slate-900 truncate">
-              {breadcrumb.title}
-            </span>
-          </>
-        ) : (
-          <span className="font-semibold text-slate-900 truncate">
-            {breadcrumb.title}
-          </span>
-        )}
-      </nav>
+        {/* Desktop Sidebar Collapse Toggle (Clean <-> Rail) */}
+        <button
+          type="button"
+          onClick={toggleSidebarCollapsed}
+          aria-label={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
+          aria-expanded={!sidebarCollapsed}
+          title={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
+          className="hidden lg:inline-flex size-9 items-center justify-center rounded-lg text-[var(--ad-fg)]/70 transition-colors hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)] cursor-pointer"
+        >
+          {sidebarCollapsed ? (
+            <PanelLeftOpen className="size-4" aria-hidden="true" />
+          ) : (
+            <PanelLeftClose className="size-4" aria-hidden="true" />
+          )}
+        </button>
+
+        {/* 1-Line Breadcrumb (hide parent group on xs mobile so title remains readable) */}
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+          {breadcrumb.group ? (
+            <>
+              {breadcrumb.groupHref ? (
+                <Link
+                  href={breadcrumb.groupHref}
+                  className="hidden sm:inline shrink-0 text-[var(--ad-muted)] transition-colors hover:text-[var(--ad-fg)]"
+                >
+                  {breadcrumb.group}
+                </Link>
+              ) : (
+                <span className="hidden sm:inline shrink-0 text-[var(--ad-muted)] select-none">{breadcrumb.group}</span>
+              )}
+              <ChevronRight className="hidden sm:block size-3.5 shrink-0 text-[var(--ad-muted)]" aria-hidden="true" />
+              <span className="truncate font-medium text-[var(--ad-fg)]">{breadcrumb.title}</span>
+            </>
+          ) : (
+            <span className="truncate font-medium text-[var(--ad-fg)]">{breadcrumb.title}</span>
+          )}
+        </nav>
       </div>
 
-      <div className="flex items-center gap-2.5 sm:gap-3">
-        {/* Language Switcher */}
-        <LanguageSwitcher />
+      {/* Right Action Cluster */}
+      <div className="flex shrink-0 items-center gap-2">
+        <LanguageSwitcher variant="neutral" />
 
-        {/* Switch to Client Workspace Button */}
-        <form action={() => switchPersonaViewAction('client')}>
-          <button
-            type="submit"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 hover:text-blue-800 transition-colors cursor-pointer"
-            title={t('viewClientTitle')}
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>{t('clientWorkspace')}</span>
-          </button>
-        </form>
-
-        {/* User Dropdown */}
+        {/* User Menu */}
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="flex items-center gap-2.5 rounded-full py-1 px-2.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             aria-expanded={isOpen}
             aria-haspopup="true"
+            className="flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)] cursor-pointer"
           >
-            {user.fullName && (
-              <span className="text-sm font-medium text-slate-700 hidden sm:inline">
-                {user.fullName}
-              </span>
-            )}
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold overflow-hidden">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--ad-secondary)] text-xs font-semibold text-[var(--ad-fg)] overflow-hidden">
               {user.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
                   alt={user.fullName}
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
+                  className="size-full object-cover"
                 />
               ) : (
-                <User className="h-4.5 w-4.5" />
+                <span>{userInitial}</span>
               )}
             </div>
+            {user.fullName && (
+              <span className="hidden md:inline max-w-[140px] truncate">{user.fullName}</span>
+            )}
             <ChevronDown
-              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+              className={`size-3.5 text-[var(--ad-muted)] transition-transform duration-200 ${
                 isOpen ? 'rotate-180' : ''
               }`}
+              aria-hidden="true"
             />
           </button>
 
           {isOpen && (
-            <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-slate-950/5 focus:outline-none z-50 divide-y divide-slate-100">
-              {/* User profile summary */}
-              <div className="px-3 py-2.5">
-                <p className="text-xs font-semibold text-slate-900 truncate">
-                  {user.fullName}
-                </p>
-                <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                  {user.email}
-                </p>
-                <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                  <ShieldCheck className="h-3 w-3" />
-                  {t('systemAdminBadge')}
-                </div>
+            <div className="absolute right-0 top-11 z-50 w-56 rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface-overlay)] p-1 shadow-[var(--ad-shadow-popover)]">
+              <div className="px-3 py-2 text-xs text-[var(--ad-muted)] border-b border-[var(--ad-border)]">
+                <p className="font-medium text-[var(--ad-fg)] truncate">{user.fullName}</p>
+                <p className="truncate mt-0.5">{user.email}</p>
               </div>
 
-              {/* Action items */}
-              <div className="py-1">
+              <div className="py-1 space-y-1">
                 <Link
                   href="/admin/profile"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                  className="flex h-9 items-center gap-2 rounded-xl px-3 text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)]"
                 >
-                  <UserCircle className="h-4 w-4 text-slate-500" />
-                  {t('accountInfo')}
+                  <UserCircle className="size-4 text-[var(--ad-muted)] shrink-0" aria-hidden="true" />
+                  <span>{t('accountInfo')}</span>
                 </Link>
 
                 <form action={() => switchPersonaViewAction('client')} className="w-full">
                   <button
                     type="submit"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                    title={t('viewClientTitle')}
+                    className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)] cursor-pointer"
                   >
-                    <ExternalLink className="h-4 w-4 text-blue-600" />
-                    {t('enterClientWorkspace')}
+                    <ExternalLink className="size-4 text-[var(--ad-muted)] shrink-0" aria-hidden="true" />
+                    <span>{t('enterClientWorkspace')}</span>
                   </button>
                 </form>
               </div>
 
-              {/* Sign out */}
-              <div className="py-1">
+              <div className="pt-1 border-t border-[var(--ad-border)]">
                 <form action={signOutAction}>
                   <button
                     type="submit"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+                    className="group flex h-9 w-full items-center gap-2 rounded-xl px-3 text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-danger-bg)] hover:text-[var(--ad-danger)] cursor-pointer"
                   >
-                    <LogOut className="h-4 w-4 text-rose-500" />
-                    {t('signOut')}
+                    <LogOut className="size-4 text-[var(--ad-muted)] group-hover:text-[var(--ad-danger)] shrink-0" aria-hidden="true" />
+                    <span>{t('signOut')}</span>
                   </button>
                 </form>
               </div>

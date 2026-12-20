@@ -11,8 +11,6 @@ import {
 import type { UserSubItem } from '@/features/admin/queries/admin-queries';
 import { SubscriptionPlanTier } from '@/domain/enums';
 import { PlanConfig, PLAN_CONFIGS } from '@/domain/entities';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -21,17 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Loader2,
-  Sparkles,
-  CheckCircle2,
-  RotateCcw,
-  FilterX,
-  Layers,
-  Edit,
-  Mail,
-  Check,
-} from 'lucide-react';
+import { Loader2, CheckCircle2, RotateCcw, FilterX, Layers, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TablePagination } from '@/components/shared/table-pagination';
 import { DataTableToolbar } from '@/components/shared/data-table-toolbar';
@@ -52,18 +40,15 @@ export function AdminSubscriptionsView({
   const [users, setUsers] = useState<UserSubItem[]>(initialUsers);
   const [isPending, startTransition] = useTransition();
 
-  // Multi-select for Batch Actions
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [batchPlan, setBatchPlan] = useState<SubscriptionPlanTier>(SubscriptionPlanTier.STARTER);
   const [batchDays, setBatchDays] = useState<number | ''>(30);
 
-  // Single User Edit Modal
   const [selectedUser, setSelectedUser] = useState<UserSubItem | null>(null);
   const [editPlan, setEditPlan] = useState<SubscriptionPlanTier>(SubscriptionPlanTier.FREE);
   const [daysValid, setDaysValid] = useState<number | ''>(30);
 
-  // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -112,12 +97,14 @@ export function AdminSubscriptionsView({
           editPlan,
           Number(daysValid) || 30
         );
+        const updatedName = selectedUser.fullName;
         setSelectedUser(null);
-        showToast(`Đã cập nhật gói thành công cho ${selectedUser.fullName}`);
+        showToast(`${t('saveChanges')} — ${updatedName}`);
         await loadData();
         router.refresh();
-      } catch (err: any) {
-        alert(err.message || 'Lỗi cập nhật gói người dùng');
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Error updating subscription';
+        alert(message);
       }
     });
   };
@@ -134,11 +121,12 @@ export function AdminSubscriptionsView({
         setIsBatchModalOpen(false);
         const count = selectedUserIds.length;
         setSelectedUserIds([]);
-        showToast(`Đã cập nhật gói thành công cho ${count} tài khoản`);
+        showToast(t('bulkChangePlan', { count }));
         await loadData();
         router.refresh();
-      } catch (err: any) {
-        alert(err.message || 'Lỗi cập nhật gói hàng loạt');
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Error updating batch subscriptions';
+        alert(message);
       }
     });
   };
@@ -146,7 +134,6 @@ export function AdminSubscriptionsView({
   const ITEMS_PER_PAGE = 8;
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [filterPlan, setFilterPlan] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
@@ -163,37 +150,24 @@ export function AdminSubscriptionsView({
     setCurrentPage(1);
   };
 
-  // Filtered List
   const filteredUsers = users.filter((u) => {
-    // 1. Search Query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       const matchName = u.fullName.toLowerCase().includes(q);
       const matchEmail = u.email.toLowerCase().includes(q);
       if (!matchName && !matchEmail) return false;
     }
-
-    // 2. Plan filter
-    if (filterPlan !== 'ALL' && u.plan !== filterPlan) {
-      return false;
-    }
-
-    // 3. Status filter
-    if (filterStatus !== 'ALL' && u.status !== filterStatus) {
-      return false;
-    }
-
+    if (filterPlan !== 'ALL' && u.plan !== filterPlan) return false;
+    if (filterStatus !== 'ALL' && u.status !== filterStatus) return false;
     return true;
   });
 
-  // Pagination (8 items per page)
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
   const paginatedUsers = filteredUsers.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   );
 
-  // Checkbox Selection Logic
   const allCurrentPageSelected =
     paginatedUsers.length > 0 &&
     paginatedUsers.every((u) => selectedUserIds.includes(u.userId));
@@ -215,100 +189,86 @@ export function AdminSubscriptionsView({
     );
   };
 
-  const getPlanBadge = (plan: SubscriptionPlanTier) => {
+  const getPlanLabel = (plan: SubscriptionPlanTier) => {
     const config = planConfigs.find((p) => p.tier === plan);
-    const slots = config ? config.maxActiveCampaigns : plan === 'PRO' ? 20 : plan === 'STARTER' ? 5 : 2;
-    const name = config ? config.name : plan === 'PRO' ? 'Gói Pro' : plan === 'STARTER' ? 'Gói Starter' : 'Gói Free';
-
-    switch (plan) {
-      case SubscriptionPlanTier.PRO:
-        return (
-          <Badge className="bg-purple-100 text-purple-700 border-purple-200 font-semibold">
-            {name} ({slots} slots)
-          </Badge>
-        );
-      case SubscriptionPlanTier.STARTER:
-        return (
-          <Badge className="bg-blue-100 text-blue-700 border-blue-200 font-semibold">
-            {name} ({slots} slots)
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200">
-            {name} ({slots} slots)
-          </Badge>
-        );
-    }
+    const name = config
+      ? config.name
+      : plan === SubscriptionPlanTier.PRO
+      ? t('tierPro')
+      : plan === SubscriptionPlanTier.STARTER
+      ? t('tierStarter')
+      : t('tierFree');
+    return name;
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'ACTIVE':
-        return (
-          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs gap-1.5 font-medium">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            {t('statusActive')}
-          </Badge>
-        );
-      case 'EXPIRED':
-        return (
-          <Badge className="bg-rose-50 text-rose-700 border-rose-200 text-xs gap-1.5 font-medium">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-            {t('statusExpired')}
-          </Badge>
-        );
-      case 'PAST_DUE':
-        return (
-          <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs gap-1.5 font-medium">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            {t('statusPastDue')}
-          </Badge>
-        );
-      case 'CANCELED':
-        return (
-          <Badge className="bg-slate-100 text-slate-600 border-slate-200 text-xs gap-1.5 font-medium">
-            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-            {t('statusCanceled')}
-          </Badge>
-        );
-      default:
-        return (
-          <Badge className="bg-slate-100 text-slate-700 border-slate-200 text-xs">
-            {status}
-          </Badge>
-        );
-    }
+  const renderStatusPill = (status: string) => {
+    let label = status;
+    if (status === 'ACTIVE') label = t('statusActive');
+    else if (status === 'EXPIRED') label = t('statusExpired');
+    else if (status === 'PAST_DUE') label = t('statusPastDue');
+    else if (status === 'CANCELED') label = t('statusCanceled');
+
+    const isError = status === 'EXPIRED';
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium',
+          isError
+            ? 'bg-[var(--ad-error-bg)] text-[var(--ad-error-text)]'
+            : 'bg-[var(--ad-neutral-bg)] text-[var(--ad-neutral-fg)]'
+        )}
+      >
+        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+    );
   };
+
+  const renderCustomCheckbox = (
+    checked: boolean,
+    onToggle: () => void,
+    ariaLabel: string
+  ) => (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      onClick={onToggle}
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg cursor-pointer"
+    >
+      <span
+        className={cn(
+          'flex size-4.5 items-center justify-center rounded border transition-colors',
+          checked
+            ? 'border-[var(--ad-primary)] bg-[var(--ad-primary)] text-[var(--ad-primary-fg)]'
+            : 'border-[var(--ad-border-strong)] bg-[var(--ad-surface)]'
+        )}
+      >
+        {checked && <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />}
+      </span>
+    </button>
+  );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-slate-900 text-white px-4 py-3 shadow-xl text-xs sm:text-sm animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-[var(--ad-primary)] text-[var(--ad-primary-fg)] px-4 py-3 shadow-[var(--ad-shadow-modal)] text-xs sm:text-sm">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header Summary */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {t('title')}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            {t('desc')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-medium">
-            {t('totalCustomers', { count: users.length })}
-          </span>
-        </div>
+      {/* Header */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ad-fg)]">{t('title')}</h1>
+        <span className="text-xs font-medium tabular-nums text-[var(--ad-muted)]">
+          {t('totalCustomers', { count: users.length })}
+        </span>
       </div>
 
-      {/* Modern DataTableToolbar */}
+      {/* Filter Toolbar */}
       <DataTableToolbar
         searchPlaceholder={t('searchPlaceholder')}
         searchValue={searchQuery}
@@ -326,9 +286,9 @@ export function AdminSubscriptionsView({
               setCurrentPage(1);
             },
             options: [
-              { value: SubscriptionPlanTier.FREE, label: 'Gói Free' },
-              { value: SubscriptionPlanTier.STARTER, label: 'Gói Starter' },
-              { value: SubscriptionPlanTier.PRO, label: 'Gói Pro' },
+              { value: SubscriptionPlanTier.FREE, label: t('tierFree') },
+              { value: SubscriptionPlanTier.STARTER, label: t('tierStarter') },
+              { value: SubscriptionPlanTier.PRO, label: t('tierPro') },
             ],
             allLabel: t('allPlans'),
           },
@@ -354,104 +314,85 @@ export function AdminSubscriptionsView({
         selectedCount={selectedUserIds.length}
         onClearSelection={() => setSelectedUserIds([])}
         batchActions={
-          <Button
-            size="sm"
+          <button
+            type="button"
             onClick={() => setIsBatchModalOpen(true)}
-            className="text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5 h-8 px-3 rounded-lg shadow-xs cursor-pointer font-semibold"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--ad-primary)] px-3.5 text-xs font-medium text-[var(--ad-primary-fg)] hover:bg-[var(--ad-primary-hover)] transition-colors cursor-pointer"
           >
-            <Layers className="h-3.5 w-3.5" />
-            {t('bulkChangePlan', { count: selectedUserIds.length })}
-          </Button>
+            <Layers className="size-3.5" aria-hidden="true" />
+            <span>{t('bulkChangePlan', { count: selectedUserIds.length })}</span>
+          </button>
         }
       />
 
-      {/* Main Table Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      {/* Desktop Data Table (>= sm) */}
+      <div className="hidden sm:block overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-semibold">
-                <th className="py-3 px-4 w-12 text-center">
-                  <input
-                    type="checkbox"
-                    checked={allCurrentPageSelected}
-                    onChange={toggleSelectAllCurrentPage}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                    aria-label={t('selectAllCurrentPage')}
-                  />
+              <tr className="border-b border-[var(--ad-border)] text-xs font-medium text-[var(--ad-muted)]">
+                <th className="w-12 px-3 py-3 text-center">
+                  {renderCustomCheckbox(
+                    allCurrentPageSelected,
+                    toggleSelectAllCurrentPage,
+                    t('selectAllCurrentPage')
+                  )}
                 </th>
-                <th className="py-3 px-4 min-w-[220px]">
-                  <span className="font-semibold text-slate-800">{t('colCustomer')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[160px]">
-                  <span className="font-semibold text-slate-800">{t('colPlan')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[150px]">
-                  <span className="font-semibold text-slate-800">{t('colStatus')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[170px]">
-                  <span className="font-semibold text-slate-800">{t('colExpiresAt')}</span>
-                </th>
-                <th className="py-3 px-4 min-w-[140px] text-right">
-                  <span className="font-semibold text-slate-800">{t('colAction')}</span>
-                </th>
+                <th className="py-3 px-4 min-w-[200px]">{t('colCustomer')}</th>
+                <th className="py-3 px-4 whitespace-nowrap">{t('colPlan')}</th>
+                <th className="py-3 px-4 whitespace-nowrap">{t('colStatus')}</th>
+                <th className="py-3 px-4 whitespace-nowrap">{t('colExpiresAt')}</th>
+                <th className="py-3 px-5 text-right whitespace-nowrap">{t('colAction')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--ad-border)]">
               {paginatedUsers.map((u) => {
                 const isSelected = selectedUserIds.includes(u.userId);
                 return (
                   <tr
                     key={u.userId}
-                    className={cn(
-                      'transition-colors',
-                      isSelected ? 'bg-blue-50/50 hover:bg-blue-50/70' : 'hover:bg-slate-50/70'
-                    )}
+                    className={cn(isSelected ? 'bg-[var(--ad-tab-selected)]' : undefined)}
                   >
-                    <td className="py-3.5 px-4 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelectUser(u.userId)}
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                        aria-label={t('selectUser', { name: u.fullName })}
-                      />
+                    <td className="py-2.5 px-3 text-center">
+                      {renderCustomCheckbox(
+                        isSelected,
+                        () => toggleSelectUser(u.userId),
+                        t('selectUser', { name: u.fullName })
+                      )}
                     </td>
-                    <td className="py-3.5 px-4">
-                      <p className="font-semibold text-slate-900">{u.fullName}</p>
-                      <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                        <Mail className="h-3 w-3 text-slate-400" />
+                    <td className="py-3.5 px-4 min-w-0 max-w-[260px]">
+                      <p className="truncate font-medium text-[var(--ad-fg)]">{u.fullName}</p>
+                      <p
+                        className={cn(
+                          'truncate text-xs mt-0.5',
+                          isSelected ? 'text-[var(--ad-fg)]/75' : 'text-[var(--ad-muted)]'
+                        )}
+                      >
                         {u.email}
                       </p>
                     </td>
-                    <td className="py-3.5 px-4">{getPlanBadge(u.plan)}</td>
-                    <td className="py-3.5 px-4">{getStatusBadge(u.status)}</td>
-                    <td className="py-3.5 px-4 text-slate-600">
-                      {u.expiresAt ? (
-                        <div>
-                          <span className="font-medium text-slate-800">
-                            {new Date(u.expiresAt).toLocaleDateString('vi-VN')}
-                          </span>
-                          <p className="text-[11px] text-slate-400">
-                            {t('expiresAtDate')}
-                          </p>
-                        </div>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
-                          {t('lifetime')}
-                        </span>
-                      )}
+                    <td className="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-[var(--ad-fg)]">
+                      {getPlanLabel(u.plan)}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                    <td className="py-3.5 px-4 whitespace-nowrap">{renderStatusPill(u.status)}</td>
+                    <td
+                      className={cn(
+                        'py-3.5 px-4 whitespace-nowrap text-xs tabular-nums',
+                        isSelected ? 'text-[var(--ad-fg)]/75' : 'text-[var(--ad-muted)]'
+                      )}
+                    >
+                      {u.expiresAt
+                        ? new Date(u.expiresAt).toLocaleDateString('vi-VN')
+                        : t('lifetime')}
+                    </td>
+                    <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
                         onClick={() => handleOpenEditUser(u)}
-                        className="text-xs h-8 px-3 rounded-lg border-slate-200 text-slate-700 hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50/50 font-medium cursor-pointer transition-colors"
+                        className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)]"
                       >
-                        <Edit className="h-3 w-3 mr-1.5" />
                         {t('changePlan')}
-                      </Button>
+                      </button>
                     </td>
                   </tr>
                 );
@@ -460,24 +401,23 @@ export function AdminSubscriptionsView({
               {filteredUsers.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
-                      <FilterX className="h-9 w-9 text-slate-300 stroke-[1.5]" />
-                      <p className="text-sm font-semibold text-slate-700">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <FilterX className="size-8 text-[var(--ad-muted)]" aria-hidden="true" />
+                      <p className="text-sm font-semibold text-[var(--ad-fg)]">
                         {t('noCustomersFound')}
                       </p>
-                      <p className="text-xs text-slate-400 max-w-sm">
+                      <p className="text-xs text-[var(--ad-muted)] max-w-sm">
                         {t('noCustomersHelp')}
                       </p>
                       {activeFiltersCount > 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
+                        <button
+                          type="button"
                           onClick={resetAllFilters}
-                          className="mt-3 text-xs border-slate-200 hover:bg-slate-50 gap-1.5 cursor-pointer rounded-lg"
+                          className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3 text-xs font-medium text-[var(--ad-fg)] hover:bg-[var(--ad-btn-hover)] cursor-pointer"
                         >
-                          <RotateCcw className="h-3 w-3" />
-                          {t('clearAllFilters', { count: activeFiltersCount })}
-                        </Button>
+                          <RotateCcw className="size-3.5" aria-hidden="true" />
+                          <span>{t('clearAllFilters', { count: activeFiltersCount })}</span>
+                        </button>
                       )}
                     </div>
                   </td>
@@ -487,8 +427,75 @@ export function AdminSubscriptionsView({
           </table>
         </div>
 
-        {/* Table Pagination */}
         <TablePagination
+          variant="neutral"
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredUsers.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          itemName={t('itemName')}
+        />
+      </div>
+
+      {/* Mobile Stacked List (< sm) */}
+      <div className="sm:hidden overflow-hidden rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface)] divide-y divide-[var(--ad-border)]">
+        {paginatedUsers.map((u) => {
+          const isSelected = selectedUserIds.includes(u.userId);
+          return (
+            <div
+              key={u.userId}
+              className={cn(
+                'p-4 space-y-2.5',
+                isSelected ? 'bg-[var(--ad-tab-selected)]' : undefined
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  {renderCustomCheckbox(
+                    isSelected,
+                    () => toggleSelectUser(u.userId),
+                    t('selectUser', { name: u.fullName })
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[var(--ad-fg)]">{u.fullName}</p>
+                    <p
+                      className={cn(
+                        'truncate text-xs',
+                        isSelected ? 'text-[var(--ad-fg)]/75' : 'text-[var(--ad-muted)]'
+                      )}
+                    >
+                      {u.email}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditUser(u)}
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-2.5 text-xs font-medium text-[var(--ad-fg)] hover:bg-[var(--ad-btn-hover)]"
+                >
+                  {t('changePlan')}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 pl-10">
+                <span className="text-xs font-medium text-[var(--ad-fg)]">
+                  {getPlanLabel(u.plan)}
+                </span>
+                {renderStatusPill(u.status)}
+              </div>
+            </div>
+          );
+        })}
+
+        {filteredUsers.length === 0 && (
+          <div className="p-8 text-center space-y-2">
+            <p className="text-sm font-semibold text-[var(--ad-fg)]">{t('noCustomersFound')}</p>
+            <p className="text-xs text-[var(--ad-muted)]">{t('noCustomersHelp')}</p>
+          </div>
+        )}
+
+        <TablePagination
+          variant="neutral"
           currentPage={currentPage}
           totalPages={totalPages}
           totalItems={filteredUsers.length}
@@ -501,47 +508,52 @@ export function AdminSubscriptionsView({
       {/* MODAL 1: Single User Edit Plan */}
       {selectedUser && (
         <Dialog open={!!selectedUser} onOpenChange={() => setSelectedUser(null)}>
-          <DialogContent className="sm:max-w-md bg-white rounded-2xl p-6">
+          <DialogContent className="sm:max-w-md rounded-2xl border border-[var(--ad-border,#f0f0f3)] bg-white p-6">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-blue-600" />
+              <DialogTitle className="text-base font-semibold text-[#2c2c2c]">
                 {t('dialogSingleTitle')}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
-                {t('dialogSingleCustomer', { name: selectedUser.fullName, email: selectedUser.email })}
+              <DialogDescription className="text-xs text-[#6e6e73] mt-1">
+                {t('dialogSingleCustomer', {
+                  name: selectedUser.fullName,
+                  email: selectedUser.email,
+                })}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-3">
+            <div className="space-y-4 py-2">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-2">
+                <label className="text-xs font-medium text-[#2c2c2c] block mb-2">
                   {t('dialogSingleSelectPlan')}
                 </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {planConfigs.map((p) => (
-                    <button
-                      key={p.tier}
-                      type="button"
-                      onClick={() => setEditPlan(p.tier)}
-                      className={cn(
-                        'p-3 rounded-xl border text-xs text-center transition-all cursor-pointer',
-                        editPlan === p.tier
-                          ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold ring-2 ring-blue-500/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium'
-                      )}
-                    >
-                      <div>{p.name}</div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5">
-                        {t('campaignCount', { count: p.maxActiveCampaigns })}
-                      </div>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-3 gap-2">
+                  {planConfigs.map((p) => {
+                    const selected = editPlan === p.tier;
+                    return (
+                      <button
+                        key={p.tier}
+                        type="button"
+                        onClick={() => setEditPlan(p.tier)}
+                        className={cn(
+                          'p-3 rounded-xl border text-xs text-center transition-colors cursor-pointer',
+                          selected
+                            ? 'border-[#181818] bg-[#f4f4f6] text-[#181818] font-semibold'
+                            : 'border-[#e4e4e7] bg-white text-[#2c2c2c] hover:bg-[#f8f8fa] font-medium'
+                        )}
+                      >
+                        <div>{p.name}</div>
+                        <div className="text-[11px] text-[#6e6e73] font-normal mt-0.5">
+                          {t('campaignCount', { count: p.maxActiveCampaigns })}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {editPlan !== SubscriptionPlanTier.FREE && (
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  <label className="text-xs font-medium text-[#2c2c2c] block mb-1.5">
                     {t('validDays')}
                   </label>
                   <input
@@ -553,37 +565,32 @@ export function AdminSubscriptionsView({
                       const val = e.target.value;
                       setDaysValid(val === '' ? '' : parseInt(val, 10));
                     }}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-900 font-medium"
+                    className="h-10 w-full rounded-xl border border-[#e4e4e7] bg-white px-3.5 text-sm text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-[#6e6e73] mt-1.5">
                     {t('autoExpireNotice', { days: daysValid || 0 })}
                   </p>
                 </div>
               )}
             </div>
 
-            <DialogFooter className="flex sm:justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+            <DialogFooter className="flex sm:justify-end gap-2 pt-2">
+              <button
+                type="button"
                 onClick={() => setSelectedUser(null)}
-                className="text-xs cursor-pointer"
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#e4e4e7] bg-white px-4 text-sm font-medium text-[#2c2c2c] hover:bg-[#f1f1f3] transition-colors cursor-pointer"
               >
                 {t('cancel')}
-              </Button>
-              <Button
-                size="sm"
+              </button>
+              <button
+                type="button"
                 onClick={handleSaveUserSub}
                 disabled={isPending}
-                className="text-xs bg-blue-600 hover:bg-blue-700 text-white cursor-pointer font-semibold"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#181818] px-4 text-sm font-medium text-white hover:bg-[#3f3f46] transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                )}
-                {t('saveChanges')}
-              </Button>
+                {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                <span>{t('saveChanges')}</span>
+              </button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -592,47 +599,49 @@ export function AdminSubscriptionsView({
       {/* MODAL 2: Batch Edit Subscriptions */}
       {isBatchModalOpen && (
         <Dialog open={isBatchModalOpen} onOpenChange={setIsBatchModalOpen}>
-          <DialogContent className="sm:max-w-md bg-white rounded-2xl p-6">
+          <DialogContent className="sm:max-w-md rounded-2xl border border-[#f0f0f3] bg-white p-6">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="h-5 w-5 text-blue-600" />
+              <DialogTitle className="text-base font-semibold text-[#2c2c2c]">
                 {t('dialogBatchTitle')}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-[#6e6e73] mt-1">
                 {t('dialogBatchDesc', { count: selectedUserIds.length })}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-3">
+            <div className="space-y-4 py-2">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-2">
+                <label className="text-xs font-medium text-[#2c2c2c] block mb-2">
                   {t('batchPlanLabel')}
                 </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {planConfigs.map((p) => (
-                    <button
-                      key={p.tier}
-                      type="button"
-                      onClick={() => setBatchPlan(p.tier)}
-                      className={cn(
-                        'p-3 rounded-xl border text-xs text-center transition-all cursor-pointer',
-                        batchPlan === p.tier
-                          ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold ring-2 ring-blue-500/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium'
-                      )}
-                    >
-                      <div>{p.name}</div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5">
-                        {t('campaignCount', { count: p.maxActiveCampaigns })}
-                      </div>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-3 gap-2">
+                  {planConfigs.map((p) => {
+                    const selected = batchPlan === p.tier;
+                    return (
+                      <button
+                        key={p.tier}
+                        type="button"
+                        onClick={() => setBatchPlan(p.tier)}
+                        className={cn(
+                          'p-3 rounded-xl border text-xs text-center transition-colors cursor-pointer',
+                          selected
+                            ? 'border-[#181818] bg-[#f4f4f6] text-[#181818] font-semibold'
+                            : 'border-[#e4e4e7] bg-white text-[#2c2c2c] hover:bg-[#f8f8fa] font-medium'
+                        )}
+                      >
+                        <div>{p.name}</div>
+                        <div className="text-[11px] text-[#6e6e73] font-normal mt-0.5">
+                          {t('campaignCount', { count: p.maxActiveCampaigns })}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {batchPlan !== SubscriptionPlanTier.FREE && (
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  <label className="text-xs font-medium text-[#2c2c2c] block mb-1.5">
                     {t('validDays')}
                   </label>
                   <input
@@ -644,37 +653,35 @@ export function AdminSubscriptionsView({
                       const val = e.target.value;
                       setBatchDays(val === '' ? '' : parseInt(val, 10));
                     }}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-900 font-medium"
+                    className="h-10 w-full rounded-xl border border-[#e4e4e7] bg-white px-3.5 text-sm text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    {t('batchExpireNotice', { count: selectedUserIds.length, days: batchDays || 0 })}
+                  <p className="text-[11px] text-[#6e6e73] mt-1.5">
+                    {t('batchExpireNotice', {
+                      count: selectedUserIds.length,
+                      days: batchDays || 0,
+                    })}
                   </p>
                 </div>
               )}
             </div>
 
-            <DialogFooter className="flex sm:justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+            <DialogFooter className="flex sm:justify-end gap-2 pt-2">
+              <button
+                type="button"
                 onClick={() => setIsBatchModalOpen(false)}
-                className="text-xs cursor-pointer"
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#e4e4e7] bg-white px-4 text-sm font-medium text-[#2c2c2c] hover:bg-[#f1f1f3] transition-colors cursor-pointer"
               >
                 {t('cancel')}
-              </Button>
-              <Button
-                size="sm"
+              </button>
+              <button
+                type="button"
                 onClick={handleSaveBatchSub}
                 disabled={isPending}
-                className="text-xs bg-blue-600 hover:bg-blue-700 text-white cursor-pointer font-semibold"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#181818] px-4 text-sm font-medium text-white hover:bg-[#3f3f46] transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                ) : (
-                  <Check className="h-3.5 w-3.5 mr-1.5" />
-                )}
-                {t('confirmBatch', { count: selectedUserIds.length })}
-              </Button>
+                {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                <span>{t('confirmBatch', { count: selectedUserIds.length })}</span>
+              </button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

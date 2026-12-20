@@ -1,0 +1,100 @@
+/* Scoped monochrome tokens & interactions for Admin Console (U4 Clean Spec) */
+.admin-shell {
+  color-scheme: light;
+  --ad-bg: #f4f4f6;
+  --ad-surface: #ffffff;
+  --ad-surface-hover: #f8f8fa;
+  --ad-surface-overlay: #ffffff;
+  --ad-fg: #2c2c2c;
+  --ad-muted: #6e6e73;
+  --ad-border: #f0f0f3;
+  --ad-border-strong: #e4e4e7;
+  --ad-primary: #181818;
+  --ad-primary-hover: #3f3f46;
+  --ad-primary-fg: #ffffff;
+  --ad-secondary: #e7e8ec;
+  --ad-secondary-hover: #dbdce2;
+  --ad-item-hover: #f4f4f6;
+  --ad-tab-selected: #eeeeee;
+  --ad-btn-hover: #f1f1f3;
+  --ad-chart-fill: #3f3f46;
+  --ad-neutral-bg: #f4f4f5;
+  --ad-neutral-fg: #52525c;
+  --ad-danger: #be123c;
+  --ad-danger-bg: rgb(244 63 94 / 0.1);
+  --ad-danger-bg-hover: rgb(244 63 94 / 0.16);
+  --ad-error-text: #c10007;
+  --ad-error-bg: #fef2f2;
+  --ad-error-border: #ffc9c9;
+  --ad-ring-focus: rgba(24, 24, 24, 0.12);
+  --ad-border-focus: #181818;
+  --ad-shadow-popover: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --ad-shadow-modal: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+/* Remove default browser outline on buttons/links/tabs (I13), inputs use --ad-border-focus + ring */
+.admin-shell a:focus,
+.admin-shell button:focus,
+.admin-shell summary:focus {
+  outline: none;
+}
+
+/* Thin subtle scrollbars within Admin surfaces (I18) */
+.admin-shell * {
+  --ad-scrollbar-thumb: transparent;
+}
+
+.admin-shell *:hover {
+  --ad-scrollbar-thumb: color-mix(in srgb, #2c2c2c 16%, transparent);
+}
+
+.admin-shell ::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.admin-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-shell ::-webkit-scrollbar-thumb {
+  background: var(--ad-scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+.admin-shell ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, #2c2c2c 34%, transparent);
+}
+
+/* Mobile drawer transitions: 500ms slide-in, 350ms slide-out (locked-rules #12) */
+.admin-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgb(0 0 0 / 0.15);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.admin-drawer-panel {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 46;
+  width: 272px;
+  max-width: calc(100vw - 56px);
+  background: var(--ad-surface);
+  box-shadow: var(--ad-shadow-modal);
+  translate: -100% 0;
+  transition: translate 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.admin-drawer-wrap[data-open='true'] .admin-drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.admin-drawer-wrap[data-open='true'] .admin-drawer-panel {
+  translate: 0 0;
+  transition-duration: 0.5s;
+}
