@@ -3,6 +3,146 @@ import { BoothRepository, BoothWriteInput } from '@/domain/repositories/booth-re
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
 import { SubmissionStatus } from '@/domain/enums';
 
+const BATCH_CHUNK_SIZE = 200;
+
+export type BoothRow = {
+  id: string;
+  location_id: string;
+  name: string;
+  code: string | null;
+  description: string | null;
+  deadline: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type SupabaseServerClient = Awaited<ReturnType<typeof createServerSupabaseClient>>;
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+function incrementCount(map: Map<string, number>, key: string): void {
+  map.set(key, (map.get(key) ?? 0) + 1);
+}
+
+/**
+ * Hydrates raw booth rows with assigned personnel and checklist/submission counts
+ * using chunked batch queries (max 200 IDs per PostgREST `in()` filter).
+ */
+export async function enrichBoothsBatch(
+  supabase: SupabaseServerClient,
+  rows: BoothRow[]
+): Promise<Booth[]> {
+  if (rows.length === 0) return [];
+
+  const boothIds = rows.map((row) => row.id);
+  const supervisorMap = new Map<string, string>();
+  const approverMap = new Map<string, string>();
+  const memberIds = new Set<string>();
+  const checklistCountMap = new Map<string, number>();
+  const completedCountMap = new Map<string, number>();
+
+  for (const chunkIds of chunkArray(boothIds, BATCH_CHUNK_SIZE)) {
+    const [
+      { data: supRows, error: supErr },
+      { data: appRows, error: appErr },
+      { data: checklistRows, error: checklistErr },
+      { data: submissionRows, error: submissionErr },
+    ] = await Promise.all([
+      supabase
+        .from('booth_supervisor_assignments')
+        .select('booth_id, supervisor_member_id')
+        .in('booth_id', chunkIds),
+      supabase
+        .from('booth_approver_assignments')
+        .select('booth_id, approver_member_id')
+        .in('booth_id', chunkIds),
+      supabase
+        .from('checklist_items')
+        .select('booth_id')
+        .in('booth_id', chunkIds),
+      supabase
+        .from('submissions')
+        .select('booth_id')
+        .in('booth_id', chunkIds)
+        .eq('status', SubmissionStatus.APPROVED),
+    ]);
+
+    if (supErr) throw new Error(supErr.message);
+    if (appErr) throw new Error(appErr.message);
+    if (checklistErr) throw new Error(checklistErr.message);
+    if (submissionErr) throw new Error(submissionErr.message);
+
+    for (const sup of supRows ?? []) {
+      if (sup.supervisor_member_id) {
+        supervisorMap.set(sup.booth_id, sup.supervisor_member_id);
+        memberIds.add(sup.supervisor_member_id);
+      }
+    }
+
+    for (const app of appRows ?? []) {
+      if (app.approver_member_id) {
+        approverMap.set(app.booth_id, app.approver_member_id);
+        memberIds.add(app.approver_member_id);
+      }
+    }
+
+    for (const item of checklistRows ?? []) {
+      incrementCount(checklistCountMap, item.booth_id);
+    }
+
+    for (const submission of submissionRows ?? []) {
+      incrementCount(completedCountMap, submission.booth_id);
+    }
+  }
+
+  const memberNameMap = new Map<string, string>();
+  if (memberIds.size > 0) {
+    for (const memberChunk of chunkArray(Array.from(memberIds), BATCH_CHUNK_SIZE)) {
+      const { data: members, error: memberErr } = await supabase
+        .from('campaign_members')
+        .select('id, profiles(full_name)')
+        .in('id', memberChunk);
+
+      if (memberErr) throw new Error(memberErr.message);
+
+      for (const member of members ?? []) {
+        const profile = member.profiles as unknown as { full_name: string | null } | null;
+        if (profile?.full_name) {
+          memberNameMap.set(member.id, profile.full_name);
+        }
+      }
+    }
+  }
+
+  return rows.map((row) => {
+    const supervisorMemberId = supervisorMap.get(row.id) ?? null;
+    const approverMemberId = approverMap.get(row.id) ?? null;
+
+    return {
+      id: row.id,
+      locationId: row.location_id,
+      name: row.name,
+      code: row.code,
+      description: row.description,
+      deadline: row.deadline ? new Date(row.deadline) : null,
+      supervisorMemberId,
+      supervisorName: supervisorMemberId ? (memberNameMap.get(supervisorMemberId) ?? null) : null,
+      approverMemberId,
+      approverName: approverMemberId ? (memberNameMap.get(approverMemberId) ?? null) : null,
+      checklistCount: checklistCountMap.get(row.id) ?? 0,
+      completedChecklistCount: completedCountMap.get(row.id) ?? 0,
+      createdAt: new Date(row.created_at),
+      updatedAt: new Date(row.updated_at),
+    };
+  });
+}
+
 export class SupabaseBoothRepository implements BoothRepository {
   async findById(id: string): Promise<Booth | null> {
     const supabase = await createServerSupabaseClient();
@@ -35,7 +175,8 @@ export class SupabaseBoothRepository implements BoothRepository {
         .maybeSingle();
       if (simpleError) throw new Error(simpleError.message);
       if (!simpleRow) return null;
-      return this.enrichBooth(simpleRow);
+      const [enriched] = await enrichBoothsBatch(supabase, [simpleRow]);
+      return enriched ?? null;
     }
 
     if (!row) return null;
@@ -53,7 +194,7 @@ export class SupabaseBoothRepository implements BoothRepository {
     if (error) throw new Error(error.message);
     if (!rows || rows.length === 0) return [];
 
-    return await Promise.all(rows.map((r) => this.enrichBooth(r)));
+    return enrichBoothsBatch(supabase, rows);
   }
 
   async findByCampaign(campaignId: string): Promise<Booth[]> {
@@ -76,7 +217,7 @@ export class SupabaseBoothRepository implements BoothRepository {
     if (error) throw new Error(error.message);
     if (!rows || rows.length === 0) return [];
 
-    return await Promise.all(rows.map((r) => this.enrichBooth(r)));
+    return enrichBoothsBatch(supabase, rows);
   }
 
   async save(booth: BoothWriteInput): Promise<Booth> {
@@ -96,7 +237,8 @@ export class SupabaseBoothRepository implements BoothRepository {
         .single();
 
       if (error) throw new Error(error.message);
-      return await this.enrichBooth(data);
+      const [enriched] = await enrichBoothsBatch(supabase, [data]);
+      return enriched;
     }
 
     const { data, error } = await supabase
@@ -112,7 +254,8 @@ export class SupabaseBoothRepository implements BoothRepository {
       .single();
 
     if (error) throw new Error(error.message);
-    return await this.enrichBooth(data);
+    const [enriched] = await enrichBoothsBatch(supabase, [data]);
+    return enriched;
   }
 
   async assignPersonnel(
@@ -208,86 +351,6 @@ export class SupabaseBoothRepository implements BoothRepository {
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase.from('booths').delete().eq('id', id);
     if (error) throw new Error(error.message);
-  }
-
-  private async enrichBooth(row: {
-    id: string;
-    location_id: string;
-    name: string;
-    code: string | null;
-    description: string | null;
-    deadline: string | null;
-    created_at: string;
-    updated_at: string;
-  }): Promise<Booth> {
-    const supabase = await createServerSupabaseClient();
-
-    const [
-      { data: supervisorRow },
-      { data: approverRow },
-      { count: checklistCount },
-      { count: approvedCount },
-    ] = await Promise.all([
-      supabase
-        .from('booth_supervisor_assignments')
-        .select('supervisor_member_id')
-        .eq('booth_id', row.id)
-        .maybeSingle(),
-      supabase
-        .from('booth_approver_assignments')
-        .select('approver_member_id')
-        .eq('booth_id', row.id)
-        .maybeSingle(),
-      supabase
-        .from('checklist_items')
-        .select('*', { count: 'exact', head: true })
-        .eq('booth_id', row.id),
-      supabase
-        .from('submissions')
-        .select('*', { count: 'exact', head: true })
-        .eq('booth_id', row.id)
-        .eq('status', SubmissionStatus.APPROVED),
-    ]);
-
-    let supervisorName: string | null = null;
-    let approverName: string | null = null;
-
-    if (supervisorRow?.supervisor_member_id) {
-      const { data: member } = await supabase
-        .from('campaign_members')
-        .select('profiles(full_name)')
-        .eq('id', supervisorRow.supervisor_member_id)
-        .maybeSingle();
-      const profile = member?.profiles as unknown as { full_name: string } | null;
-      supervisorName = profile?.full_name || null;
-    }
-
-    if (approverRow?.approver_member_id) {
-      const { data: member } = await supabase
-        .from('campaign_members')
-        .select('profiles(full_name)')
-        .eq('id', approverRow.approver_member_id)
-        .maybeSingle();
-      const profile = member?.profiles as unknown as { full_name: string } | null;
-      approverName = profile?.full_name || null;
-    }
-
-    return {
-      id: row.id,
-      locationId: row.location_id,
-      name: row.name,
-      code: row.code,
-      description: row.description,
-      deadline: row.deadline ? new Date(row.deadline) : null,
-      supervisorMemberId: supervisorRow?.supervisor_member_id || null,
-      supervisorName,
-      approverMemberId: approverRow?.approver_member_id || null,
-      approverName,
-      checklistCount: checklistCount || 0,
-      completedChecklistCount: approvedCount || 0,
-      createdAt: new Date(row.created_at),
-      updatedAt: new Date(row.updated_at),
-    };
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
