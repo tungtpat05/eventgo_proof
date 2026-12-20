@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     'Nền tảng B2B SaaS quản lý chiến dịch kích hoạt thương hiệu, giám sát gian hàng (booth) và kiểm soát tuân thủ bằng chứng hiện trường chuyên nghiệp.',
   icons: {
     icon: '/icon.svg',
-    apple: '/icons/icon-192x192.png',
+    apple: '/icons/apple-touch-icon.png',
   },
   appleWebApp: {
     capable: true,

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Nền tảng B2B SaaS quản lý chiến dịch và bằng chứng nghiệm thu gian hàng hiện trường.',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#f8fafc',
-    theme_color: '#2563eb',
+    background_color: '#f4f4f6',
+    theme_color: '#18181b',
     icons: [
       {
         src: '/icons/icon-192x192.png',
@@ -29,4 +29,3 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
   };
 }
-
