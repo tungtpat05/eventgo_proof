@@ -246,6 +246,49 @@ test('verifyClaimsWithTimeout marks recoverable failure from getUser fallback', 
   });
 });
 
+test('updateSession clears stale or corrupted auth cookies whenever verification returns no userId', async () => {
+  const { NextRequest } = await import('next/server');
+  const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-test-key';
+
+  try {
+    const { updateSession } = await import('../src/infrastructure/supabase/proxy-session');
+
+    const publicReq = new NextRequest('http://localhost:3000/', {
+      headers: { cookie: 'sb-example-auth-token.0=corrupt_stale_jwt_value; NEXT_LOCALE=vi' },
+    });
+    const publicRes = await updateSession(publicReq);
+    assert.equal(publicRes.status, 200);
+    assert.equal(
+      publicRes.cookies.get('sb-example-auth-token.0')?.value,
+      '',
+      'Public route must expire invalid sb auth cookie via Set-Cookie'
+    );
+    assert.ok(
+      publicRes.headers.get('set-cookie')?.includes('sb-example-auth-token.0=;'),
+      'Set-Cookie header must clear sb-example-auth-token.0 on public route'
+    );
+
+    const protectedReq = new NextRequest('http://localhost:3000/dashboard', {
+      headers: { cookie: 'sb-example-auth-token.0=corrupt_stale_jwt_value' },
+    });
+    const protectedRes = await updateSession(protectedReq);
+    assert.equal(protectedRes.status, 307);
+    assert.equal(protectedRes.headers.get('location'), 'http://localhost:3000/login');
+    assert.ok(
+      protectedRes.headers.get('set-cookie')?.includes('sb-example-auth-token.0=;'),
+      'Redirect to /login must also clear corrupt sb-example-auth-token.0 cookie'
+    );
+  } finally {
+    if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    if (prevAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+  }
+});
+
 test('proxy-session delegates to verifyClaimsWithTimeout and auth-helpers calls getClaims', () => {
   const proxyContent = fs.readFileSync(
     path.resolve(process.cwd(), 'src/infrastructure/supabase/proxy-session.ts'),

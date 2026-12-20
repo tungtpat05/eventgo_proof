@@ -55,21 +55,19 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const { userId, authFailedRecoverably } = await verifyClaimsWithTimeout(
+  const { userId } = await verifyClaimsWithTimeout(
     supabase,
     AUTH_VERIFICATION_TIMEOUT_MS
   );
 
-  // Clear expired/corrupted auth cookies on the latest response object after setAll may have recreated it
-  if (authFailedRecoverably) {
+  // Clear expired, unverified, or corrupted auth cookies on the latest response object after setAll may have recreated it
+  if (!userId) {
     clearSupabaseAuthCookies(allCookies, (name) => response.cookies.delete(name));
   }
 
   if (!userId && !isPublicRoute && !isDevSession) {
     const redirectResponse = NextResponse.redirect(new URL('/login', request.url));
-    if (authFailedRecoverably) {
-      clearSupabaseAuthCookies(allCookies, (name) => redirectResponse.cookies.delete(name));
-    }
+    clearSupabaseAuthCookies(allCookies, (name) => redirectResponse.cookies.delete(name));
     return redirectResponse;
   }
 

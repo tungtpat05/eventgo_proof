@@ -188,6 +188,14 @@ test('SupabaseBoothRepository uses batch hydration instead of per-booth enrichBo
 
   const findByIdMatch = content.match(/async findById\([\s\S]*?\n  \}/);
   assert.ok(findByIdMatch?.[0].includes('enrichBoothsBatch'), 'findById fallback must use enrichBoothsBatch');
+  assert.ok(
+    !content.includes('profiles(full_name)') || content.match(/profiles\(/g)?.length === 0,
+    'All campaign_members -> profiles embeds must qualify !campaign_members_user_id_fkey to avoid PostgREST ambiguous relationship error'
+  );
+  assert.ok(
+    content.includes('profiles!campaign_members_user_id_fkey(full_name)'),
+    'Must use explicit campaign_members_user_id_fkey relationship hint'
+  );
 
   const findByLocationMatch = content.match(/async findByLocation\([\s\S]*?\n  \}/);
   assert.ok(findByLocationMatch?.[0].includes('enrichBoothsBatch'), 'findByLocation must use enrichBoothsBatch');
@@ -298,7 +306,10 @@ test('enrichBoothsBatch hydrates partial assignments, deduplicates members in on
   assert.equal(calls.length, 5);
   const memberCalls = calls.filter((c) => c.table === 'campaign_members');
   assert.equal(memberCalls.length, 1);
-  assert.equal(memberCalls[0].selectColumns, 'id, profiles(full_name)');
+  assert.equal(
+    memberCalls[0].selectColumns,
+    'id, profiles!campaign_members_user_id_fkey(full_name)'
+  );
   assert.deepEqual(new Set(memberCalls[0].inValues), new Set(['mem-sup-1', 'mem-app-1']));
   assert.equal(memberCalls[0].inValues?.length, 2);
 

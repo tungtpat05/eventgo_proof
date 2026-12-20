@@ -113,7 +113,7 @@ export async function enrichBoothsBatch(
     for (const memberChunk of chunkArray(Array.from(memberIds), BATCH_CHUNK_SIZE)) {
       const { data: members, error: memberErr } = await supabase
         .from('campaign_members')
-        .select('id, profiles(full_name)')
+        .select('id, profiles!campaign_members_user_id_fkey(full_name)')
         .in('id', memberChunk);
 
       if (memberErr) throw new Error(memberErr.message);
@@ -162,13 +162,13 @@ export class SupabaseBoothRepository implements BoothRepository {
         booth_supervisor_assignments(
           supervisor_member_id,
           campaign_members!booth_supervisor_assignments_supervisor_member_id_fkey(
-            profiles(full_name)
+            profiles!campaign_members_user_id_fkey(full_name)
           )
         ),
         booth_approver_assignments(
           approver_member_id,
           campaign_members!booth_approver_assignments_approver_member_id_fkey(
-            profiles(full_name)
+            profiles!campaign_members_user_id_fkey(full_name)
           )
         )
       `)
