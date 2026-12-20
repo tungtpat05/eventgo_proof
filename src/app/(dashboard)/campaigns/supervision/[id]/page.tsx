@@ -32,21 +32,25 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
   const session = await getCurrentUserSession();
   if (!session) redirect('/login');
 
+  const supabase = await createServerSupabaseClient();
+
   let campaign;
+  let member;
   try {
-    campaign = await getCampaignDetailsUseCase(id);
+    const [fetchedCampaign, memberRes] = await Promise.all([
+      getCampaignDetailsUseCase(id),
+      supabase
+        .from('campaign_members')
+        .select('id, role, status')
+        .eq('campaign_id', id)
+        .eq('user_id', session.user.id)
+        .maybeSingle(),
+    ]);
+    campaign = fetchedCampaign;
+    member = memberRes.data;
   } catch {
     notFound();
   }
-
-  // Lấy member id của user trong campaign này
-  const supabase = await createServerSupabaseClient();
-  const { data: member } = await supabase
-    .from('campaign_members')
-    .select('id, role, status')
-    .eq('campaign_id', id)
-    .eq('user_id', session.user.id)
-    .maybeSingle();
 
   if (!member || member.status !== 'ACTIVE' || member.role !== 'SUPERVISOR') {
     notFound();

@@ -1,4 +1,9 @@
 import { createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import {
+  BATCH_CHUNK_SIZE,
+  chunkArray,
+  fetchAllChunkRows,
+} from '@/infrastructure/supabase/pagination';
 import { requireCampaignManager } from '@/application/authorization/campaign-access';
 import { getCampaignDetailsUseCase } from './get-campaign-details';
 import { validateCampaignActivationUseCase } from './validate-campaign-activation';
@@ -6,6 +11,89 @@ import { CHECKLIST_TEMPLATE_PRESETS, ChecklistTemplatePreset } from '@/domain/co
 import { Campaign, Location, Booth, ChecklistItem, CampaignMember } from '@/domain/entities';
 import { CampaignRole, CampaignStatus, CampaignMemberStatus, SubscriptionPlanTier } from '@/domain/enums';
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
+import type { Database } from '@/types/database.types';
+
+type LocationRow = Database['public']['Tables']['locations']['Row'];
+type BoothRow = Database['public']['Tables']['booths']['Row'];
+type ChecklistItemRow = Database['public']['Tables']['checklist_items']['Row'];
+type BoothWithLocationJoinRow = BoothRow & { locations?: unknown };
+
+export interface QuotaWave2Result {
+  planTier: SubscriptionPlanTier;
+  activeCount: number;
+  failed: boolean;
+}
+
+export function computeSubscriptionQuota(params: {
+  campaignStatus: CampaignStatus;
+  quotaWave2: QuotaWave2Result | null;
+  planConfig: { name: string; maxActiveCampaigns: number } | null;
+}): SubscriptionQuota {
+  const { campaignStatus, quotaWave2, planConfig } = params;
+  if (!quotaWave2 || quotaWave2.failed || !planConfig) {
+    return {
+      tier: SubscriptionPlanTier.FREE,
+      planName: 'Free',
+      maxActiveCampaigns: 2,
+      activeCampaignCount: 0,
+      remainingSlots: 2,
+      isAtQuotaLimit: false,
+    };
+  }
+
+  const activeNum = quotaWave2.activeCount;
+  const isAlreadyActive = campaignStatus === CampaignStatus.ACTIVE;
+  const isAtQuota = !isAlreadyActive && activeNum >= planConfig.maxActiveCampaigns;
+
+  return {
+    tier: quotaWave2.planTier,
+    planName: planConfig.name,
+    maxActiveCampaigns: planConfig.maxActiveCampaigns,
+    activeCampaignCount: activeNum,
+    remainingSlots: Math.max(0, planConfig.maxActiveCampaigns - activeNum),
+    isAtQuotaLimit: isAtQuota,
+  };
+}
+
+async function fetchActiveChecklistTemplates(
+  supabase: ReturnType<typeof createAdminSupabaseClient>
+): Promise<ChecklistTemplatePreset[]> {
+  try {
+    const { data: dbTemplates } = await supabase
+      .from('checklist_templates')
+      .select('*, items:checklist_template_items(*)')
+      .eq('is_active', true);
+
+    if (dbTemplates && dbTemplates.length > 0) {
+      return dbTemplates.map((t: any) => ({
+        id: t.id,
+        code: t.code,
+        name: t.name,
+        description: t.description || '',
+        items: (t.items || []).map((it: any) => ({
+          title: it.title,
+          description: it.description || '',
+          category: it.category,
+          isRequired: it.is_required,
+          orderIndex: it.order_index,
+        })),
+      }));
+    }
+  } catch {
+    // Non-blocking fallback to static presets
+  }
+  return CHECKLIST_TEMPLATE_PRESETS;
+}
+
+async function settleRows<T>(
+  promise: Promise<T[]>
+): Promise<{ rows: T[]; error: Error | null }> {
+  try {
+    return { rows: await promise, error: null };
+  } catch (err: unknown) {
+    return { rows: [], error: err instanceof Error ? err : new Error(String(err)) };
+  }
+}
 
 export interface SubscriptionQuota {
   tier: SubscriptionPlanTier;
@@ -99,65 +187,49 @@ export interface CampaignWizardData {
 
 
 export async function getCampaignWizardDataUseCase(campaignId: string): Promise<CampaignWizardData | null> {
-  await requireCampaignManager(campaignId);
-
-  const campaign = await getCampaignDetailsUseCase(campaignId);
+  // Wave 1: Authorize manager and load campaign details concurrently
+  const [, campaign] = await Promise.all([
+    requireCampaignManager(campaignId),
+    getCampaignDetailsUseCase(campaignId),
+  ]);
   if (!campaign) return null;
 
   const supabase = createAdminSupabaseClient();
+  const ownerId = campaign.createdBy;
+  const subRepo = ownerId ? new SupabaseSubscriptionRepository() : null;
 
-  // 1. Fetch Locations
-  const { data: locsData, error: locErr } = await supabase
-    .from('locations')
-    .select('*')
-    .eq('campaign_id', campaignId)
-    .order('name');
-  if (locErr) throw new Error(`Lỗi tải danh sách địa điểm: ${locErr.message}`);
-
-  const locRows = locsData || [];
-  const locationIds = locRows.map((l) => l.id);
-
-  // 2. Fetch Booths
-  let boothRows: any[] = [];
-  if (locationIds.length > 0) {
-    const { data: bData, error: bErr } = await supabase
-      .from('booths')
-      .select('*')
-      .in('location_id', locationIds)
-      .order('name');
-    if (bErr) throw new Error(`Lỗi tải danh sách gian hàng: ${bErr.message}`);
-    boothRows = bData || [];
-  }
-  const boothIds = boothRows.map((b) => b.id);
-
-  // 3. Fetch Checklist items
-  let checklistRows: any[] = [];
-  if (boothIds.length > 0) {
-    const { data: cData, error: cErr } = await supabase
-      .from('checklist_items')
-      .select('*')
-      .in('booth_id', boothIds)
-      .order('order_index');
-    if (cErr) throw new Error(`Lỗi tải danh sách checklist: ${cErr.message}`);
-    checklistRows = cData || [];
-  }
-
-  // 4. Fetch Booth assignments
-  let supAssignments: any[] = [];
-  let appAssignments: any[] = [];
-  if (boothIds.length > 0) {
-    const [{ data: sData, error: sErr }, { data: aData, error: aErr }] = await Promise.all([
-      supabase.from('booth_supervisor_assignments').select('*').in('booth_id', boothIds),
-      supabase.from('booth_approver_assignments').select('*').in('booth_id', boothIds),
-    ]);
-    if (sErr) throw new Error(`Lỗi tải phân công giám sát viên: ${sErr.message}`);
-    if (aErr) throw new Error(`Lỗi tải phân công người duyệt: ${aErr.message}`);
-    supAssignments = sData || [];
-    appAssignments = aData || [];
-  }
-
-  // 5. Fetch Campaign Members (ACTIVE) AND Pending Invites
-  const [{ data: membersData, error: mErr }, { data: invitesData, error: iErr }] = await Promise.all([
+  // Wave 2: Load all campaign-scoped collections, templates, readiness, and subscription state concurrently
+  const [
+    locationsRes,
+    boothsRes,
+    membersRes,
+    invitesRes,
+    templates,
+    readinessResult,
+    quotaWave2,
+  ] = await Promise.all([
+    settleRows(
+      fetchAllChunkRows<LocationRow>('locations', (from, to) =>
+        supabase
+          .from('locations')
+          .select('*', { count: 'exact' })
+          .eq('campaign_id', campaignId)
+          .order('name', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to)
+      )
+    ),
+    settleRows(
+      fetchAllChunkRows<BoothWithLocationJoinRow>('booths', (from, to) =>
+        supabase
+          .from('booths')
+          .select('*, locations!inner(campaign_id)', { count: 'exact' })
+          .eq('locations.campaign_id', campaignId)
+          .order('name', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to)
+      )
+    ),
     supabase
       .from('campaign_members')
       .select('*')
@@ -168,22 +240,113 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
       .select('*')
       .eq('campaign_id', campaignId)
       .eq('status', 'PENDING' as any),
+    fetchActiveChecklistTemplates(supabase),
+    validateCampaignActivationUseCase(campaignId).catch((err: unknown) => ({
+      canActivate: false,
+      errors: [err instanceof Error ? err.message : 'Chưa thể kích hoạt'],
+    })),
+    ownerId && subRepo
+      ? Promise.all([
+          subRepo.getByUserId(ownerId),
+          supabase
+            .from('campaigns')
+            .select('*', { count: 'exact', head: true })
+            .eq('created_by', ownerId)
+            .eq('status', CampaignStatus.ACTIVE),
+        ])
+          .then(([sub, activeCountRes]): QuotaWave2Result => ({
+            planTier: sub?.plan || SubscriptionPlanTier.FREE,
+            activeCount: activeCountRes.count || 0,
+            failed: false,
+          }))
+          .catch((): QuotaWave2Result => ({
+            planTier: SubscriptionPlanTier.FREE,
+            activeCount: 0,
+            failed: true,
+          }))
+      : Promise.resolve(null),
   ]);
-  if (mErr) throw new Error(`Lỗi tải danh sách thành viên: ${mErr.message}`);
-  if (iErr) throw new Error(`Lỗi tải danh sách lời mời: ${iErr.message}`);
 
-  const rawMembers = membersData || [];
-  const userIds = Array.from(new Set(rawMembers.map((m: any) => m.user_id).filter(Boolean)));
-  const profileMap = new Map<string, any>();
+  if (locationsRes.error) throw new Error(`Lỗi tải danh sách địa điểm: ${locationsRes.error.message}`);
+  if (boothsRes.error) throw new Error(`Lỗi tải danh sách gian hàng: ${boothsRes.error.message}`);
+  if (membersRes.error) throw new Error(`Lỗi tải danh sách thành viên: ${membersRes.error.message}`);
+  if (invitesRes.error) throw new Error(`Lỗi tải danh sách lời mời: ${invitesRes.error.message}`);
 
+  const locRows = locationsRes.rows;
+  const boothRows: BoothRow[] = boothsRes.rows.map(({ locations: _locations, ...booth }) => booth);
+  const boothIds = boothRows.map((b) => b.id);
+  const rawMembers = membersRes.data || [];
+  const invitesData = invitesRes.data || [];
+  const userIds = Array.from(new Set(rawMembers.map((m) => m.user_id).filter(Boolean)));
 
-  if (userIds.length > 0) {
-    const { data: profilesData } = await supabase
-      .from('profiles')
-      .select('id, full_name, email, avatar_url, phone')
-      .in('id', userIds);
-    (profilesData || []).forEach((p: any) => profileMap.set(p.id, p));
+  const boothChunks = chunkArray(boothIds, BATCH_CHUNK_SIZE);
+  const userChunks = chunkArray(userIds, BATCH_CHUNK_SIZE);
+  const planTier = quotaWave2 && !quotaWave2.failed ? quotaWave2.planTier : null;
+
+  // Wave 3: Load chunked/paginated booth details, profiles, and plan config concurrently
+  const [checklistRes, supResults, appResults, profileResults, planConfig] = await Promise.all([
+    boothChunks.length > 0
+      ? settleRows(
+          Promise.all(
+            boothChunks.map((chunkIds) =>
+              fetchAllChunkRows<ChecklistItemRow>('checklist_items', (from, to) =>
+                supabase
+                  .from('checklist_items')
+                  .select('*', { count: 'exact' })
+                  .in('booth_id', chunkIds)
+                  .order('order_index', { ascending: true })
+                  .order('id', { ascending: true })
+                  .range(from, to)
+              )
+            )
+          ).then((chunks) => chunks.flat())
+        )
+      : Promise.resolve({ rows: [] as ChecklistItemRow[], error: null as Error | null }),
+    boothChunks.length > 0
+      ? Promise.all(
+          boothChunks.map((chunkIds) =>
+            supabase.from('booth_supervisor_assignments').select('*').in('booth_id', chunkIds)
+          )
+        )
+      : Promise.resolve([]),
+    boothChunks.length > 0
+      ? Promise.all(
+          boothChunks.map((chunkIds) =>
+            supabase.from('booth_approver_assignments').select('*').in('booth_id', chunkIds)
+          )
+        )
+      : Promise.resolve([]),
+    userChunks.length > 0
+      ? Promise.all(
+          userChunks.map((chunkIds) =>
+            supabase
+              .from('profiles')
+              .select('id, full_name, email, avatar_url, phone')
+              .in('id', chunkIds)
+          )
+        )
+      : Promise.resolve([]),
+    planTier && subRepo
+      ? subRepo.getPlanConfigByTier(planTier).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  if (checklistRes.error) throw new Error(`Lỗi tải danh sách checklist: ${checklistRes.error.message}`);
+  for (const res of supResults) {
+    if (res.error) throw new Error(`Lỗi tải phân công giám sát viên: ${res.error.message}`);
   }
+  for (const res of appResults) {
+    if (res.error) throw new Error(`Lỗi tải phân công người duyệt: ${res.error.message}`);
+  }
+
+  const checklistRows = checklistRes.rows;
+  const supAssignments = supResults.flatMap((res) => res.data || []);
+  const appAssignments = appResults.flatMap((res) => res.data || []);
+
+  const profileMap = new Map<string, any>();
+  profileResults.forEach((res) => {
+    (res.data || []).forEach((p: any) => profileMap.set(p.id, p));
+  });
 
   const activeMembers: WizardPersonnelOption[] = rawMembers.map((m: any) => {
     const profile = profileMap.get(m.user_id);
@@ -332,41 +495,7 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
     };
   });
 
-  // 6. Templates
-  let templates = CHECKLIST_TEMPLATE_PRESETS;
-  try {
-    const { data: dbTemplates } = await supabase
-      .from('checklist_templates')
-      .select('*, items:checklist_template_items(*)')
-      .eq('is_active', true);
-
-    if (dbTemplates && dbTemplates.length > 0) {
-      templates = dbTemplates.map((t: any) => ({
-        id: t.id,
-        code: t.code,
-        name: t.name,
-        description: t.description || '',
-        items: (t.items || []).map((it: any) => ({
-          title: it.title,
-          description: it.description || '',
-          category: it.category,
-          isRequired: it.is_required,
-          orderIndex: it.order_index,
-        })),
-      }));
-    }
-  } catch (err) {
-    templates = CHECKLIST_TEMPLATE_PRESETS;
-  }
-
-  // 7. Readiness check & Warnings
-  let readinessResult = { canActivate: false, errors: [] as string[] };
-  try {
-    readinessResult = await validateCampaignActivationUseCase(campaignId);
-  } catch (err: any) {
-    readinessResult = { canActivate: false, errors: [err.message || 'Chưa thể kích hoạt'] };
-  }
-
+  // Readiness stats & Warnings
   let boothsWithChecklist = 0;
   let boothsWithSupervisor = 0;
   let boothsWithApprover = 0;
@@ -388,46 +517,12 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
     );
   }
 
-  // 8. Subscription Quota Calculation
-  let subscriptionQuota: SubscriptionQuota = {
-    tier: SubscriptionPlanTier.FREE,
-    planName: 'Free',
-    maxActiveCampaigns: 2,
-    activeCampaignCount: 0,
-    remainingSlots: 2,
-    isAtQuotaLimit: false,
-  };
-
-  try {
-    const ownerId = campaign.createdBy;
-    if (ownerId) {
-      const subRepo = new SupabaseSubscriptionRepository();
-      const sub = await subRepo.getByUserId(ownerId);
-      const planTier = sub?.plan || SubscriptionPlanTier.FREE;
-      const planConfig = await subRepo.getPlanConfigByTier(planTier);
-
-      const { count: activeCount } = await supabase
-        .from('campaigns')
-        .select('*', { count: 'exact', head: true })
-        .eq('created_by', ownerId)
-        .eq('status', CampaignStatus.ACTIVE);
-
-      const activeNum = activeCount || 0;
-      const isAlreadyActive = campaign.status === CampaignStatus.ACTIVE;
-      const isAtQuota = !isAlreadyActive && activeNum >= planConfig.maxActiveCampaigns;
-
-      subscriptionQuota = {
-        tier: planTier,
-        planName: planConfig.name,
-        maxActiveCampaigns: planConfig.maxActiveCampaigns,
-        activeCampaignCount: activeNum,
-        remainingSlots: Math.max(0, planConfig.maxActiveCampaigns - activeNum),
-        isAtQuotaLimit: isAtQuota,
-      };
-    }
-  } catch (err) {
-    // Non-blocking fallback
-  }
+  // Subscription Quota Calculation
+  const subscriptionQuota = computeSubscriptionQuota({
+    campaignStatus: campaign.status,
+    quotaWave2,
+    planConfig,
+  });
 
   // 6. Build bi-directional personnelList and truthful staffingStats
   const personnelList: CampaignPersonnelItem[] = allPersonnel.map((p) => {

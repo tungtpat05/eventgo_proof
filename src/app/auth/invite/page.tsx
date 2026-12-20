@@ -1,5 +1,7 @@
 import React from 'react';
+import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import { hasSupabaseAuthCookie, verifyClaimsWithTimeout } from '@/infrastructure/supabase/auth-helpers';
 import { signInWithGoogleAction, signOutAction } from '@/features/auth/actions/auth-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,33 +38,38 @@ export default async function InviteAcceptancePage({ searchParams }: InvitePageP
   const normalizedTargetEmail = (email || '').trim().toLowerCase();
   const isCampaignInvite = type === 'campaign' && Boolean(campaignId);
 
-  // Lấy thông tin chiến dịch nếu có
+  const cookieStore = await cookies();
+  const hasAuthCookie = hasSupabaseAuthCookie(cookieStore.getAll());
+  const supabase = hasAuthCookie ? await createServerSupabaseClient() : null;
+
+  // Lấy thông tin chiến dịch và xác thực claims song song (bỏ qua auth call nếu chưa có cookie)
+  const [campaignResult, claims] = await Promise.all([
+    isCampaignInvite && campaignId
+      ? createAdminSupabaseClient()
+          .from('campaigns')
+          .select('title, brand_name')
+          .eq('id', campaignId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      ? verifyClaimsWithTimeout(supabase, 4000)
+      : Promise.resolve(null),
+  ]);
+
   let campaignTitle = t('defaultCampaignTitle');
   let brandName = '';
-  if (isCampaignInvite && campaignId) {
-    const adminClient = createAdminSupabaseClient();
-    const { data: campaign } = await adminClient
-      .from('campaigns')
-      .select('title, brand_name')
-      .eq('id', campaignId)
-      .maybeSingle();
-
-    if (campaign) {
-      campaignTitle = campaign.title;
-      brandName = campaign.brand_name || '';
-    }
+  if (campaignResult.data) {
+    campaignTitle = campaignResult.data.title;
+    brandName = campaignResult.data.brand_name || '';
   }
 
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const currentEmail = user?.email?.toLowerCase();
+  const currentUserId = claims?.userId ?? null;
+  const currentEmail = claims?.email?.toLowerCase();
 
   const destinationUrl = isCampaignInvite ? `/campaigns/${campaignId}` : '/admin/dashboard';
 
   // 1. Người dùng đã đăng nhập sẵn
-  if (user && currentEmail) {
+  if (supabase && currentUserId && currentEmail) {
     if (normalizedTargetEmail && currentEmail === normalizedTargetEmail) {
       if (isCampaignInvite) {
         await supabase.rpc('accept_pending_campaign_invites');

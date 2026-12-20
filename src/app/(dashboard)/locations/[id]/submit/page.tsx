@@ -19,15 +19,21 @@ export default async function LocationSubmitPage({ params }: SubmitPageProps) {
   const { id } = await params;
 
   let location;
+  let campaign;
   let checklistItems;
   try {
     location = await getLocationDetailsUseCase(id);
-    const campaign = await getCampaignDetailsUseCase(location.campaignId);
-    if (campaign.currentUserRole !== CampaignRole.SUPERVISOR) notFound();
-    checklistItems = await getChecklistItemsUseCase(location.campaignId);
+    const [fetchedCampaign, fetchedChecklist] = await Promise.all([
+      getCampaignDetailsUseCase(location.campaignId),
+      getChecklistItemsUseCase(location.campaignId),
+    ]);
+    campaign = fetchedCampaign;
+    checklistItems = fetchedChecklist;
   } catch {
     notFound();
   }
+
+  if (campaign.currentUserRole !== CampaignRole.SUPERVISOR) notFound();
 
   return <SupervisorSubmitForm location={location} checklistItems={checklistItems} />;
 }
