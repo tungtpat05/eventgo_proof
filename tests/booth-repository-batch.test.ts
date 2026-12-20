@@ -8,27 +8,39 @@ import { enrichBoothsBatch } from '../src/infrastructure/repositories/supabase-b
 type QueryCall = {
   table: string;
   selectColumns: string;
+  selectOptions?: { count?: string };
   inColumn?: string;
   inValues?: string[];
   eqFilters: Array<[string, unknown]>;
+  orderArgs?: [string, { ascending?: boolean }];
+  rangeArgs?: [number, number];
 };
 
 type FakeResponse = {
   data: unknown;
+  count: number | null;
   error: { message: string } | null;
 };
 
 type FakeTableData = {
   booth_supervisor_assignments?: Array<{ booth_id: string; supervisor_member_id: string | null }>;
   booth_approver_assignments?: Array<{ booth_id: string; approver_member_id: string | null }>;
-  checklist_items?: Array<{ booth_id: string }>;
-  submissions?: Array<{ booth_id: string; status: string }>;
+  checklist_items?: Array<{ id?: string; booth_id: string }>;
+  submissions?: Array<{ id?: string; booth_id: string; status: string }>;
   campaign_members?: Array<{ id: string; profiles: { full_name: string | null } | null }>;
+};
+
+type FakeClientOptions = {
+  maxRows?: number;
+  overrideResponseByTable?: Partial<
+    Record<keyof FakeTableData, (call: QueryCall) => FakeResponse>
+  >;
 };
 
 function createFakeSupabaseClient(
   data: FakeTableData,
-  errorByTable: Partial<Record<keyof FakeTableData, { message: string }>> = {}
+  errorByTable: Partial<Record<keyof FakeTableData, { message: string }>> = {},
+  options: FakeClientOptions = {}
 ) {
   const calls: QueryCall[] = [];
 
@@ -42,8 +54,9 @@ function createFakeSupabaseClient(
       calls.push(call);
 
       const query = {
-        select(columns: string) {
+        select(columns: string, selectOptions?: { count?: string }) {
           call.selectColumns = columns;
+          call.selectOptions = selectOptions;
           return query;
         },
         in(column: string, values: string[]) {
@@ -55,19 +68,35 @@ function createFakeSupabaseClient(
           call.eqFilters.push([column, value]);
           return query;
         },
+        order(column: string, orderOptions: { ascending?: boolean }) {
+          call.orderArgs = [column, orderOptions];
+          return query;
+        },
+        range(from: number, to: number) {
+          call.rangeArgs = [from, to];
+          return query;
+        },
         then<TResult1 = FakeResponse, TResult2 = never>(
           onfulfilled?: ((value: FakeResponse) => TResult1 | PromiseLike<TResult1>) | null,
           onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
         ) {
+          const override = options.overrideResponseByTable?.[table];
+          if (override) {
+            return Promise.resolve(override(call)).then(onfulfilled, onrejected);
+          }
+
           const tableError = errorByTable[table];
           if (tableError) {
-            return Promise.resolve({ data: null, error: tableError }).then(onfulfilled, onrejected);
+            return Promise.resolve({ data: null, count: null, error: tableError }).then(
+              onfulfilled,
+              onrejected
+            );
           }
 
           const idSet = new Set(call.inValues ?? []);
-          let rows: Array<Record<string, unknown>> = (data[table] ?? []) as Array<
-            Record<string, unknown>
-          >;
+          let rows: Array<Record<string, unknown>> = [
+            ...((data[table] ?? []) as Array<Record<string, unknown>>),
+          ];
 
           if (call.inColumn) {
             rows = rows.filter((row) => idSet.has(String(row[call.inColumn!])));
@@ -77,7 +106,27 @@ function createFakeSupabaseClient(
             rows = rows.filter((row) => row[col] === val);
           }
 
-          return Promise.resolve({ data: rows, error: null }).then(onfulfilled, onrejected);
+          const exactCount = call.selectOptions?.count === 'exact' ? rows.length : null;
+
+          if (call.orderArgs) {
+            const [orderCol, orderOpts] = call.orderArgs;
+            const dir = orderOpts.ascending === false ? -1 : 1;
+            rows.sort((a, b) => String(a[orderCol] ?? '').localeCompare(String(b[orderCol] ?? '')) * dir);
+          }
+
+          if (call.rangeArgs) {
+            const [from, to] = call.rangeArgs;
+            rows = rows.slice(from, to + 1);
+          }
+
+          if (options.maxRows !== undefined) {
+            rows = rows.slice(0, options.maxRows);
+          }
+
+          return Promise.resolve({ data: rows, count: exactCount, error: null }).then(
+            onfulfilled,
+            onrejected
+          );
         },
       };
 
@@ -346,4 +395,99 @@ test('enrichBoothsBatch propagates errors from every batch query without swallow
       `Expected error from ${table} to propagate`
     );
   }
+});
+
+test('enrichBoothsBatch paginates checklist_items and submissions beyond PostgREST maxRows cap', async () => {
+  const rows = [makeBoothRow(1), makeBoothRow(2)];
+  const checklistItems = [
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `ci-1-${i}`, booth_id: 'booth-1' })),
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `ci-2-${i}`, booth_id: 'booth-2' })),
+  ];
+  const submissions = [
+    ...Array.from({ length: 5 }, (_, i) => ({
+      id: `sub-1-${i}`,
+      booth_id: 'booth-1',
+      status: SubmissionStatus.APPROVED,
+    })),
+    { id: 'sub-1-pending', booth_id: 'booth-1', status: SubmissionStatus.SUBMITTED },
+    ...Array.from({ length: 3 }, (_, i) => ({
+      id: `sub-2-${i}`,
+      booth_id: 'booth-2',
+      status: SubmissionStatus.APPROVED,
+    })),
+    { id: 'sub-2-rev', booth_id: 'booth-2', status: SubmissionStatus.NEEDS_REVISION },
+  ];
+
+  // Simulate PostgREST db-max-rows = 3 while client requests page size 1000
+  const { client, calls } = createFakeSupabaseClient(
+    {
+      booth_supervisor_assignments: [],
+      booth_approver_assignments: [],
+      checklist_items: checklistItems,
+      submissions,
+    },
+    {},
+    { maxRows: 3 }
+  );
+
+  const booths = await enrichBoothsBatch(client, rows);
+
+  assert.equal(booths[0].checklistCount, 4);
+  assert.equal(booths[0].completedChecklistCount, 5);
+  assert.equal(booths[1].checklistCount, 3);
+  assert.equal(booths[1].completedChecklistCount, 3);
+
+  const checklistCalls = calls.filter((c) => c.table === 'checklist_items');
+  assert.equal(checklistCalls.length, 3, '7 checklist_items at maxRows=3 must paginate across 3 requests');
+  assert.deepEqual(
+    checklistCalls.map((c) => c.rangeArgs),
+    [
+      [0, 999],
+      [3, 1002],
+      [6, 1005],
+    ]
+  );
+  for (const call of checklistCalls) {
+    assert.deepEqual(call.selectOptions, { count: 'exact' });
+    assert.deepEqual(call.orderArgs, ['id', { ascending: true }]);
+  }
+
+  const submissionCalls = calls.filter((c) => c.table === 'submissions');
+  assert.equal(submissionCalls.length, 3, '8 approved submissions at maxRows=3 must paginate across 3 requests');
+  assert.deepEqual(
+    submissionCalls.map((c) => c.rangeArgs),
+    [
+      [0, 999],
+      [3, 1002],
+      [6, 1005],
+    ]
+  );
+  for (const call of submissionCalls) {
+    assert.deepEqual(call.selectOptions, { count: 'exact' });
+    assert.deepEqual(call.orderArgs, ['id', { ascending: true }]);
+    assert.deepEqual(call.eqFilters, [['status', SubmissionStatus.APPROVED]]);
+  }
+});
+
+test('enrichBoothsBatch throws explicit error when paginated query returns empty page before exact count', async () => {
+  const { client } = createFakeSupabaseClient(
+    {
+      booth_supervisor_assignments: [],
+      booth_approver_assignments: [],
+      checklist_items: [],
+      submissions: [],
+    },
+    {},
+    {
+      overrideResponseByTable: {
+        checklist_items: () => ({ data: [], count: 5, error: null }),
+      },
+    }
+  );
+
+  await assert.rejects(
+    () => enrichBoothsBatch(client, [makeBoothRow(1)]),
+    /checklist_items.*0.*5/i,
+    'Must throw instead of looping forever or silently returning truncated counts'
+  );
 });

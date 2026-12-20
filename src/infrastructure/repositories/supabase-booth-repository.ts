@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
 import { SubmissionStatus } from '@/domain/enums';
 
 const BATCH_CHUNK_SIZE = 200;
+const POSTGREST_PAGE_SIZE = 1000;
 
 export type BoothRow = {
   id: string;
@@ -30,6 +31,48 @@ function incrementCount(map: Map<string, number>, key: string): void {
   map.set(key, (map.get(key) ?? 0) + 1);
 }
 
+type PaginatedQueryResult<T> = {
+  data: T[] | null;
+  count: number | null;
+  error: { message: string } | null;
+};
+
+/**
+ * Fetches all rows matching a chunked PostgREST query using `{ count: 'exact' }`
+ * and deterministic `.range()` pagination so server row caps (e.g. db-max-rows=1000)
+ * cannot silently truncate counts.
+ */
+async function fetchAllChunkRows<T>(
+  tableLabel: string,
+  fetchPage: (from: number, to: number) => PromiseLike<PaginatedQueryResult<T>>,
+  pageSize = POSTGREST_PAGE_SIZE
+): Promise<T[]> {
+  const allRows: T[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, count, error } = await fetchPage(offset, offset + pageSize - 1);
+    if (error) throw new Error(error.message);
+
+    const page = data ?? [];
+    allRows.push(...page);
+    offset += page.length;
+
+    if (count != null) {
+      if (allRows.length >= count) {
+        return allRows;
+      }
+      if (page.length === 0) {
+        throw new Error(
+          `Incomplete paginated result for ${tableLabel}: received ${allRows.length} of ${count} rows`
+        );
+      }
+    } else if (page.length < pageSize) {
+      return allRows;
+    }
+  }
+}
+
 /**
  * Hydrates raw booth rows with assigned personnel and checklist/submission counts
  * using chunked batch queries (max 200 IDs per PostgREST `in()` filter).
@@ -51,8 +94,8 @@ export async function enrichBoothsBatch(
     const [
       { data: supRows, error: supErr },
       { data: appRows, error: appErr },
-      { data: checklistRows, error: checklistErr },
-      { data: submissionRows, error: submissionErr },
+      checklistRows,
+      submissionRows,
     ] = await Promise.all([
       supabase
         .from('booth_supervisor_assignments')
@@ -62,21 +105,27 @@ export async function enrichBoothsBatch(
         .from('booth_approver_assignments')
         .select('booth_id, approver_member_id')
         .in('booth_id', chunkIds),
-      supabase
-        .from('checklist_items')
-        .select('booth_id')
-        .in('booth_id', chunkIds),
-      supabase
-        .from('submissions')
-        .select('booth_id')
-        .in('booth_id', chunkIds)
-        .eq('status', SubmissionStatus.APPROVED),
+      fetchAllChunkRows('checklist_items', (from, to) =>
+        supabase
+          .from('checklist_items')
+          .select('booth_id', { count: 'exact' })
+          .in('booth_id', chunkIds)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllChunkRows('submissions', (from, to) =>
+        supabase
+          .from('submissions')
+          .select('booth_id', { count: 'exact' })
+          .in('booth_id', chunkIds)
+          .eq('status', SubmissionStatus.APPROVED)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
     ]);
 
     if (supErr) throw new Error(supErr.message);
     if (appErr) throw new Error(appErr.message);
-    if (checklistErr) throw new Error(checklistErr.message);
-    if (submissionErr) throw new Error(submissionErr.message);
 
     for (const sup of supRows ?? []) {
       if (sup.supervisor_member_id) {
@@ -92,11 +141,11 @@ export async function enrichBoothsBatch(
       }
     }
 
-    for (const item of checklistRows ?? []) {
+    for (const item of checklistRows) {
       incrementCount(checklistCountMap, item.booth_id);
     }
 
-    for (const submission of submissionRows ?? []) {
+    for (const submission of submissionRows) {
       incrementCount(completedCountMap, submission.booth_id);
     }
   }
