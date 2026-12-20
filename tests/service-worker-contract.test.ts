@@ -23,3 +23,28 @@ test('service-worker-register component exists and handles registration', () => 
   assert.ok(content.includes('serviceWorker.register'), 'Must call serviceWorker.register');
 });
 
+test('service-worker-register skips registration in non-production environments and vercel.json pins sin1', () => {
+  const registerPath = path.resolve(process.cwd(), 'src/components/shared/service-worker-register.tsx');
+  const content = fs.readFileSync(registerPath, 'utf8');
+  assert.ok(
+    content.includes("process.env.NODE_ENV === 'production'"),
+    'Must only register sw.js in production'
+  );
+  assert.ok(
+    content.includes('getRegistrations') && content.includes('unregister'),
+    'Must unregister stale service workers in non-production'
+  );
+
+  const vercelPath = path.resolve(process.cwd(), 'vercel.json');
+  assert.ok(fs.existsSync(vercelPath), 'vercel.json must exist');
+  const vercelCfg = JSON.parse(fs.readFileSync(vercelPath, 'utf8'));
+  assert.deepEqual(vercelCfg.regions, ['sin1']);
+
+  const nextConfigPath = path.resolve(process.cwd(), 'next.config.ts');
+  const nextConfigContent = fs.readFileSync(nextConfigPath, 'utf8');
+  assert.ok(
+    nextConfigContent.includes('optimizePackageImports') && nextConfigContent.includes('lucide-react'),
+    'next.config.ts must optimize lucide-react package imports'
+  );
+});
+
