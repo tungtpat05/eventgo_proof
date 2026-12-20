@@ -1,152 +1,152 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Shield, Smartphone } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ProductBrand } from '@/components/product-brand/product-brand';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { PwaInstallButton } from '@/components/shared/pwa-install-button';
 import { BoothPreviewCard } from './booth-preview-card';
+import { MarketingMobileNav } from './marketing-mobile-nav';
 import { getTranslations } from 'next-intl/server';
 
 export async function HeroSection() {
-  const [t, tStats] = await Promise.all([
+  const [t, tStats, tCommon] = await Promise.all([
     getTranslations('marketing.hero'),
     getTranslations('marketing.stats'),
+    getTranslations('common.nav'),
   ]);
 
   return (
-    <div className="relative overflow-hidden pt-4 pb-16 lg:pb-24">
-      {/* Top Navigation */}
-      <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="flex items-center justify-between h-16 border-b border-slate-200/60 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white font-bold shadow-sm">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-lg font-bold text-slate-900 leading-none">
-                EventGo Proof
-              </span>
-              <span className="block text-[10px] font-medium text-slate-400 uppercase tracking-wider mt-0.5">
-                {t('brandSubtitle')}
-              </span>
-            </div>
-          </div>
+    <div className="relative">
+      {/* Crisp Sticky Navigation Header — Zero horizontal overflow at 375px */}
+      <header className="sticky top-0 z-30 border-b border-[var(--cust-border-strong,#e4e4e7)] bg-white/95 backdrop-blur-xs">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/" className="shrink-0 outline-hidden">
+            <ProductBrand
+              name="EventGo Proof"
+              variant="lime"
+              className="whitespace-nowrap"
+            />
+          </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--cust-muted,#52525b)]">
+            <a href="#features" className="hover:text-[var(--cust-fg,#18181b)] transition-colors">
+              {t('navFeatures')}
+            </a>
+            <a href="#pricing" className="hover:text-[var(--cust-fg,#18181b)] transition-colors">
+              {t('navPricing')}
+            </a>
+            <a href="#faq" className="hover:text-[var(--cust-fg,#18181b)] transition-colors">
+              {t('navFaq')}
+            </a>
+          </nav>
 
-            {/* Direct PWA Install button in header */}
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageSwitcher variant="neutral" />
+
             <PwaInstallButton
               variant="outline"
               size="sm"
-              className="border-blue-200 text-blue-700 hover:bg-blue-50 text-xs h-8 px-2.5 sm:px-3"
+              className="hidden sm:inline-flex h-9 text-xs"
             />
 
-            <Link href="/login">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="font-medium text-slate-700 hover:text-slate-900 text-xs sm:text-sm h-8"
-              >
+            <Link href="/login" className="hidden sm:inline-flex">
+              <Button variant="ghost" size="sm" className="h-9 text-sm whitespace-nowrap">
                 {t('loginButton')}
               </Button>
             </Link>
 
-            <Link href="/login" className="hidden sm:inline-block">
+            <Link href="/login" className="hidden sm:inline-flex shrink-0">
               <Button
+                variant="brand"
                 size="sm"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-xs h-8 text-xs sm:text-sm"
+                className="h-9 px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap"
               >
                 {t('startFreeButton')}
               </Button>
             </Link>
+
+            <MarketingMobileNav
+              featuresLabel={t('navFeatures')}
+              pricingLabel={t('navPricing')}
+              faqLabel={t('navFaq')}
+              loginLabel={t('loginButton')}
+              startFreeLabel={t('startFreeButton')}
+              openMenuLabel={tCommon('openMenu')}
+              closeMenuLabel={tCommon('closeMenu')}
+            />
           </div>
         </div>
       </header>
 
-      {/* Hero Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Column: Copy & CTAs */}
-          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold shadow-2xs">
-              <Shield className="w-3.5 h-3.5" />
+      {/* Option A: Clean 2-Column Hero */}
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.12fr_1fr]">
+          <div className="space-y-5 text-left">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--cust-border-strong,#e4e4e7)] bg-white px-3 py-1 text-xs font-medium text-[var(--cust-fg,#18181b)]">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-[var(--cust-brand-tile,#e2f051)] border border-[var(--cust-border-strong,#e4e4e7)]"
+              />
               <span>{t('badge')}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-950 tracking-tight leading-[1.15]">
-              {t('title')}{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
-                {t('titleHighlight')}
-              </span>
+            <h1 className="text-balance text-3xl sm:text-5xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] leading-[1.12]">
+              {t('title')} — {t('titleHighlight')}
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
+            <p className="text-pretty max-w-[54ch] text-base/7 text-[var(--cust-muted,#52525b)]">
               {t('description')}
             </p>
 
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
-              <Link href="/login" className="w-full sm:w-auto">
-                <Button
-                  size="lg"
-                  className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base h-12 px-7 flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 cursor-pointer"
-                >
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link href="/login">
+                <Button variant="brand" size="lg" className="gap-2">
                   <span>{t('startFreeButton')}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
               </Link>
 
-              {/* Direct PWA Install in hero action area */}
-              <PwaInstallButton
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto h-12 px-6 text-slate-800 border-slate-300 hover:bg-slate-50 text-sm font-semibold"
-              />
-
-              <a href="#demo-preview" className="w-full sm:w-auto">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="w-full sm:w-auto h-12 px-5 text-slate-600 hover:text-slate-900 font-medium cursor-pointer"
-                >
-                  <Smartphone className="w-4 h-4 mr-1.5 text-slate-500" />
-                  <span>{t('viewDemoButton')}</span>
+              <a href="#demo-preview">
+                <Button variant="outline" size="lg">
+                  {t('viewDemoButton')}
                 </Button>
               </a>
+
+              <PwaInstallButton variant="outline" size="lg" />
             </div>
 
-            <p className="text-xs text-slate-500 pt-1">
-              {t('featureChecks')}
+            <p className="flex items-center gap-2 text-xs text-[var(--cust-muted,#52525b)] pt-1">
+              <Check className="size-3.5 shrink-0 text-[var(--cust-fg,#18181b)]" aria-hidden="true" />
+              <span>{t('featureChecks')}</span>
             </p>
           </div>
 
-          {/* Right Column: Visual Interactive Mockup */}
-          <div id="demo-preview" className="lg:col-span-5 scroll-mt-20">
+          <div id="demo-preview" className="scroll-mt-20">
             <BoothPreviewCard />
           </div>
         </div>
 
-        {/* Stats Row */}
-        <div className="mt-16 sm:mt-20 pt-8 border-t border-slate-200/80 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">500+</div>
-            <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">{tStats('campaignsTracked')}</div>
+        {/* Clean 4-Metric Hairline Strip */}
+        <div className="mt-12 sm:mt-16 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[var(--cust-border,#f0f0f3)] rounded-2xl border border-[var(--cust-border-strong,#e4e4e7)] bg-white">
+          <div className="p-4 sm:p-5 space-y-1">
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-[var(--cust-fg,#18181b)]">500+</p>
+            <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">{tStats('campaignsLabel')}</p>
           </div>
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-blue-600">15,000+</div>
-            <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">{tStats('boothsInspected')}</div>
+          <div className="p-4 sm:p-5 space-y-1">
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-[var(--cust-fg,#18181b)]">15,000+</p>
+            <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">{tStats('boothsLabel')}</p>
           </div>
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600">5x</div>
-            <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">{tStats('approvalSpeed')}</div>
+          <div className="p-4 sm:p-5 space-y-1">
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-[var(--cust-fg,#18181b)]">5x</p>
+            <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">{tStats('speedLabel')}</p>
           </div>
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-indigo-600">100%</div>
-            <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">{tStats('fraudReduction')}</div>
+          <div className="p-4 sm:p-5 space-y-1">
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-[var(--cust-fg,#18181b)]">100%</p>
+            <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">{tStats('fraudLabel')}</p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

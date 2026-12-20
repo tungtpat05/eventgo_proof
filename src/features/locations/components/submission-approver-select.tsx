@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { CampaignMember } from '@/domain/entities';
 import { assignSubmissionApproverAction } from '../actions/location-actions';
+import { SelectMenu } from '@/components/ui/select-menu';
 
 interface SubmissionApproverSelectProps {
   campaignId: string;
@@ -22,12 +23,12 @@ export function SubmissionApproverSelect({
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="space-y-1">
-      <select
+    <div className="space-y-1 min-w-[160px]">
+      <SelectMenu
+        size="sm"
         value={value}
         disabled={pending}
-        onChange={(event) => {
-          const nextValue = event.target.value;
+        onValueChange={(nextValue) => {
           setValue(nextValue);
           setError(null);
           startTransition(async () => {
@@ -38,11 +39,12 @@ export function SubmissionApproverSelect({
             }
           });
         }}
-        className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"
-      >
-        {approvers.map((member) => <option key={member.id} value={member.id}>{member.fullName}</option>)}
-      </select>
-      {error && <p className="text-[11px] text-red-600">{error}</p>}
+        options={approvers.map((member) => ({
+          value: member.id,
+          label: member.fullName,
+        }))}
+      />
+      {error && <p className="text-[11px] text-rose-700">{error}</p>}
     </div>
   );
 }

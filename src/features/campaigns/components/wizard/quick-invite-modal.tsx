@@ -171,7 +171,7 @@ export function QuickInviteModal({
                   type="button"
                   size="sm"
                   onClick={handleResetAndClose}
-                  className="text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium cursor-pointer"
+                  className="text-xs font-medium"
                 >
                   {t('btnDoneAssign')}
                 </Button>
@@ -262,7 +262,7 @@ export function QuickInviteModal({
                   type="submit"
                   size="sm"
                   disabled={isLoading || !email.trim()}
-                  className="gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-xs cursor-pointer"
+                  className="gap-1.5 text-xs font-medium"
                 >
                   {isLoading ? (
                     t('btnSending')

@@ -234,7 +234,7 @@ export function CampaignPersonnelSection({
               type="button"
               size="sm"
               onClick={onInviteNew}
-              className="gap-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-xs h-8 px-3"
+              className="gap-1.5 text-xs font-medium h-8.5 px-3"
             >
               <UserPlus className="h-3.5 w-3.5" />
               {tPersonnel('inviteButton')}
@@ -751,8 +751,8 @@ export function CampaignPersonnelSection({
                       className={cn(
                         'px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer',
                         pageSize === size
-                          ? 'bg-blue-600 text-white font-bold shadow-2xs'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-[#18181b] text-white font-semibold'
+                          : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)]'
                       )}
                     >
                       {size}
@@ -783,8 +783,8 @@ export function CampaignPersonnelSection({
                       className={cn(
                         'min-w-[26px] h-7 px-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
                         currentPage === pageNum
-                          ? 'bg-blue-600 text-white font-bold shadow-2xs'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-[#18181b] text-white font-semibold'
+                          : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)]'
                       )}
                     >
                       {pageNum}

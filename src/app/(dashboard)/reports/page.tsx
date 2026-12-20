@@ -50,8 +50,8 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
   if (!selectedCampaign) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center bg-white">
-        <p className="text-sm font-semibold text-slate-700">{t('empty')}</p>
+      <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-12 text-center bg-[var(--cust-surface,#ffffff)]">
+        <p className="text-sm font-semibold text-[var(--cust-fg,#18181b)]">{t('empty')}</p>
       </div>
     );
   }

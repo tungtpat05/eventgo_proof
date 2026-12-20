@@ -3,11 +3,11 @@
 import React from 'react';
 import { signInWithGoogleAction } from '../actions/auth-actions';
 import { PwaInstallButton } from '@/components/shared/pwa-install-button';
+import { ProductMark } from '@/components/product-brand/product-brand';
 import {
-  ShieldCheck,
-  CheckCircle,
+  CheckCircle2,
   MapPin,
-  Sparkles,
+  QrCode,
   Zap,
   Lock,
 } from 'lucide-react';
@@ -20,7 +20,7 @@ interface LoginFormProps {
 // Official Google Multicolored SVG Logo (Google Brand Identity Guidelines)
 function GoogleColorIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" width="24" height="24">
+    <svg className={className} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.9c2.28-2.1 3.64-5.2 3.64-9.15z"
@@ -45,146 +45,132 @@ export function LoginForm({ error }: LoginFormProps) {
   const t = useTranslations('auth.login');
 
   return (
-    <div className="w-full min-h-screen grid lg:grid-cols-12 bg-white">
-      {/* LEFT COLUMN: Modern SaaS Login Form */}
-      <div className="lg:col-span-5 xl:col-span-5 flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 bg-white min-h-screen">
-        {/* Brand Header */}
-        <div className="flex items-center gap-2.5">
-          <div className="h-10 w-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-            <ShieldCheck className="h-6 w-6" />
+    <div className="w-full flex-1 grid lg:grid-cols-12">
+      {/* LEFT COLUMN: Focused Clean Login Card */}
+      <div className="lg:col-span-5 flex flex-col justify-center items-center p-5 sm:p-8 lg:p-12 bg-[var(--cust-bg,#f4f4f6)]">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-6 sm:p-8 shadow-[var(--cust-shadow-card)]">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)]">
+              <ProductMark className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--cust-muted,#52525b)]">
+                {t('brandSub')}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="font-bold text-lg tracking-tight text-slate-900 leading-none block">
-              EventGo Proof
-            </span>
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mt-0.5 block">
-              {t('brandSub')}
-            </span>
-          </div>
-        </div>
 
-        {/* Form Body */}
-        <div className="my-auto py-10 max-w-sm w-full mx-auto">
-          <div className="space-y-2 mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <div className="space-y-2 mb-6">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
               {t('title')}
             </h1>
-            <p className="text-sm text-slate-500 leading-relaxed">
+            <p className="text-sm text-[var(--cust-muted,#52525b)] leading-relaxed">
               {t('subtitle')}
             </p>
           </div>
 
-          {/* Error Alert */}
           {error && (
-            <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 text-xs text-rose-700 flex items-start gap-2.5 animate-in fade-in">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-200 text-rose-800 text-[11px] font-bold">
+            <div
+              role="alert"
+              className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-800 flex items-start gap-2.5"
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-200 text-rose-900 text-[11px] font-bold">
                 !
               </span>
               <div className="leading-relaxed">{error}</div>
             </div>
           )}
 
-          {/* Google Sign In Form */}
-          <form action={signInWithGoogleAction} className="space-y-4">
+          <form action={signInWithGoogleAction}>
             <button
               type="submit"
-              className="w-full h-12 flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/90 text-slate-800 font-semibold text-sm shadow-xs hover:border-slate-300 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 active:scale-[0.99] cursor-pointer"
+              className="w-full h-11 flex items-center justify-center gap-3 rounded-xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] hover:bg-[var(--cust-hover,#f0f0f3)] text-[var(--cust-fg,#18181b)] font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cust-fg,#18181b)]/20 active:scale-[0.99] cursor-pointer"
             >
-              <GoogleColorIcon className="h-5 w-5 shrink-0" />
+              <GoogleColorIcon className="h-4.5 w-4.5 shrink-0" />
               <span>{t('googleButton')}</span>
             </button>
           </form>
 
-          {/* Security & Access Reassurance */}
-          <div className="mt-6 pt-6 border-t border-slate-100 space-y-3">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Lock className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+          <div className="mt-5 pt-5 border-t border-[var(--cust-border,#e4e4e7)] space-y-4">
+            <div className="flex items-center gap-2 text-xs text-[var(--cust-muted,#52525b)]">
+              <Lock className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
               <span>{t('oauthNote')}</span>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-xs text-[var(--cust-muted,#52525b)] font-medium">
+                {t('installAppPrompt')}
+              </span>
+              <PwaInstallButton
+                variant="outline"
+                size="sm"
+                className="w-full text-xs font-semibold h-10 rounded-xl"
+              />
             </div>
           </div>
 
-          {/* Direct PWA Mobile Install Callout */}
-          <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col items-center gap-2.5">
-            <span className="text-xs text-slate-500 font-medium">
-              {t('installAppPrompt')}
-            </span>
-            <PwaInstallButton
-              variant="outline"
-              size="sm"
-              className="w-full text-xs font-semibold h-10 border-blue-200 text-blue-700 hover:bg-blue-50/80 shadow-2xs"
-            />
-          </div>
-        </div>
-
-        {/* Footer Legal Links */}
-        <div className="pt-6 border-t border-slate-100 text-center text-xs text-slate-400">
-          <p>{t('termsNotice')}</p>
+          <p className="mt-6 pt-5 border-t border-[var(--cust-border,#e4e4e7)] text-center text-[11px] leading-relaxed text-[var(--cust-muted,#52525b)]">
+            {t('termsNotice')}
+          </p>
         </div>
       </div>
 
-      {/* RIGHT COLUMN: High-Converting Branded Hero Banner */}
-      <div className="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-slate-900 text-white flex-col justify-between p-12 xl:p-16 relative overflow-hidden">
-        {/* Background Ambient Glows */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Top Badge */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-blue-400 text-xs font-semibold backdrop-blur-xs">
-            <Zap className="h-3.5 w-3.5 text-amber-400" />
+      {/* RIGHT COLUMN: Dark Ink & Lime Feature Showcase */}
+      <div className="hidden lg:flex lg:col-span-7 bg-[#111113] text-white flex-col justify-between p-12 xl:p-16 border-l border-[#27272a]">
+        <div className="flex items-center justify-between gap-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#e2f051] text-xs font-semibold tracking-wide">
+            <Zap className="h-3.5 w-3.5" />
             <span>{t('categoryBadge')}</span>
           </div>
-          <span className="text-xs text-slate-400 font-mono">{t('version')}</span>
+          <span className="text-xs text-zinc-400 font-mono">{t('version')}</span>
         </div>
 
-        {/* Center Value Proposition */}
-        <div className="relative z-10 my-auto py-8 max-w-xl space-y-6">
-          <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight text-white">
+        <div className="my-auto py-8 max-w-xl space-y-6">
+          <h2 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-white">
             {t('heroTitle')}
           </h2>
-          <p className="text-slate-300 text-sm xl:text-base leading-relaxed">
+          <p className="text-zinc-300 text-sm xl:text-base leading-relaxed">
             {t('heroSubtitle')}
           </p>
 
-          {/* 3 Pillar Feature Cards */}
-          <div className="grid gap-3.5 pt-2">
-            <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-800/50 border border-slate-700/60 backdrop-blur-xs">
-              <div className="h-9 w-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
-                <MapPin className="h-5 w-5" />
+          <div className="grid gap-3 pt-2">
+            <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div className="h-9 w-9 rounded-xl bg-[#e2f051] text-[#18181b] flex items-center justify-center shrink-0">
+                <MapPin className="h-4.5 w-4.5" />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold text-white">
                   {t('features.gpsTitle')}
-                </h4>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                </h3>
+                <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                   {t('features.gpsDesc')}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-800/50 border border-slate-700/60 backdrop-blur-xs">
-              <div className="h-9 w-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                <CheckCircle className="h-5 w-5" />
+            <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div className="h-9 w-9 rounded-xl bg-white/10 text-[#e2f051] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="h-4.5 w-4.5" />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold text-white">
                   {t('features.checklistTitle')}
-                </h4>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                </h3>
+                <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                   {t('features.checklistDesc')}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-800/50 border border-slate-700/60 backdrop-blur-xs">
-              <div className="h-9 w-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
-                <Sparkles className="h-5 w-5" />
+            <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div className="h-9 w-9 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0">
+                <QrCode className="h-4.5 w-4.5" />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold text-white">
                   {t('features.payosTitle')}
-                </h4>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                </h3>
+                <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                   {t('features.payosDesc')}
                 </p>
               </div>
@@ -192,19 +178,24 @@ export function LoginForm({ error }: LoginFormProps) {
           </div>
         </div>
 
-        {/* Bottom Feature Capabilities */}
-        <div className="relative z-10 pt-6 border-t border-slate-800/80 grid grid-cols-3 gap-4">
+        <div className="pt-6 border-t border-white/10 grid grid-cols-3 gap-6">
           <div>
-            <div className="text-base xl:text-lg font-bold text-white tracking-tight">{t('metrics.realtime')}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">{t('metrics.realtimeSub')}</div>
+            <div className="text-base xl:text-lg font-bold text-[#e2f051] tracking-tight tabular-nums">
+              {t('metrics.realtime')}
+            </div>
+            <div className="text-xs text-zinc-400 mt-0.5">{t('metrics.realtimeSub')}</div>
           </div>
           <div>
-            <div className="text-base xl:text-lg font-bold text-white tracking-tight">{t('metrics.multiLocation')}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">{t('metrics.multiLocationSub')}</div>
+            <div className="text-base xl:text-lg font-bold text-white tracking-tight tabular-nums">
+              {t('metrics.multiLocation')}
+            </div>
+            <div className="text-xs text-zinc-400 mt-0.5">{t('metrics.multiLocationSub')}</div>
           </div>
           <div>
-            <div className="text-base xl:text-lg font-bold text-white tracking-tight">{t('metrics.automation')}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">{t('metrics.automationSub')}</div>
+            <div className="text-base xl:text-lg font-bold text-white tracking-tight tabular-nums">
+              {t('metrics.automation')}
+            </div>
+            <div className="text-xs text-zinc-400 mt-0.5">{t('metrics.automationSub')}</div>
           </div>
         </div>
       </div>

@@ -317,7 +317,7 @@ export function PayOSCheckoutModal({
                 type="button"
                 onClick={handleManualCheck}
                 disabled={isCheckingManual}
-                className="w-full text-xs font-semibold h-9 bg-blue-600 hover:bg-blue-700 text-white gap-1.5 shadow-xs cursor-pointer"
+                className="w-full text-xs font-semibold h-9 gap-1.5"
               >
                 {isCheckingManual ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -329,8 +329,8 @@ export function PayOSCheckoutModal({
             </div>
 
             {/* Realtime listener status indicator */}
-            <div className="flex items-center justify-center gap-2 py-1 text-xs text-slate-500">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+            <div className="flex items-center justify-center gap-2 py-1 text-xs text-[var(--cust-muted,#52525b)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--cust-fg,#18181b)]" />
               <span>{t('listening')}</span>
             </div>
 

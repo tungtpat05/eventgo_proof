@@ -7,7 +7,19 @@
     "reports": "Audit Reports",
     "systemAdmin": "System Administration",
     "pricingPlans": "Pricing & Plans",
-    "settings": "Settings"
+    "settings": "Settings",
+    "operationsGroup": "Operations",
+    "accountGroup": "Account & Billing",
+    "shortDashboard": "Home",
+    "shortCampaigns": "Campaigns",
+    "shortSupervision": "Field",
+    "shortApprovals": "Approvals",
+    "shortReports": "Reports",
+    "workspaceRoot": "Workspace",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "brand": {
     "title": "EventGo Proof",

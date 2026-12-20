@@ -1,6 +1,6 @@
 import React from 'react';
-import { HelpCircle } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { FaqAccordion } from './faq-accordion';
 
 export async function FaqSection() {
   const t = await getTranslations('marketing.faq');
@@ -12,36 +12,18 @@ export async function FaqSection() {
   ];
 
   return (
-    <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200/60">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12 space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/60 text-slate-700 text-xs font-semibold">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>{t('badge')}</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
+    <section id="faq" className="py-12 sm:py-16 scroll-mt-20">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 space-y-6">
+        <div className="text-center space-y-2">
+          <h2 className="text-balance text-2xl sm:text-3xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
             {t('title')}
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-pretty text-sm text-[var(--cust-muted,#52525b)]">
             {t('subtitle')}
           </p>
         </div>
 
-        <div className="space-y-4">
-          {faqs.map((faq, idx) => (
-            <div
-              key={idx}
-              className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-2xs space-y-2"
-            >
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                {faq.q}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                {faq.a}
-              </p>
-            </div>
-          ))}
-        </div>
+        <FaqAccordion items={faqs} />
       </div>
     </section>
   );

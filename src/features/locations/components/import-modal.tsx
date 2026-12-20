@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useActionState } from 'react';
+import React, { useState, useActionState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { parseExcelFileAction, confirmImportAction } from '../actions/location-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { UploadCloud, CheckCircle2, AlertTriangle, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { UploadCloud, CheckCircle2, AlertTriangle, FileSpreadsheet, Loader2, FileCheck2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface ImportModalProps {
@@ -20,6 +20,8 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<number | null>(null);
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleConfirmImport = async () => {
     if (!previewState?.previewRows) return;
@@ -30,7 +32,9 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
     setIsSubmitting(false);
 
     if (res.error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if (res.errorCode && tErrors.has(res.errorCode as any)) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         setSubmitError(tErrors(res.errorCode as any));
       } else {
         setSubmitError(res.error);
@@ -45,78 +49,103 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+      <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)]">
+        <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] shrink-0">
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-xl font-bold text-slate-900">
+              <CardTitle className="text-xl font-bold text-[var(--cust-fg,#18181b)]">
                 {t('importTitle')}
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-xs text-[var(--cust-muted,#52525b)]">
                 {t('importDesc')}
               </CardDescription>
             </div>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 pt-6">
           {submitSuccess !== null ? (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-6 text-center space-y-2">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-              <h4 className="text-base font-bold text-emerald-900">{t('successTitle')}</h4>
-              <p className="text-sm text-emerald-700">
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-2">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-700" />
+              <h4 className="text-base font-bold text-emerald-950">{t('successTitle')}</h4>
+              <p className="text-sm text-emerald-800">
                 {t('successDesc', { count: submitSuccess })}
               </p>
             </div>
           ) : (
             <>
               {submitError && (
-                <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600 border border-red-200">
+                <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800 border border-rose-200">
                   {submitError}
                 </div>
               )}
 
               {previewState?.error && (
-                <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600 border border-red-200">
+                <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800 border border-rose-200">
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                   {previewState.errorCode && tErrors.has(previewState.errorCode as any)
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     ? tErrors(previewState.errorCode as any)
                     : previewState.error}
                 </div>
               )}
 
-              {/* Upload Form */}
               <form action={formAction} className="space-y-4">
-                <div className="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center hover:border-blue-400 transition-colors bg-slate-50/50">
-                  <UploadCloud className="mx-auto h-10 w-10 text-slate-400 mb-2" />
-                  <p className="text-sm font-medium text-slate-700">{t('chooseFile')}</p>
-                  <p className="text-xs text-slate-500 mb-4">{t('fileSupport')}</p>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-2xl border-2 border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-6 text-center hover:border-[var(--cust-fg,#18181b)]/40 transition-colors bg-[var(--cust-surface-2,#f1f1f3)]/45 cursor-pointer"
+                >
+                  <UploadCloud className="mx-auto h-9 w-9 text-[var(--cust-muted,#52525b)] mb-2" />
+                  <p className="text-sm font-semibold text-[var(--cust-fg,#18181b)]">{t('chooseFile')}</p>
+                  <p className="text-xs text-[var(--cust-muted,#52525b)] mt-0.5 mb-4">{t('fileSupport')}</p>
                   <input
+                    ref={fileInputRef}
                     type="file"
                     name="file"
                     accept=".xlsx,.xls,.csv"
-                    required
-                    className="mx-auto block text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      setSelectedFileName(f ? f.name : null);
+                    }}
+                    className="sr-only"
                   />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                  >
+                    {selectedFileName ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileCheck2 className="h-3.5 w-3.5 text-emerald-700" />
+                        <span className="max-w-[240px] truncate">{selectedFileName}</span>
+                      </span>
+                    ) : (
+                      t('chooseFile')
+                    )}
+                  </Button>
                 </div>
 
-                <Button type="submit" className="w-full" isLoading={isParsing}>
+                <Button type="submit" className="w-full h-10" isLoading={isParsing} disabled={!selectedFileName || isParsing}>
                   {t('btnParse')}
                 </Button>
               </form>
 
-              {/* Preview & Error Display */}
               {previewState?.validCount !== undefined && (
-                <div className="space-y-4 pt-4 border-t border-slate-100">
+                <div className="space-y-4 pt-4 border-t border-[var(--cust-border,#e4e4e7)]">
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-1.5 text-emerald-700 font-semibold">
                       <CheckCircle2 className="h-4 w-4" />
                       {t('validRows', { count: previewState.validCount })}
                     </span>
                     {previewState.errorCount! > 0 && (
-                      <span className="flex items-center gap-1.5 text-red-600 font-semibold">
+                      <span className="flex items-center gap-1.5 text-rose-700 font-semibold">
                         <AlertTriangle className="h-4 w-4" />
                         {t('invalidRows', { count: previewState.errorCount || 0 })}
                       </span>
@@ -124,7 +153,7 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
                   </div>
 
                   {previewState.errorDetails && previewState.errorDetails.length > 0 && (
-                    <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700 border border-red-200 space-y-1 max-h-40 overflow-y-auto">
+                    <div className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800 border border-rose-200 space-y-1 max-h-40 overflow-y-auto">
                       <p className="font-bold">{t('errorDetailsTitle')}</p>
                       {previewState.errorDetails.map((err, i) => (
                         <div key={i}>
@@ -136,24 +165,24 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
 
                   {previewState.previewRows && previewState.previewRows.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase text-slate-700">
+                      <p className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
                         {t('previewHeading', { count: previewState.previewRows.length })}
                       </p>
-                      <div className="rounded-md border border-slate-200 overflow-hidden text-xs">
-                        <table className="w-full text-left">
-                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                      <div className="rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-hidden text-xs">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="bg-[var(--cust-surface-2,#f1f1f3)] border-b border-[var(--cust-border,#e4e4e7)] text-[var(--cust-fg,#18181b)]">
                             <tr>
-                              <th className="p-2 font-semibold">{t('thName')}</th>
-                              <th className="p-2 font-semibold">{t('thAddress')}</th>
-                              <th className="p-2 font-semibold">{t('thCity')}</th>
+                              <th className="p-2.5 font-semibold">{t('thName')}</th>
+                              <th className="p-2.5 font-semibold">{t('thAddress')}</th>
+                              <th className="p-2.5 font-semibold">{t('thCity')}</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-[var(--cust-border,#e4e4e7)]">
                             {previewState.previewRows.map((r, i) => (
-                              <tr key={i} className="hover:bg-slate-50/50">
-                                <td className="p-2 font-medium text-slate-900">{r.name}</td>
-                                <td className="p-2 text-slate-600">{r.address}</td>
-                                <td className="p-2 text-slate-600">{r.city}</td>
+                              <tr key={i} className="hover:bg-[var(--cust-hover,#f0f0f3)]/40">
+                                <td className="p-2.5 font-medium text-[var(--cust-fg,#18181b)]">{r.name}</td>
+                                <td className="p-2.5 text-[var(--cust-muted,#52525b)]">{r.address}</td>
+                                <td className="p-2.5 text-[var(--cust-muted,#52525b)]">{r.city}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -164,7 +193,7 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
                         type="button"
                         onClick={handleConfirmImport}
                         disabled={isSubmitting || previewState.validCount === 0}
-                        className="w-full mt-3 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        className="w-full mt-3 h-10 bg-emerald-700 hover:bg-emerald-800 text-white"
                       >
                         {isSubmitting ? (
                           <>

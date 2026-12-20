@@ -124,7 +124,7 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Link href="/campaigns/supervision">
-          <Button variant="ghost" size="sm" className="gap-1 text-slate-600 cursor-pointer">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)] cursor-pointer">
             <ArrowLeft className="h-4 w-4" />
             {t('btnBackToSupervisionList')}
           </Button>
@@ -132,21 +132,21 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
       </div>
 
       {/* Campaign Banner Header */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-5 sm:p-6 shadow-[var(--cust-shadow-card)]">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded">
-                <Tag className="h-3 w-3" />
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--cust-fg,#18181b)] bg-[var(--cust-surface-2,#f1f1f3)] px-2.5 py-0.5 rounded-full">
+                <Tag className="h-3 w-3 text-[var(--cust-muted,#52525b)]" />
                 {campaign.brandName}
               </span>
               <StatusBadge status={campaign.status} />
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--cust-brand-ink,#18181b)] bg-[var(--cust-brand-tile,#e2f051)] px-2.5 py-0.5 rounded-full">
                 <ScanEye className="h-3 w-3" /> {t('roleBadge')}
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">{campaign.title}</h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">{campaign.title}</h1>
+            <p className="mt-1 text-xs text-[var(--cust-muted,#52525b)]">
               {t('detailAssignedBooths', { count: boothsWithData.length })}
             </p>
           </div>
@@ -155,18 +155,18 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
 
       {/* Danh sách các Booth được phân công */}
       {boothsWithData.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center bg-white">
-          <Store className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-          <h3 className="text-sm font-semibold text-slate-800">
+        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-12 text-center bg-[var(--cust-surface,#ffffff)]">
+          <Store className="h-10 w-10 text-[var(--cust-muted,#52525b)]/40 mx-auto mb-2" />
+          <h3 className="text-sm font-semibold text-[var(--cust-fg,#18181b)]">
             {t('emptyBoothsTitle')}
           </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+          <p className="text-xs text-[var(--cust-muted,#52525b)] max-w-sm mx-auto mt-1">
             {t('emptyBoothsDesc')}
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-[var(--cust-fg,#18181b)]">
             {t('assignedBoothsHeading', { count: boothsWithData.length })}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

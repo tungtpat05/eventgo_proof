@@ -35,7 +35,6 @@ type TabType = 'PENDING' | 'NEEDS_REVISION' | 'APPROVED' | 'ALL';
 export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQueueProps) {
   const t = useTranslations('operations.approvals');
 
-  // Derive initial tab from submissions data
   const initialTab: TabType = useMemo(() => {
     const hasPending = submissions.some((s) => s.submission.status === 'SUBMITTED');
     if (hasPending) return 'PENDING';
@@ -51,7 +50,6 @@ export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQ
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
-  // 1. Group counts
   const counts = useMemo(() => {
     return {
       pending: submissions.filter((s) => s.submission.status === 'SUBMITTED').length,
@@ -61,15 +59,12 @@ export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQ
     };
   }, [submissions]);
 
-  // 2. Filter submissions
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((item) => {
-      // Tab filter
       if (activeTab === 'PENDING' && item.submission.status !== 'SUBMITTED') return false;
       if (activeTab === 'NEEDS_REVISION' && item.submission.status !== 'NEEDS_REVISION') return false;
       if (activeTab === 'APPROVED' && item.submission.status !== 'APPROVED') return false;
 
-      // Search filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesBooth = item.boothName?.toLowerCase().includes(q);
@@ -82,95 +77,91 @@ export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQ
     });
   }, [submissions, activeTab, searchQuery]);
 
-  // 3. Pagination
   const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / itemsPerPage));
   const paginatedSubmissions = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
     return filteredSubmissions.slice(start, start + itemsPerPage);
   }, [filteredSubmissions, currentPage, itemsPerPage]);
 
+  const tabs: {
+    id: TabType;
+    label: string;
+    count: number;
+    icon: React.ComponentType<{ className?: string }>;
+    badgeClass?: string;
+  }[] = [
+    {
+      id: 'PENDING',
+      label: t('tabPending'),
+      count: counts.pending,
+      icon: Clock,
+      badgeClass: counts.pending > 0 ? 'bg-amber-100 text-amber-800' : undefined,
+    },
+    {
+      id: 'NEEDS_REVISION',
+      label: t('tabNeedsRevision'),
+      count: counts.revision,
+      icon: AlertTriangle,
+      badgeClass: counts.revision > 0 ? 'bg-rose-100 text-rose-800' : undefined,
+    },
+    {
+      id: 'APPROVED',
+      label: t('tabApproved'),
+      count: counts.approved,
+      icon: CheckCircle2,
+      badgeClass: counts.approved > 0 ? 'bg-emerald-100 text-emerald-800' : undefined,
+    },
+    {
+      id: 'ALL',
+      label: t('tabAllSubmissions'),
+      count: counts.all,
+      icon: Layers,
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Queue Toolbar: Tabs + Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:p-4 rounded-xl border border-slate-200 bg-white shadow-2xs">
-        {/* Status Tabs */}
-        <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('PENDING');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap',
-              activeTab === 'PENDING'
-                ? 'bg-amber-500 text-white shadow-2xs font-bold'
-                : 'text-amber-800 hover:bg-amber-50'
-            )}
-          >
-            <Clock className="h-3.5 w-3.5" />
-            <span>{t('tabPending')}</span>
-            <span className="opacity-90 text-[11px]">({counts.pending})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('NEEDS_REVISION');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap',
-              activeTab === 'NEEDS_REVISION'
-                ? 'bg-red-600 text-white shadow-2xs font-bold'
-                : 'text-red-700 hover:bg-red-50'
-            )}
-          >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span>{t('tabNeedsRevision')}</span>
-            <span className="opacity-90 text-[11px]">({counts.revision})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('APPROVED');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap',
-              activeTab === 'APPROVED'
-                ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                : 'text-emerald-700 hover:bg-emerald-50'
-            )}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>{t('tabApproved')}</span>
-            <span className="opacity-90 text-[11px]">({counts.approved})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('ALL');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap',
-              activeTab === 'ALL'
-                ? 'bg-white text-slate-800 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            )}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>{t('tabAllSubmissions')}</span>
-            <span className="opacity-70 text-[11px]">({counts.all})</span>
-          </button>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:p-4 rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)]">
+        <div className="flex items-center gap-1 bg-[var(--cust-surface-2,#f1f1f3)] p-1 rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-x-auto max-w-full">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer whitespace-nowrap',
+                  isActive
+                    ? 'bg-[var(--cust-surface,#ffffff)] text-[var(--cust-fg,#18181b)] font-semibold shadow-2xs'
+                    : 'text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]'
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    'tabular-nums text-[11px] px-1.5 py-0.5 rounded-full leading-none',
+                    tab.badgeClass
+                      ? `${tab.badgeClass} font-semibold`
+                      : isActive
+                        ? 'bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] font-semibold'
+                        : 'text-[var(--cust-muted,#52525b)]'
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Quick Search */}
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--cust-muted,#52525b)]" />
           <Input
             type="text"
             placeholder={t('searchSubmissionsPlaceholder')}
@@ -179,38 +170,37 @@ export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQ
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="pl-9 h-9 text-xs bg-slate-50 border-slate-200 focus:bg-white"
+            className="pl-9 h-9 text-xs"
           />
         </div>
       </div>
 
-      {/* Review Panels List */}
       {filteredSubmissions.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 p-12 text-center bg-white shadow-2xs">
+        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-12 text-center bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)]">
           {activeTab === 'PENDING' ? (
             <>
-              <CheckCheck className="h-10 w-10 text-emerald-500 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-800">{t('emptyPendingTitle')}</p>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">{t('emptyPendingDesc')}</p>
+              <CheckCheck className="h-10 w-10 text-emerald-600 mx-auto mb-2" />
+              <p className="text-sm font-bold text-[var(--cust-fg,#18181b)]">{t('emptyPendingTitle')}</p>
+              <p className="text-xs text-[var(--cust-muted,#52525b)] mt-1 max-w-md mx-auto">{t('emptyPendingDesc')}</p>
             </>
           ) : activeTab === 'NEEDS_REVISION' ? (
             <>
-              <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-800">{t('emptyRevisionTitle')}</p>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">{t('emptyRevisionDesc')}</p>
+              <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto mb-2" />
+              <p className="text-sm font-bold text-[var(--cust-fg,#18181b)]">{t('emptyRevisionTitle')}</p>
+              <p className="text-xs text-[var(--cust-muted,#52525b)] mt-1 max-w-md mx-auto">{t('emptyRevisionDesc')}</p>
             </>
           ) : activeTab === 'APPROVED' ? (
             <>
-              <Clock className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-800">{t('emptyApprovedTitle')}</p>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">{t('emptyApprovedDesc')}</p>
+              <Clock className="h-10 w-10 text-[var(--cust-muted,#52525b)]/40 mx-auto mb-2" />
+              <p className="text-sm font-bold text-[var(--cust-fg,#18181b)]">{t('emptyApprovedTitle')}</p>
+              <p className="text-xs text-[var(--cust-muted,#52525b)] mt-1 max-w-md mx-auto">{t('emptyApprovedDesc')}</p>
             </>
           ) : (
-            <p className="text-xs text-slate-500">Không tìm thấy bài nộp nào phù hợp.</p>
+            <p className="text-xs text-[var(--cust-muted,#52525b)]">Không tìm thấy bài nộp nào phù hợp.</p>
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {paginatedSubmissions.map(({ submission, location, checklistItem, boothName }) => (
             <ReviewPanel
               key={submission.id}
@@ -222,14 +212,13 @@ export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQ
             />
           ))}
 
-          {/* Pagination */}
           <TablePagination
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={filteredSubmissions.length}
             itemsPerPage={itemsPerPage}
             onPageChange={setCurrentPage}
-            className="rounded-xl border border-slate-200 bg-white shadow-2xs"
+            className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)]"
           />
         </div>
       )}

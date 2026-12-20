@@ -1,13 +1,12 @@
+import Link from 'next/link';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { signOutAction } from '@/features/auth/actions/auth-actions';
-import { LogOut } from 'lucide-react';
+import { LogOut, CreditCard, ShieldCheck } from 'lucide-react';
 import { Metadata } from 'next';
-
 import { cn } from '@/lib/utils';
-
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = { title: 'Tài khoản — EventGo Proof' };
@@ -22,22 +21,39 @@ export default async function AccountPage() {
   const planLabel = user.plan === 'PRO' ? 'Pro' : user.plan === 'STARTER' ? 'Starter' : 'Free';
   const planClass =
     user.plan === 'PRO'
-      ? 'bg-purple-100 text-purple-700 border-purple-200'
+      ? 'bg-[#18181b] text-[#e2f051] border-[#18181b]'
       : user.plan === 'STARTER'
-      ? 'bg-blue-100 text-blue-700 border-blue-200'
-      : 'bg-slate-100 text-slate-700 border-slate-200';
+        ? 'bg-[#e2f051]/55 text-[#18181b] border-[#d3e140]'
+        : 'bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-muted,#52525b)] border-[var(--cust-border,#e4e4e7)]';
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Tài khoản Google</h1>
-        <p className="text-sm text-slate-500">Danh tính dùng chung; quyền được cấp riêng trên từng chiến dịch.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
+            Tài khoản Google
+          </h1>
+          <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
+            Danh tính dùng chung; quyền được cấp riêng trên từng chiến dịch.
+          </p>
+        </div>
+        <Link href="/settings/billing">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <CreditCard className="h-4 w-4" />
+            <span>Quản lý gói cước</span>
+          </Button>
+        </Link>
       </div>
-      <Card>
-        <CardHeader><CardTitle className="text-base">Thông tin cá nhân</CardTitle></CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <div className="flex items-center gap-4 pb-2">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-600 border border-slate-200 overflow-hidden font-bold">
+
+      <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)] overflow-hidden">
+        <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
+          <CardTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
+            Thông tin cá nhân
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5 pt-6 text-sm">
+          <div className="flex items-center gap-4 pb-4 border-b border-[var(--cust-border,#e4e4e7)]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-fg,#18181b)] border border-[var(--cust-border,#e4e4e7)] overflow-hidden font-bold shrink-0">
               {user.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
@@ -46,29 +62,43 @@ export default async function AccountPage() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-xl text-slate-400">
+                <span className="text-xl text-[var(--cust-muted,#52525b)]">
                   {user.fullName?.charAt(0).toUpperCase() || 'U'}
                 </span>
               )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="font-semibold text-base text-slate-900">{user.fullName}</p>
-                <span className={cn('inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border', planClass)}>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-bold text-base text-[var(--cust-fg,#18181b)]">{user.fullName}</p>
+                <span className={cn('inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full border', planClass)}>
                   Gói {planLabel}
                 </span>
               </div>
-              <p className="text-sm text-slate-500">{user.email}</p>
+              <p className="text-sm text-[var(--cust-muted,#52525b)] truncate mt-0.5">{user.email}</p>
             </div>
           </div>
-          <div><span className="text-slate-500">Họ tên</span><p className="font-semibold text-slate-900">{user.fullName}</p></div>
-          <div><span className="text-slate-500">Email đã xác minh</span><p className="font-semibold text-slate-900">{user.email}</p></div>
-          <Badge variant="default">Google OAuth</Badge>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-xl bg-[var(--cust-surface-2,#f1f1f3)]/60 border border-[var(--cust-border,#e4e4e7)] p-3.5">
+              <span className="text-xs text-[var(--cust-muted,#52525b)] block">Họ tên</span>
+              <p className="font-semibold text-[var(--cust-fg,#18181b)] mt-0.5">{user.fullName}</p>
+            </div>
+            <div className="rounded-xl bg-[var(--cust-surface-2,#f1f1f3)]/60 border border-[var(--cust-border,#e4e4e7)] p-3.5">
+              <span className="text-xs text-[var(--cust-muted,#52525b)] block">Email đã xác minh</span>
+              <p className="font-semibold text-[var(--cust-fg,#18181b)] mt-0.5 truncate">{user.email}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Badge variant="lime" className="gap-1">
+              <ShieldCheck className="h-3 w-3" />
+              Google OAuth
+            </Badge>
+          </div>
         </CardContent>
-        <CardFooter className="border-t border-slate-100 pt-4 flex justify-between items-center">
-          <span></span>
+        <CardFooter className="border-t border-[var(--cust-border,#e4e4e7)] pt-4 flex justify-end items-center bg-[var(--cust-surface-2,#f1f1f3)]/35">
           <form action={signOutAction}>
-            <Button type="submit" variant="outline" className="gap-2 text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700">
+            <Button type="submit" variant="outline" className="gap-2 text-rose-700 border-rose-200 hover:bg-rose-50 hover:text-rose-800">
               <LogOut className="h-4 w-4" />
               Đăng xuất
             </Button>

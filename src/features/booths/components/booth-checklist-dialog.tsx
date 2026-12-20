@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SelectMenu } from '@/components/ui/select-menu';
 import {
   Dialog,
   DialogContent,
@@ -180,18 +181,19 @@ export function BoothChecklistDialog({
                   className="text-xs h-8"
                 />
 
-                <select
-                  className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs focus:border-blue-500 focus:outline-none"
+                <SelectMenu
+                  size="sm"
                   value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as ChecklistCategory)}
-                >
-                  <option value={ChecklistCategory.STRUCTURE}>Kết cấu (STRUCTURE)</option>
-                  <option value={ChecklistCategory.BRANDING}>Logo (BRANDING)</option>
-                  <option value={ChecklistCategory.POSM}>POSM & Standee</option>
-                  <option value={ChecklistCategory.STAFFING}>Nhân sự (STAFFING)</option>
-                  <option value={ChecklistCategory.CONDITION}>Điều kiện & Vệ sinh</option>
-                  <option value={ChecklistCategory.OTHER}>Khác (OTHER)</option>
-                </select>
+                  onValueChange={(val) => setNewCategory(val as ChecklistCategory)}
+                  options={[
+                    { value: ChecklistCategory.STRUCTURE, label: 'Kết cấu (STRUCTURE)' },
+                    { value: ChecklistCategory.BRANDING, label: 'Logo (BRANDING)' },
+                    { value: ChecklistCategory.POSM, label: 'POSM & Standee' },
+                    { value: ChecklistCategory.STAFFING, label: 'Nhân sự (STAFFING)' },
+                    { value: ChecklistCategory.CONDITION, label: 'Điều kiện & Vệ sinh' },
+                    { value: ChecklistCategory.OTHER, label: 'Khác (OTHER)' },
+                  ]}
+                />
               </div>
 
               <Button type="submit" size="sm" disabled={adding} className="w-full text-xs h-8 gap-1">

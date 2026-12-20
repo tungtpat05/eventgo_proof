@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCampaignDetailsUseCase } from '@/application/use-cases/campaigns/get-campaign-details';
@@ -24,6 +24,7 @@ import {
 import { CampaignRole, CampaignStatus, SubmissionStatus } from '@/domain/enums';
 import { Badge } from '@/components/ui/badge';
 import { CampaignWorkspace } from '@/features/campaigns/components/workspace/campaign-workspace';
+import { CustomerCampaignDetailSkeleton } from '@/features/dashboard/components/customer-skeletons';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { getRoleLabel } from '@/lib/i18n/enum-presenters';
 
@@ -31,11 +32,12 @@ interface CampaignDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function CampaignDetailPage({ params }: CampaignDetailPageProps) {
-  const { id } = await params;
-  const t = await getTranslations('campaigns.detail');
-  const tRoles = await getTranslations('roles');
-  const locale = await getLocale();
+async function CampaignDetailContent({ id }: { id: string }) {
+  const [t, tRoles, locale] = await Promise.all([
+    getTranslations('campaigns.detail'),
+    getTranslations('roles'),
+    getLocale(),
+  ]);
 
   let campaign;
   try {
@@ -55,7 +57,6 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
     isManager ? memberRepo.findHistoryByCampaign(id) : Promise.resolve([]),
   ]);
 
-  // Reuse enriched booths from locationRepo.findByCampaign to avoid duplicate queries
   const allBooths = locations.flatMap((l) => l.booths || []);
   const boothIds = allBooths.map((b) => b.id);
   let submissionStatuses: Array<{ status: SubmissionStatus }> = [];
@@ -81,10 +82,9 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Back button */}
       <div className="flex items-center gap-2">
         <Link href="/campaigns/managed">
-          <Button variant="ghost" size="sm" className="gap-1 text-slate-600 text-xs cursor-pointer">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)] text-xs">
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('backToList')}
           </Button>
@@ -92,12 +92,12 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
       </div>
 
       {/* Campaign Header Overview Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-5 sm:p-6 shadow-[var(--cust-shadow-card)]">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               {campaign.brandName && (
-                <span className="flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--cust-brand-ink,#18181b)] bg-[var(--cust-brand-tile,#e2f051)] px-2.5 py-0.5 rounded-full">
                   <Tag className="h-3 w-3" />
                   {campaign.brandName}
                 </span>
@@ -107,16 +107,20 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
                 {getRoleLabel(campaign.currentUserRole, tRoles)}
               </Badge>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{campaign.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
+              {campaign.title}
+            </h1>
             {campaign.description && (
-              <p className="mt-2 text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">{campaign.description}</p>
+              <p className="mt-2 text-xs sm:text-sm text-[var(--cust-muted,#52525b)] max-w-3xl leading-relaxed">
+                {campaign.description}
+              </p>
             )}
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             {isManager && isDraft && (
               <Link href={`/campaigns/${campaign.id}/wizard?step=${campaign.wizardStep || 1}`}>
-                <Button size="sm" className="gap-1.5 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer">
+                <Button size="sm" variant="brand" className="gap-1.5 text-xs font-semibold">
                   <Sparkles className="h-3.5 w-3.5" />
                   {t('wizardButton')}
                 </Button>
@@ -125,9 +129,9 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-6 border-t border-slate-100 pt-4 text-xs text-slate-500">
+        <div className="mt-5 flex flex-wrap items-center gap-6 border-t border-[var(--cust-border,#e4e4e7)] pt-4 text-xs text-[var(--cust-muted,#52525b)]">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-slate-400" />
+            <Calendar className="h-4 w-4" />
             <span>
               {t('scheduleRange', {
                 start: formatDate(campaign.startDate, locale),
@@ -136,13 +140,13 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-slate-400" />
+            <Building2 className="h-4 w-4" />
             <span>{t('companyLabel', { company: campaign.companyName })}</span>
           </div>
         </div>
       </div>
 
-      {/* Workspace Hub (Tabs: Overview, Locations, Team, Approvals) */}
+      {/* Workspace Hub */}
       <CampaignWorkspace
         campaign={campaign}
         locations={locations}
@@ -153,5 +157,15 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
         isManager={isManager}
       />
     </div>
+  );
+}
+
+export default async function CampaignDetailPage({ params }: CampaignDetailPageProps) {
+  const { id } = await params;
+
+  return (
+    <Suspense fallback={<CustomerCampaignDetailSkeleton />}>
+      <CampaignDetailContent id={id} />
+    </Suspense>
   );
 }

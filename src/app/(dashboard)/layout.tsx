@@ -5,6 +5,7 @@ import { getMessagesForNamespaces } from '@/i18n/request';
 import { Sidebar } from '@/components/shared/sidebar';
 import { Header } from '@/components/shared/header';
 import { PwaInstallBanner } from '@/components/shared/pwa-install-banner';
+import { CustomerLayoutProvider } from '@/features/dashboard/context/customer-layout-context';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -39,17 +40,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <div className="min-h-screen bg-slate-50/50">
-        <Sidebar />
+      <CustomerLayoutProvider>
+        <div className="customer-shell min-h-screen w-full bg-[var(--cust-bg,#f4f4f6)] text-[var(--cust-fg,#18181b)] flex">
+          <Sidebar />
 
-        <div className="md:pl-64 flex flex-col flex-1 pb-16 md:pb-0">
-          <PwaInstallBanner />
-          <Header user={session.user} />
-          <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">
-            {children}
-          </main>
+          <div className="flex-1 min-w-0 flex flex-col">
+            <PwaInstallBanner />
+            <Header user={session.user} />
+            <main className="flex-1 p-4 sm:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
+      </CustomerLayoutProvider>
     </NextIntlClientProvider>
   );
 }

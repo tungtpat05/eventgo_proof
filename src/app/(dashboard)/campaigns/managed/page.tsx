@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 export default async function ManagedCampaignsPage() {
   const campaigns = await getManagedCampaignsWithProgressUseCase();
 
-  // Calculate aggregated stats
   const totalCampaigns = campaigns.length;
   const activeCampaigns = campaigns.filter((c) => c.status === CampaignStatus.ACTIVE).length;
   const draftCampaigns = campaigns.filter((c) => c.status === CampaignStatus.DRAFT).length;
@@ -24,29 +23,27 @@ export default async function ManagedCampaignsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--cust-muted,#52525b)]">
             Quản lý chiến dịch
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] mt-0.5">
             Chiến dịch quản lý
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
             Theo dõi tiến độ thiết lập và vận hành các chiến dịch của bạn.
           </p>
         </div>
 
-        <Link href="/campaigns/new">
-          <Button className="flex items-center gap-1.5 shadow-sm bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold h-10 px-4">
+        <Link href="/campaigns/new" className="self-start sm:self-auto">
+          <Button className="gap-1.5 h-10 px-4">
             <Plus className="h-4 w-4" />
-            Tạo chiến dịch
+            <span>Tạo chiến dịch</span>
           </Button>
         </Link>
       </div>
 
-      {/* 2. KPI Stat Cards */}
       <CampaignStatsCards
         totalCampaigns={totalCampaigns}
         activeCampaigns={activeCampaigns}
@@ -55,9 +52,7 @@ export default async function ManagedCampaignsPage() {
         totalLocations={totalLocations}
       />
 
-      {/* 3. Campaign Table & Filter Toolbar */}
       <CampaignTable campaigns={campaigns} />
     </div>
   );
 }
-

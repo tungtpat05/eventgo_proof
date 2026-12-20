@@ -24,14 +24,12 @@ export function ExpirationWarningBanner({
 
   if (isExpired) {
     return (
-      <div className="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-800 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+          <AlertCircle className="h-5 w-5 text-rose-700 shrink-0" />
           <div>
             <p className="text-sm font-semibold">{t('expiredTitle', { plan: planName })}</p>
-            <p className="text-xs text-red-700 mt-0.5">
-              {t('expiredDesc')}
-            </p>
+            <p className="text-xs text-rose-800 mt-0.5">{t('expiredDesc')}</p>
           </div>
         </div>
         <Link href="/settings/billing">
@@ -45,20 +43,18 @@ export function ExpirationWarningBanner({
   }
 
   return (
-    <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div className="flex items-center gap-2.5">
-        <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+        <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" />
         <div>
           <p className="text-sm font-semibold">
             {t('warningTitle', { plan: planName, days: daysRemaining })}
           </p>
-          <p className="text-xs text-amber-800 mt-0.5">
-            {t('warningDesc')}
-          </p>
+          <p className="text-xs text-amber-800 mt-0.5">{t('warningDesc')}</p>
         </div>
       </div>
       <Link href="/settings/billing">
-        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shrink-0">
+        <Button size="sm" className="text-xs gap-1.5 shrink-0">
           {t('renewNow')}
           <ArrowRight className="h-3.5 w-3.5" />
         </Button>

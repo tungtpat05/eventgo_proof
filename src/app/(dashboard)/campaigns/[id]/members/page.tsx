@@ -151,14 +151,16 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
     <div className="space-y-6">
       <div>
         <Link href={`/campaigns/${id}`}>
-          <Button variant="ghost" size="sm">
+          <Button variant="ghost" size="sm" className="text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]">
             ← Quay lại
           </Button>
         </Link>
       </div>
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Thành viên — {campaign.title}</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
+          Thành viên — {campaign.title}
+        </h1>
+        <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
           Manager có quyền ngang nhau; hệ thống luôn bảo vệ Manager cuối cùng.
         </p>
       </div>
@@ -167,11 +169,11 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
         members={membersWithAssignments}
         invites={invitesWithAssignments}
       />
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-3 font-bold text-slate-900">Lịch sử thay đổi gần đây</h2>
-        <div className="space-y-2 text-xs text-slate-600">
+      <div className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-5 shadow-[var(--cust-shadow-card)]">
+        <h2 className="mb-3 font-bold text-[var(--cust-fg,#18181b)]">Lịch sử thay đổi gần đây</h2>
+        <div className="space-y-2 text-xs text-[var(--cust-muted,#52525b)]">
           {history.length === 0 ? (
-            <p className="text-slate-400 italic">Chưa có lịch sử thay đổi.</p>
+            <p className="italic">Chưa có lịch sử thay đổi.</p>
           ) : (
             history.map((item) => (
               <div key={item.id}>

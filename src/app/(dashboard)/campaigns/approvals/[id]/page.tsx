@@ -123,7 +123,7 @@ export default async function ApprovalDetailPage({ params }: ApprovalDetailPageP
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Link href="/campaigns/approvals">
-          <Button variant="ghost" size="sm" className="gap-1 text-slate-600">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]">
             <ArrowLeft className="h-4 w-4" />
             {t('btnBackToApprovals')}
           </Button>
@@ -131,28 +131,28 @@ export default async function ApprovalDetailPage({ params }: ApprovalDetailPageP
       </div>
 
       {/* Campaign Banner Header */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-5 sm:p-6 shadow-[var(--cust-shadow-card)]">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded">
-                <Tag className="h-3 w-3" />
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--cust-fg,#18181b)] bg-[var(--cust-surface-2,#f1f1f3)] px-2.5 py-0.5 rounded-full">
+                <Tag className="h-3 w-3 text-[var(--cust-muted,#52525b)]" />
                 {campaign.brandName}
               </span>
               <StatusBadge status={campaign.status} />
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                 <CheckCheck className="h-3 w-3" /> {t('roleBadge')}
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">{campaign.title}</h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">{campaign.title}</h1>
+            <p className="mt-1 text-xs text-[var(--cust-muted,#52525b)]">
               {t('detailAssignedBooths', { count: assignedBooths.length })}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
-              <Clock className="h-4 w-4 text-amber-600" />
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold tabular-nums">
+              <Clock className="h-4 w-4 text-amber-700" />
               <span>{t('pendingSubmissionsBadge', { count: pendingList.length })}</span>
             </div>
           </div>

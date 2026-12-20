@@ -8,14 +8,21 @@
     "startFreeButton": "Bắt đầu miễn phí",
     "loginButton": "Đăng nhập",
     "viewDemoButton": "Xem giao diện mẫu",
-    "featureChecks": "✓ Không cần thẻ tín dụng • ✓ Miễn phí trải nghiệm • ✓ Cài đặt PWA tức thì",
+    "navFeatures": "Tính năng",
+    "navPricing": "Bảng giá",
+    "navFaq": "Hỏi đáp",
+    "featureChecks": "Không cần thẻ tín dụng • Miễn phí trải nghiệm • Cài đặt PWA tức thì",
     "trustTag": "Được tin cậy bởi các đơn vị tổ chức kích hoạt thương hiệu hàng đầu"
   },
   "stats": {
     "campaignsTracked": "500+ Chiến dịch",
     "boothsInspected": "15,000+ Gian hàng",
     "approvalSpeed": "Nhanh hơn gấp 5 lần",
-    "fraudReduction": "100% Ảnh thực tế"
+    "fraudReduction": "100% Ảnh thực tế",
+    "campaignsLabel": "Chiến dịch đã triển khai",
+    "boothsLabel": "Gian hàng nghiệm thu",
+    "speedLabel": "Tốc độ phê duyệt",
+    "fraudLabel": "Ảnh thực tế có tọa độ GPS"
   },
   "features": {
     "title": "Giải quyết triệt để nỗi đau nghiệm thu hiện trường",
@@ -41,7 +48,14 @@
     "photoSpec": "Ảnh camera trực tiếp • Tự động tối ưu dung lượng",
     "antiFraudBadge": "Chống gian lận: Camera thiết bị trực tiếp",
     "complianceRatio": "100% Tiêu chí tuân thủ đã phê duyệt",
-    "checklistPass": "5 / 5 Hạng mục Đạt"
+    "checklistPass": "5 / 5 Hạng mục Đạt",
+    "previewTabApproved": "Đạt",
+    "previewTabPending": "Chờ",
+    "previewTabRejected": "Chụp lại",
+    "previewPendingNote": "Đang chờ Người duyệt xác nhận — 18 phút trước",
+    "previewRejectedNote": "Cần chụp bổ sung — Thiếu góc bảng tên nhân sự",
+    "gpsTag": "GPS chuẩn",
+    "boothCardTitle": "BOOTH SAMSUNG S26"
   },
   "pricing": {
     "b2bBadge": "Bảng giá Doanh nghiệp",
@@ -58,6 +72,7 @@
     "proPrice": "1.499.000đ",
     "proDesc": "Dành cho doanh nghiệp tổ chức quy mô lớn toàn quốc",
     "perMonth": "/tháng",
+    "includedLabel": "Bao gồm:",
     "getStarted": "Bắt đầu ngay",
     "planFreeCta": "Trải nghiệm miễn phí",
     "planStarterCta": "Chọn gói Khởi Nghiệp",

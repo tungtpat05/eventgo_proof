@@ -8,14 +8,21 @@
     "startFreeButton": "Start for free",
     "loginButton": "Log in",
     "viewDemoButton": "View live preview",
-    "featureChecks": "✓ No credit card required • ✓ Free trial • ✓ Instant PWA install",
+    "navFeatures": "Features",
+    "navPricing": "Pricing",
+    "navFaq": "FAQ",
+    "featureChecks": "No credit card required • Free trial • Instant PWA install",
     "trustTag": "Trusted by leading brand activation and event management teams"
   },
   "stats": {
     "campaignsTracked": "500+ Campaigns",
     "boothsInspected": "15,000+ Booths",
     "approvalSpeed": "5x Faster Approval",
-    "fraudReduction": "100% Real Evidence"
+    "fraudReduction": "100% Real Evidence",
+    "campaignsLabel": "Campaigns launched",
+    "boothsLabel": "Booths verified",
+    "speedLabel": "Faster approval cycle",
+    "fraudLabel": "Real GPS-tagged photos"
   },
   "features": {
     "title": "Solve on-site inspection bottlenecks completely",
@@ -41,7 +48,14 @@
     "photoSpec": "Direct device camera • Client-side compression",
     "antiFraudBadge": "Anti-fraud: Direct device camera only",
     "complianceRatio": "100% Verified compliance criteria",
-    "checklistPass": "5 / 5 Checklist Items Passed"
+    "checklistPass": "5 / 5 Checklist Items Passed",
+    "previewTabApproved": "Passed",
+    "previewTabPending": "Pending",
+    "previewTabRejected": "Retake",
+    "previewPendingNote": "Awaiting Approver review — 18 minutes ago",
+    "previewRejectedNote": "Retake needed — Staff name badge unclear",
+    "gpsTag": "GPS Locked",
+    "boothCardTitle": "SAMSUNG S26 BOOTH"
   },
   "pricing": {
     "b2bBadge": "B2B Pricing",
@@ -58,6 +72,7 @@
     "proPrice": "1,499,000₫",
     "proDesc": "For enterprise brands operating nationwide activations",
     "perMonth": "/month",
+    "includedLabel": "Includes:",
     "getStarted": "Get Started",
     "planFreeCta": "Start for free",
     "planStarterCta": "Choose Starter Plan",

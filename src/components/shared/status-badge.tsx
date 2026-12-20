@@ -20,7 +20,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       case SubmissionStatus.DRAFT:
         return 'secondary';
       case CampaignStatus.ACTIVE:
-        return 'default';
+        return 'lime';
       case CampaignStatus.COMPLETED:
       case SubmissionStatus.APPROVED:
         return 'success';

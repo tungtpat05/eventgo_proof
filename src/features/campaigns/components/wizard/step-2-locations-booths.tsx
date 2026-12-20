@@ -604,7 +604,7 @@ export function Step2LocationsBooths({
                 >
                   {t('btnCancelLocation')}
                 </Button>
-                <Button type="submit" size="sm" isLoading={isLoading} className="bg-blue-600 text-white cursor-pointer">
+                <Button type="submit" size="sm" isLoading={isLoading}>
                   {t('btnCreateLocation')}
                 </Button>
               </div>
@@ -662,7 +662,7 @@ export function Step2LocationsBooths({
                 >
                   {tActions('cancel')}
                 </Button>
-                <Button type="submit" size="sm" isLoading={isLoading} className="bg-blue-600 text-white cursor-pointer">
+                <Button type="submit" size="sm" isLoading={isLoading}>
                   {t('createBooth')}
                 </Button>
               </div>

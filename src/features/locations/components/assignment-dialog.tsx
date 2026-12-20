@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { assignPersonnelAction } from '../actions/location-actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SelectMenu } from '@/components/ui/select-menu';
 import { UserCheck, Loader2, CheckCircle2 } from 'lucide-react';
 import { CampaignMember } from '@/domain/entities';
 
@@ -55,63 +56,66 @@ export function AssignmentPanel({
   };
 
   return (
-    <form onSubmit={handleSave} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-      <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-        <UserCheck className="h-5 w-5 text-blue-600" />
-        <h3 className="font-bold text-slate-900 text-sm">{tCamp('assignment.title')}</h3>
+    <form
+      onSubmit={handleSave}
+      className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-5 space-y-4 shadow-[var(--cust-shadow-card)]"
+    >
+      <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--cust-border,#e4e4e7)]">
+        <UserCheck className="h-4.5 w-4.5 text-[var(--cust-fg,#18181b)]" />
+        <h3 className="font-bold text-[var(--cust-fg,#18181b)] text-sm">
+          {tCamp('assignment.title')}
+        </h3>
       </div>
 
       {message && (
         <div
-          className={`rounded-lg p-3 text-xs flex items-center gap-2 border ${
+          className={`rounded-xl p-3 text-xs flex items-center gap-2 border ${
             message.isError
-              ? 'bg-red-50 text-red-600 border-red-200'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              ? 'bg-rose-50 text-rose-800 border-rose-200'
+              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
           }`}
         >
-          {!message.isError && <CheckCircle2 className="h-4 w-4" />}
+          {!message.isError && <CheckCircle2 className="h-4 w-4 shrink-0" />}
           <span>{message.text}</span>
         </div>
       )}
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold uppercase text-slate-700">
+        <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
           {tRoles('roles.SUPERVISOR')}
         </label>
-        <select
+        <SelectMenu
           value={supervisorMemberId}
-          onChange={(e) => setSupervisorMemberId(e.target.value)}
-          className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-        >
-          <option value="">{tCamp('assignment.unassigned')}</option>
-          {supervisors.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.fullName} ({member.email})
-            </option>
-          ))}
-        </select>
+          onValueChange={setSupervisorMemberId}
+          options={[
+            { value: '', label: tCamp('assignment.unassigned') },
+            ...supervisors.map((member) => ({
+              value: member.id,
+              label: `${member.fullName} (${member.email})`,
+            })),
+          ]}
+        />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold uppercase text-slate-700">
+        <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
           {tRoles('roles.APPROVER')}
         </label>
-        <select
+        <SelectMenu
           value={approverMemberId}
-          onChange={(e) => setApproverMemberId(e.target.value)}
-          className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-        >
-          <option value="">{tCamp('assignment.unassigned')}</option>
-          {approvers.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.fullName} ({member.email})
-            </option>
-          ))}
-        </select>
+          onValueChange={setApproverMemberId}
+          options={[
+            { value: '', label: tCamp('assignment.unassigned') },
+            ...approvers.map((member) => ({
+              value: member.id,
+              label: `${member.fullName} (${member.email})`,
+            })),
+          ]}
+        />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold uppercase text-slate-700">
+        <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
           {tCamp('assignment.deadlineField')}
         </label>
         <Input
@@ -121,7 +125,7 @@ export function AssignmentPanel({
         />
       </div>
 
-      <Button type="submit" size="sm" className="w-full" disabled={isLoading}>
+      <Button type="submit" size="sm" className="w-full h-10" disabled={isLoading}>
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -7,7 +7,7 @@ import { MarketingFooter } from './marketing-footer';
 
 export function MarketingLandingView() {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+    <div className="customer-shell min-h-screen bg-[var(--cust-bg,#f4f4f6)] text-[var(--cust-fg,#18181b)] flex flex-col font-sans selection:bg-[var(--cust-brand-tile,#e2f051)] selection:text-[#18181b]">
       <main className="flex-1">
         <HeroSection />
         <FeatureGrid />
@@ -18,4 +18,3 @@ export function MarketingLandingView() {
     </div>
   );
 }
-

@@ -7,6 +7,7 @@ import { CameraUploader, CapturedPhoto } from '@/features/evidence/components/ca
 import { submitEvidenceAction } from '../actions/submission-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { SelectMenu } from '@/components/ui/select-menu';
 import { ArrowLeft, CheckCircle2, AlertCircle, Send, Loader2 } from 'lucide-react';
 import { ChecklistItem, Location } from '@/domain/entities';
 import { useTranslations } from 'next-intl';
@@ -19,7 +20,6 @@ interface SupervisorSubmitFormProps {
 export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSubmitFormProps) {
   const router = useRouter();
   const tOps = useTranslations('operations');
-  const tCommon = useTranslations('common');
   const [selectedItemId, setSelectedItemId] = useState(checklistItems[0]?.id || '');
   const [photos, setPhotos] = useState<CapturedPhoto[]>([]);
   const [notes, setNotes] = useState('');
@@ -66,32 +66,34 @@ export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSub
     <div className="max-w-xl mx-auto space-y-4 pb-12">
       <div className="flex items-center gap-2">
         <Link href={`/locations/${location.id}`}>
-          <Button variant="ghost" size="sm" className="gap-1 text-slate-600">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]">
             <ArrowLeft className="h-4 w-4" />
             Quay lại chi tiết địa điểm
           </Button>
         </Link>
       </div>
 
-      <Card className="border-slate-200 shadow-md">
-        <CardHeader className="bg-slate-50/70 border-b border-slate-100 pb-4">
-          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">
+      <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)] overflow-hidden">
+        <CardHeader className="bg-[var(--cust-surface-2,#f1f1f3)]/65 border-b border-[var(--cust-border,#e4e4e7)] pb-4">
+          <span className="inline-flex w-fit items-center rounded-full bg-[var(--cust-brand-tile,#e2f051)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--cust-brand-ink,#18181b)] uppercase tracking-wider">
             {location.city} — Hiện Trường
           </span>
-          <CardTitle className="text-lg font-bold text-slate-900">{location.name}</CardTitle>
-          <CardDescription className="text-xs text-slate-500">
+          <CardTitle className="text-lg font-bold text-[var(--cust-fg,#18181b)] mt-1">
+            {location.name}
+          </CardTitle>
+          <CardDescription className="text-xs text-[var(--cust-muted,#52525b)]">
             Chọn tiêu chí nghiệm thu và chụp ảnh thực tế tại gian hàng để nộp duyệt.
           </CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4 pt-4">
+          <CardContent className="space-y-5 pt-5">
             {message && (
               <div
-                className={`rounded-lg p-3 text-xs flex items-center gap-2 border ${
+                className={`rounded-xl p-3 text-xs flex items-center gap-2 border ${
                   message.isError
-                    ? 'bg-red-50 text-red-600 border-red-200'
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    ? 'bg-rose-50 text-rose-800 border-rose-200'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                 }`}
               >
                 {message.isError ? (
@@ -103,37 +105,33 @@ export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSub
               </div>
             )}
 
-            {/* Select Checklist Item */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase text-slate-700">
+              <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
                 Tiêu chí cần nộp bằng chứng *
               </label>
-              <select
+              <SelectMenu
+                size="lg"
                 value={selectedItemId}
-                onChange={(e) => {
-                  setSelectedItemId(e.target.value);
+                onValueChange={(val) => {
+                  setSelectedItemId(val);
                   setPhotos([]);
                   setNotes('');
                 }}
-                className="flex h-11 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 font-medium text-slate-900"
-              >
-                {checklistItems.map((item, idx) => (
-                  <option key={item.id} value={item.id}>
-                    #{idx + 1}. {item.title}
-                  </option>
-                ))}
-              </select>
+                options={checklistItems.map((item, idx) => ({
+                  value: item.id,
+                  label: `#${idx + 1}. ${item.title}`,
+                }))}
+              />
             </div>
 
             {selectedItem?.description && (
-              <div className="rounded-lg bg-blue-50/60 p-3 text-xs text-blue-800 border border-blue-100">
+              <div className="rounded-xl bg-[var(--cust-surface-2,#f1f1f3)] p-3 text-xs text-[var(--cust-fg,#18181b)] border border-[var(--cust-border,#e4e4e7)]">
                 <strong>Yêu cầu tiêu chuẩn:</strong> {selectedItem.description}
               </div>
             )}
 
-            {/* Camera / Photo Uploader */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase text-slate-700">
+              <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
                 Ảnh bằng chứng thực tế * (Tối đa 5 ảnh)
               </label>
               <CameraUploader
@@ -143,9 +141,8 @@ export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSub
               />
             </div>
 
-            {/* Field Notes */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase text-slate-700">
+              <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
                 Ghi chú của Giám sát (Tùy chọn)
               </label>
               <textarea
@@ -153,14 +150,14 @@ export function SupervisorSubmitForm({ location, checklistItems }: SupervisorSub
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
                 placeholder={tOps('submissions.notesPlaceholder')}
-                className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="flex w-full rounded-xl border border-[var(--cust-border-strong,#e4e4e7)] bg-white px-3 py-2 text-sm text-[var(--cust-fg,#18181b)] placeholder:text-[var(--cust-muted,#52525b)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cust-fg,#18181b)]/15"
               />
             </div>
 
             <Button
               type="submit"
               disabled={isSubmitting || photos.length === 0}
-              className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center justify-center gap-2 mt-4"
+              className="w-full h-11 gap-2 mt-2"
             >
               {isSubmitting ? (
                 <>

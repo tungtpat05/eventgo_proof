@@ -73,7 +73,7 @@ export function TablePagination({
         'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-3.5 text-xs',
         isNeutral
           ? 'border-t border-[var(--ad-border,#f0f0f3)] text-[var(--ad-muted,#6e6e73)] bg-white'
-          : 'border-t border-slate-200 text-slate-500 bg-slate-50/60',
+          : 'border-t border-[var(--cust-border,#f0f0f3)] text-[var(--cust-muted,#52525b)] bg-white',
         className
       )}
     >
@@ -123,10 +123,10 @@ export function TablePagination({
                 isActive
                   ? isNeutral
                     ? 'bg-[var(--ad-primary,#181818)] text-[var(--ad-primary-fg,#ffffff)] font-semibold'
-                    : 'bg-blue-600 text-white font-semibold shadow-xs hover:bg-blue-700'
+                    : 'bg-[var(--cust-primary,#18181b)] text-white font-semibold'
                   : isNeutral
                   ? 'text-[var(--ad-muted,#6e6e73)] hover:bg-[var(--ad-item-hover,#f4f4f6)] hover:text-[var(--ad-fg,#2c2c2c)]'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-item-hover,#f1f1f3)] hover:text-[var(--cust-fg,#18181b)]'
               )}
             >
               {pageNum}

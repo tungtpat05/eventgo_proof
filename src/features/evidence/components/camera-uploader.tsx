@@ -258,12 +258,12 @@ export function CameraUploader({
 
       {/* Banner cảnh báo GPS nếu bị chặn hoặc chưa bật */}
       {gpsError && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <p className="font-bold text-red-800">{t('gpsRequiredTitle')}</p>
-              <p className="text-[11px] leading-relaxed text-red-600">{gpsError}</p>
+              <p className="font-bold text-rose-900">{t('gpsRequiredTitle')}</p>
+              <p className="text-xs leading-relaxed text-rose-700">{gpsError}</p>
             </div>
           </div>
           <Button
@@ -272,7 +272,7 @@ export function CameraUploader({
             size="sm"
             onClick={handleInitiateCapture}
             disabled={isLocating}
-            className="h-7 text-xs border-red-200 text-red-700 hover:bg-red-100 shrink-0 self-end sm:self-auto cursor-pointer"
+            className="h-8 text-xs border-rose-200 text-rose-800 hover:bg-rose-100 shrink-0 self-end sm:self-auto"
           >
             {isLocating ? (
               <Loader2 className="h-3 w-3 animate-spin mr-1" />
@@ -290,7 +290,7 @@ export function CameraUploader({
           type="button"
           onClick={handleInitiateCapture}
           disabled={isLocating || isCompressing || photos.length >= maxPhotos}
-          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2 h-11 text-sm font-semibold cursor-pointer"
+          className="flex-1 bg-[var(--cust-brand-tile,#e2f051)] hover:bg-[#d5e342] text-[var(--cust-brand-ink,#18181b)] gap-2 h-11 text-sm font-semibold shadow-2xs"
         >
           {isLocating ? (
             <>
@@ -313,11 +313,11 @@ export function CameraUploader({
 
       {/* Preview Grid */}
       {photos.length > 0 && (
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2">
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-2">
           {photos.map((photo, index) => (
             <div
               key={photo.id}
-              className="relative aspect-square rounded-lg border border-slate-200 overflow-hidden bg-slate-100 group shadow-xs"
+              className="relative aspect-square rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-hidden bg-[var(--cust-surface-2,#f1f1f3)] group"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -325,12 +325,12 @@ export function CameraUploader({
                 alt={t('photoAlt', { index: index + 1 })}
                 className="w-full h-full object-cover"
               />
-              <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] px-1 rounded font-medium">
+              <span className="absolute bottom-1 left-1 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded-md font-medium">
                 #{index + 1}
               </span>
 
               {photo.latitude !== undefined && photo.latitude !== null && (
-                <span className="absolute bottom-1 right-1 bg-emerald-600/90 text-white text-[9px] px-1 rounded font-semibold flex items-center gap-0.5">
+                <span className="absolute bottom-1 right-1 bg-emerald-700/95 text-white text-[9px] px-1.5 py-0.5 rounded-md font-semibold flex items-center gap-0.5">
                   <MapPin className="h-2.5 w-2.5" />
                   {t('gpsBadge')}
                 </span>
@@ -339,9 +339,9 @@ export function CameraUploader({
               <button
                 type="button"
                 onClick={() => handleRemovePhoto(photo.id)}
-                className="absolute top-1 right-1 h-5 w-5 rounded-full bg-red-600/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors"
+                className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           ))}

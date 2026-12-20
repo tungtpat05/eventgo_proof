@@ -26,8 +26,10 @@ export function WizardStepper({
     { step: 5, label: t('step5') },
   ];
 
+  const activeItem = steps.find((s) => s.step === currentStep) || steps[0];
+
   return (
-    <div className="w-full bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+    <div className="w-full bg-[var(--cust-surface,#ffffff)] rounded-2xl border border-[var(--cust-border,#e4e4e7)] p-4 sm:p-5 shadow-[var(--cust-shadow-card)] space-y-3 sm:space-y-0">
       <div className="flex items-center justify-between relative">
         {steps.map((item, index) => {
           const isCompleted = item.step < currentStep;
@@ -36,7 +38,6 @@ export function WizardStepper({
 
           return (
             <React.Fragment key={item.step}>
-              {/* Step item */}
               <div
                 onClick={() => {
                   if (isClickable) onStepClick(item.step);
@@ -46,26 +47,24 @@ export function WizardStepper({
                   isClickable ? 'cursor-pointer group' : 'cursor-default'
                 )}
               >
-                {/* Circle Icon */}
                 <div
                   className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all',
-                    isCompleted && 'bg-emerald-50 text-emerald-600 border-2 border-emerald-500',
-                    isActive && 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-sm',
+                    'flex h-8.5 w-8.5 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all tabular-nums',
+                    isCompleted && 'bg-emerald-50 text-emerald-700 border-2 border-emerald-600',
+                    isActive && 'bg-[#18181b] text-[#e2f051] ring-4 ring-[#e2f051]/45',
                     !isCompleted &&
                       !isActive &&
-                      'bg-slate-100 text-slate-400 border border-slate-200'
+                      'bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-muted,#52525b)] border border-[var(--cust-border,#e4e4e7)]'
                   )}
                 >
                   {isCompleted ? <Check className="h-4 w-4 stroke-[2.5]" /> : item.step}
                 </div>
 
-                {/* Step Text Label */}
-                <div className="hidden sm:block text-left">
+                <div className="hidden md:block text-left">
                   <span
                     className={cn(
-                      'block text-[10px] font-bold uppercase tracking-wider',
-                      isActive ? 'text-blue-600' : 'text-slate-400'
+                      'block text-[10px] font-semibold uppercase tracking-wider',
+                      isActive ? 'text-[var(--cust-fg,#18181b)]' : 'text-[var(--cust-muted,#52525b)]'
                     )}
                   >
                     {t('stepPrefix', { step: item.step })}
@@ -73,7 +72,9 @@ export function WizardStepper({
                   <span
                     className={cn(
                       'text-xs font-semibold block leading-tight',
-                      isActive ? 'text-slate-900' : 'text-slate-500 group-hover:text-slate-700'
+                      isActive
+                        ? 'text-[var(--cust-fg,#18181b)]'
+                        : 'text-[var(--cust-muted,#52525b)] group-hover:text-[var(--cust-fg,#18181b)]'
                     )}
                   >
                     {item.label}
@@ -81,18 +82,25 @@ export function WizardStepper({
                 </div>
               </div>
 
-              {/* Connecting line */}
               {index < steps.length - 1 && (
                 <div
                   className={cn(
-                    'flex-1 h-0.5 mx-2 sm:mx-4 transition-colors',
-                    item.step < currentStep ? 'bg-emerald-400' : 'bg-slate-200'
+                    'flex-1 h-0.5 mx-1.5 sm:mx-3 transition-colors',
+                    item.step < currentStep ? 'bg-emerald-500' : 'bg-[var(--cust-border,#e4e4e7)]'
                   )}
                 />
               )}
             </React.Fragment>
           );
         })}
+      </div>
+
+      {/* Mobile current step label so 375px view shows clear step context */}
+      <div className="md:hidden pt-2 border-t border-[var(--cust-border,#e4e4e7)] flex items-center justify-between text-xs">
+        <span className="font-semibold text-[var(--cust-muted,#52525b)]">
+          {t('stepPrefix', { step: activeItem.step })}
+        </span>
+        <span className="font-bold text-[var(--cust-fg,#18181b)]">{activeItem.label}</span>
       </div>
     </div>
   );

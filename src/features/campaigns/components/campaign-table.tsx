@@ -35,7 +35,6 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
-  // Counts for tabs
   const counts = useMemo(() => {
     return {
       all: campaigns.length,
@@ -45,15 +44,12 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
     };
   }, [campaigns]);
 
-  // Filtered campaigns
   const filteredCampaigns = useMemo(() => {
     return campaigns.filter((c) => {
-      // 1. Tab filter
       if (activeTab === 'DRAFT' && c.status !== CampaignStatus.DRAFT) return false;
       if (activeTab === 'ACTIVE' && c.status !== CampaignStatus.ACTIVE) return false;
       if (activeTab === 'COMPLETED' && c.status !== CampaignStatus.COMPLETED) return false;
 
-      // 2. Search query filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = c.title.toLowerCase().includes(q);
@@ -66,84 +62,59 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
     });
   }, [campaigns, activeTab, searchQuery]);
 
-  // Pagination
   const totalPages = Math.max(1, Math.ceil(filteredCampaigns.length / itemsPerPage));
   const paginatedCampaigns = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
     return filteredCampaigns.slice(start, start + itemsPerPage);
   }, [filteredCampaigns, currentPage, itemsPerPage]);
 
+  const tabs: { id: TabType; label: string; count: number }[] = [
+    { id: 'ALL', label: t('tabAll'), count: counts.all },
+    { id: 'DRAFT', label: t('tabDraft'), count: counts.draft },
+    { id: 'ACTIVE', label: t('tabActive'), count: counts.active },
+    { id: 'COMPLETED', label: t('tabCompleted'), count: counts.completed },
+  ];
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-      {/* 1. Header Toolbar: Tabs + Search Input */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 border-b border-slate-100">
-        {/* Tabs */}
-        <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200/80">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('ALL');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer',
-              activeTab === 'ALL'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            )}
-          >
-            {t('tabAll')} <span className="ml-1 opacity-70">{counts.all}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('DRAFT');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer',
-              activeTab === 'DRAFT'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            )}
-          >
-            {t('tabDraft')} <span className="ml-1 opacity-70">{counts.draft}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('ACTIVE');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer',
-              activeTab === 'ACTIVE'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            )}
-          >
-            {t('tabActive')} <span className="ml-1 opacity-70">{counts.active}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('COMPLETED');
-              setCurrentPage(1);
-            }}
-            className={cn(
-              'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer',
-              activeTab === 'COMPLETED'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            )}
-          >
-            {t('tabCompleted')} <span className="ml-1 opacity-70">{counts.completed}</span>
-          </button>
+    <div className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)] overflow-hidden">
+      {/* 1. Header Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border-b border-[var(--cust-border,#e4e4e7)]">
+        <div className="flex items-center gap-1 bg-[var(--cust-surface-2,#f1f1f3)] p-1 rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-x-auto max-w-full">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5',
+                  isActive
+                    ? 'bg-[var(--cust-surface,#ffffff)] text-[var(--cust-fg,#18181b)] font-semibold shadow-2xs'
+                    : 'text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]'
+                )}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    'tabular-nums text-[11px] px-1.5 py-0.5 rounded-full leading-none',
+                    isActive
+                      ? 'bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] font-semibold'
+                      : 'text-[var(--cust-muted,#52525b)]'
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Search Input */}
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--cust-muted,#52525b)]" />
           <Input
             value={searchQuery}
             onChange={(e) => {
@@ -151,35 +122,114 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
               setCurrentPage(1);
             }}
             placeholder={t('searchPlaceholder')}
-            className="pl-9 h-9 text-xs border-slate-200 focus-visible:ring-blue-600"
+            className="pl-9 h-9 text-xs"
           />
         </div>
       </div>
 
-      {/* 2. Campaign Table */}
-      <div className="overflow-x-auto">
+      {/* 2A. Mobile Card Stack (< md) */}
+      <div className="md:hidden divide-y divide-[var(--cust-border,#e4e4e7)]">
+        {paginatedCampaigns.length === 0 ? (
+          <div className="py-12 px-4 text-center text-[var(--cust-muted,#52525b)]">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--cust-surface-2,#f1f1f3)] mb-2">
+              <Search className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-[var(--cust-fg,#18181b)]">{t('emptyTitle')}</p>
+            <p className="text-xs text-[var(--cust-muted,#52525b)] mt-0.5">{t('emptyDesc')}</p>
+          </div>
+        ) : (
+          paginatedCampaigns.map((c) => {
+            const isDraft = c.status === CampaignStatus.DRAFT;
+            return (
+              <div key={c.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={isDraft ? `/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}` : `/campaigns/${c.id}`}
+                      className="font-semibold text-sm text-[var(--cust-fg,#18181b)] line-clamp-1"
+                    >
+                      {c.title}
+                    </Link>
+                    <p className="text-xs text-[var(--cust-muted,#52525b)] truncate mt-0.5">
+                      {c.companyName || c.brandName}
+                    </p>
+                  </div>
+                  <StatusBadge status={c.status} />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--cust-muted,#52525b)]">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {formatDate(c.startDate, locale)} – {formatDate(c.endDate, locale)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Building2 className="h-3.5 w-3.5" />
+                    {t('locationsCount', { count: c.locationCount })}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Store className="h-3.5 w-3.5" />
+                    {t('boothsCount', { count: c.boothCount })}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-medium">
+                      <span className="text-[var(--cust-fg,#18181b)]">
+                        {isDraft ? t('setupStep', { step: c.wizardStep || 1 }) : t('operating')}
+                      </span>
+                      <span className="tabular-nums text-[var(--cust-muted,#52525b)]">
+                        {isDraft ? `${c.setupProgress}%` : '100%'}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--cust-surface-2,#f1f1f3)]">
+                      <div
+                        className={cn(
+                          'h-full rounded-full transition-all',
+                          isDraft ? 'bg-[#18181b]' : 'bg-emerald-600'
+                        )}
+                        style={{ width: isDraft ? `${Math.max(c.setupProgress, 10)}%` : '100%' }}
+                      />
+                    </div>
+                  </div>
+                  <Link
+                    href={isDraft ? `/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}` : `/campaigns/${c.id}`}
+                    className="shrink-0"
+                  >
+                    <Button variant={isDraft ? 'default' : 'outline'} size="sm" className="h-8 text-xs gap-1">
+                      <span>{isDraft ? t('btnContinueStep', { step: c.wizardStep || 1 }) : t('btnOpenWorkspace')}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* 2B. Desktop Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-sm border-collapse">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              <th className="py-3 px-5">{t('thCampaign')}</th>
-              <th className="py-3 px-4">{t('thSchedule')}</th>
-              <th className="py-3 px-4">{t('thScale')}</th>
-              <th className="py-3 px-4">{t('thProgress')}</th>
-              <th className="py-3 px-4">{t('thStatus')}</th>
-              <th className="py-3 px-5 text-right">{t('thAction')}</th>
+            <tr className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/60 text-[11px] font-semibold uppercase tracking-wider text-[var(--cust-muted,#52525b)]">
+              <th className="py-3 px-3 xl:px-4">{t('thCampaign')}</th>
+              <th className="py-3 px-2.5 xl:px-3">{t('thSchedule')}</th>
+              <th className="py-3 px-2.5 xl:px-3">{t('thScale')}</th>
+              <th className="py-3 px-2.5 xl:px-3">{t('thProgress')}</th>
+              <th className="py-3 px-2.5 xl:px-3">{t('thStatus')}</th>
+              <th className="py-3 px-3 xl:px-4 text-right">{t('thAction')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[var(--cust-border,#e4e4e7)]">
             {paginatedCampaigns.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-500">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-2">
+                <td colSpan={6} className="py-12 text-center text-[var(--cust-muted,#52525b)]">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--cust-surface-2,#f1f1f3)] mb-2">
                     <Search className="h-5 w-5" />
                   </div>
-                  <p className="text-sm font-medium text-slate-700">{t('emptyTitle')}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {t('emptyDesc')}
-                  </p>
+                  <p className="text-sm font-medium text-[var(--cust-fg,#18181b)]">{t('emptyTitle')}</p>
+                  <p className="text-xs text-[var(--cust-muted,#52525b)] mt-0.5">{t('emptyDesc')}</p>
                 </td>
               </tr>
             ) : (
@@ -187,110 +237,99 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
                 const isDraft = c.status === CampaignStatus.DRAFT;
 
                 return (
-                  <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
-                    {/* Cột 1: Chiến dịch */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                          <Briefcase className="h-5 w-5" />
+                  <tr key={c.id} className="hover:bg-[var(--cust-hover,#f0f0f3)]/40 transition-colors">
+                    <td className="py-3.5 px-3 xl:px-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="hidden xl:flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-fg,#18181b)]">
+                          <Briefcase className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
                           <Link
                             href={isDraft ? `/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}` : `/campaigns/${c.id}`}
-                            className="font-semibold text-slate-900 hover:text-blue-600 transition-colors truncate block max-w-xs sm:max-w-sm"
+                            className="font-semibold text-[var(--cust-fg,#18181b)] hover:underline truncate block max-w-[140px] xl:max-w-[220px]"
                           >
                             {c.title}
                           </Link>
-                          <p className="text-xs text-slate-500 truncate max-w-xs">{c.companyName || c.brandName}</p>
+                          <p className="text-xs text-[var(--cust-muted,#52525b)] truncate max-w-[140px] xl:max-w-[220px]">
+                            {c.companyName || c.brandName}
+                          </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Cột 2: Thời gian */}
-                    <td className="py-4 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span>
-                          {formatDate(c.startDate, locale)} – {formatDate(c.endDate, locale)}
+                    <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap">
+                      <div className="flex items-start xl:items-center gap-1.5 text-xs text-[var(--cust-muted,#52525b)] tabular-nums">
+                        <Calendar className="h-3.5 w-3.5 shrink-0 mt-0.5 xl:mt-0" />
+                        <span className="flex flex-col xl:flex-row xl:gap-1 leading-tight">
+                          <span>{formatDate(c.startDate, locale)}</span>
+                          <span>– {formatDate(c.endDate, locale)}</span>
                         </span>
                       </div>
                     </td>
 
-                    {/* Cột 3: Quy mô */}
-                    <td className="py-4 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-3 text-xs text-slate-600">
-                        <div className="flex items-center gap-1">
-                          <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap">
+                      <div className="flex flex-col gap-1 text-xs text-[var(--cust-muted,#52525b)] tabular-nums leading-tight">
+                        <span className="inline-flex items-center gap-1">
+                          <Building2 className="h-3 w-3 shrink-0" />
                           <span>{t('locationsCount', { count: c.locationCount })}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Store className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Store className="h-3 w-3 shrink-0" />
                           <span>{t('boothsCount', { count: c.boothCount })}</span>
-                        </div>
+                        </span>
                       </div>
                     </td>
 
-                    {/* Cột 4: Tiến độ */}
-                    <td className="py-4 px-4 whitespace-nowrap min-w-[150px]">
+                    <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap min-w-[125px]">
                       {isDraft ? (
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                               {t('setupStep', { step: c.wizardStep || 1 })}
                             </span>
-                            <span className="text-[11px] text-slate-500 font-medium">
+                            <span className="text-[11px] text-[var(--cust-muted,#52525b)] font-medium tabular-nums">
                               {c.setupProgress}%
                             </span>
                           </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--cust-surface-2,#f1f1f3)]">
                             <div
-                              className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                              className="h-full rounded-full bg-[#18181b] transition-all duration-300"
                               style={{ width: `${Math.max(c.setupProgress, 10)}%` }}
                             />
                           </div>
                         </div>
                       ) : (
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                               {t('operating')}
                             </span>
-                            <span className="text-[11px] text-slate-500 font-medium">
+                            <span className="text-[11px] text-[var(--cust-muted,#52525b)] font-medium tabular-nums">
                               100%
                             </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
-                            <div className="h-full rounded-full bg-emerald-500 w-full" />
+                            <div className="h-full rounded-full bg-emerald-600 w-full" />
                           </div>
                         </div>
                       )}
                     </td>
 
-                    {/* Cột 5: Trạng thái */}
-                    <td className="py-4 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-2.5 xl:px-3 whitespace-nowrap">
                       <StatusBadge status={c.status} />
                     </td>
 
-                    {/* Cột 6: Hành động */}
-                    <td className="py-4 px-5 text-right whitespace-nowrap">
+                    <td className="py-3.5 px-3 xl:px-4 text-right whitespace-nowrap">
                       {isDraft ? (
                         <Link href={`/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}`}>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs h-8 gap-1.5 border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 hover:border-blue-300 font-medium cursor-pointer"
-                          >
+                          <Button size="sm" className="text-xs h-8 gap-1 px-2.5">
                             {t('btnContinueStep', { step: c.wizardStep || 1 })}
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Button>
                         </Link>
                       ) : (
                         <Link href={`/campaigns/${c.id}`}>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs h-8 gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
-                          >
+                          <Button variant="outline" size="sm" className="text-xs h-8 gap-1 px-2.5">
                             {t('btnOpenWorkspace')}
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Button>
@@ -307,8 +346,8 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
 
       {/* 3. Pagination Footer */}
       {filteredCampaigns.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-3.5 border-t border-slate-100 text-xs text-slate-500 bg-slate-50/40">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-3.5 border-t border-[var(--cust-border,#e4e4e7)] text-xs text-[var(--cust-muted,#52525b)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
+          <div className="tabular-nums">
             {t('showingRange', {
               from: Math.min(filteredCampaigns.length, (currentPage - 1) * itemsPerPage + 1),
               to: Math.min(filteredCampaigns.length, currentPage * itemsPerPage),
@@ -320,7 +359,7 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 text-slate-600 cursor-pointer"
+              className="h-8 w-8"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             >
@@ -336,10 +375,10 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
                   type="button"
                   onClick={() => setCurrentPage(page)}
                   className={cn(
-                    'h-8 w-8 rounded-md text-xs font-medium transition-colors cursor-pointer',
+                    'h-8 w-8 rounded-xl text-xs font-medium transition-colors cursor-pointer tabular-nums',
                     isActive
-                      ? 'bg-blue-600 text-white font-semibold'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-[#18181b] text-white font-semibold'
+                      : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
                   )}
                 >
                   {page}
@@ -350,7 +389,7 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 text-slate-600 cursor-pointer"
+              className="h-8 w-8"
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             >

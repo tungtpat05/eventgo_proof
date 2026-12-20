@@ -1,5 +1,4 @@
 import React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 
 interface CampaignStatsCardsProps {
   totalCampaigns: number;
@@ -19,70 +18,58 @@ export function CampaignStatsCards({
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {/* 1. Tổng chiến dịch */}
-      <Card className="border border-slate-200 shadow-xs bg-white">
-        <CardContent className="p-5">
-          <p className="text-xs font-medium text-slate-500">Tổng chiến dịch</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-slate-900">{totalCampaigns}</span>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">Trong năm {currentYear}</p>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cust-border,#e4e4e7)] overflow-hidden">
+      <div className="p-4 sm:p-5">
+        <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">Tổng chiến dịch</p>
+        <div className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] tabular-nums">
+          {totalCampaigns}
+        </div>
+        <p className="mt-1 text-xs text-[var(--cust-muted,#52525b)]">Trong năm {currentYear}</p>
+      </div>
 
-      {/* 2. Đang hoạt động */}
-      <Card className="border border-slate-200 shadow-xs bg-white">
-        <CardContent className="p-5">
-          <p className="text-xs font-medium text-slate-500">Đang hoạt động</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-slate-900">{activeCampaigns}</span>
+      <div className="p-4 sm:p-5">
+        <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">Đang hoạt động</p>
+        <div className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] tabular-nums">
+          {activeCampaigns}
+        </div>
+        {activeCampaigns > 0 ? (
+          <div className="mt-1 flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            Vận hành ổn định
           </div>
-          {activeCampaigns > 0 ? (
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Vận hành ổn định
-            </div>
-          ) : (
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-              Chưa có chiến dịch chạy
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        ) : (
+          <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--cust-muted,#52525b)] font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-zinc-300" />
+            Chưa có chiến dịch chạy
+          </div>
+        )}
+      </div>
 
-      {/* 3. Chờ thiết lập */}
-      <Card className="border border-slate-200 shadow-xs bg-white">
-        <CardContent className="p-5">
-          <p className="text-xs font-medium text-slate-500">Chờ thiết lập</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-slate-900">{draftCampaigns}</span>
+      <div className="p-4 sm:p-5">
+        <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">Chờ thiết lập</p>
+        <div className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] tabular-nums">
+          {draftCampaigns}
+        </div>
+        {draftCampaigns > 0 ? (
+          <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-700 font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+            Cần tiếp tục hoàn thiện
           </div>
-          {draftCampaigns > 0 ? (
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-amber-600 font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Cần tiếp tục hoàn thiện
-            </div>
-          ) : (
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-              Không có bản nháp
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        ) : (
+          <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--cust-muted,#52525b)] font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-zinc-300" />
+            Không có bản nháp
+          </div>
+        )}
+      </div>
 
-      {/* 4. Tổng số booth */}
-      <Card className="border border-slate-200 shadow-xs bg-white">
-        <CardContent className="p-5">
-          <p className="text-xs font-medium text-slate-500">Tổng số booth</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-slate-900">{totalBooths}</span>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">Tại {totalLocations} địa điểm</p>
-        </CardContent>
-      </Card>
+      <div className="p-4 sm:p-5">
+        <p className="text-xs font-medium text-[var(--cust-muted,#52525b)]">Tổng số booth</p>
+        <div className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] tabular-nums">
+          {totalBooths}
+        </div>
+        <p className="mt-1 text-xs text-[var(--cust-muted,#52525b)]">Tại {totalLocations} địa điểm</p>
+      </div>
     </div>
   );
 }

@@ -7,7 +7,19 @@
     "reports": "Báo cáo nghiệm thu",
     "systemAdmin": "Quản trị hệ thống",
     "pricingPlans": "Gói cước & Đăng ký",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "operationsGroup": "Vận hành",
+    "accountGroup": "Tài khoản & Gói",
+    "shortDashboard": "Tổng quan",
+    "shortCampaigns": "Chiến dịch",
+    "shortSupervision": "Hiện trường",
+    "shortApprovals": "Duyệt",
+    "shortReports": "Báo cáo",
+    "workspaceRoot": "Không gian làm việc",
+    "collapseSidebar": "Thu gọn thanh bên",
+    "expandSidebar": "Mở rộng thanh bên",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu"
   },
   "brand": {
     "title": "EventGo Proof",

@@ -33,7 +33,7 @@ import { CameraUploader, CapturedPhoto } from '@/features/evidence/components/ca
 import { submitEvidenceAction } from '@/features/submissions/actions/submission-actions';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/shared/status-badge';
 
 interface BoothSupervisionCardProps {
@@ -64,7 +64,6 @@ export function BoothSupervisionCard({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Xem chi tiết bằng chứng đã nộp
   const [mounted, setMounted] = useState(false);
   const [viewSubmission, setViewSubmission] = useState<Submission | null>(null);
   const [viewChecklistItem, setViewChecklistItem] = useState<ChecklistItem | null>(null);
@@ -93,13 +92,11 @@ export function BoothSupervisionCard({
   const handleOpenView = (sub: Submission, item: ChecklistItem) => {
     setViewSubmission(sub);
     setViewChecklistItem(item);
-    // Nhóm rounds để lấy round mới nhất làm mặc định
     const rSet = new Set<number>((sub.evidence || []).map((e) => e.roundNumber || 1));
     const maxR = rSet.size > 0 ? Math.max(...Array.from(rSet)) : sub.currentRound || 1;
     setSelectedViewRound(maxR);
   };
 
-  // Nhóm danh sách ảnh của bài nộp theo round_number
   const viewRoundsMap = useMemo(() => {
     const map = new Map<number, Evidence[]>();
     (viewSubmission?.evidence || []).forEach((evi) => {
@@ -154,15 +151,14 @@ export function BoothSupervisionCard({
   };
 
   return (
-    <Card className="border-slate-200 shadow-xs overflow-hidden">
-      {/* Lightbox phóng to ảnh chất lượng cao đưa thẳng lên document.body với z-index tuyệt đối */}
+    <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)] overflow-hidden">
       {mounted && activeZoomUrl && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           onClick={() => setActiveZoomUrl(null)}
           style={{ zIndex: 99999 }}
-          className="fixed inset-0 bg-black/95 flex flex-col items-center justify-center p-4 backdrop-blur-md cursor-pointer animate-in fade-in duration-200"
+          className="fixed inset-0 bg-black/92 flex flex-col items-center justify-center p-4 backdrop-blur-xs cursor-pointer"
         >
           <button
             type="button"
@@ -170,10 +166,10 @@ export function BoothSupervisionCard({
               e.stopPropagation();
               setActiveZoomUrl(null);
             }}
-            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
             title="Đóng"
           >
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5" />
           </button>
           <div
             onClick={(e) => e.stopPropagation()}
@@ -183,9 +179,9 @@ export function BoothSupervisionCard({
             <img
               src={activeZoomUrl}
               alt="Bằng chứng hiện trường phóng to"
-              className="max-h-[80vh] max-w-[90vw] object-contain rounded-lg shadow-2xl border border-white/10"
+              className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl border border-white/15"
             />
-            <p className="text-center text-xs text-white/80 mt-3 font-medium">
+            <p className="text-center text-xs text-white/85 mt-3 font-medium">
               {t('lightboxClose')}
             </p>
           </div>
@@ -194,34 +190,34 @@ export function BoothSupervisionCard({
       )}
 
       {/* Header Booth */}
-      <CardHeader className="bg-slate-50/70 border-b border-slate-100 py-3 px-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+      <CardHeader className="bg-[var(--cust-surface-2,#f1f1f3)]/65 border-b border-[var(--cust-border,#e4e4e7)] py-3.5 px-4 sm:px-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-8.5 w-8.5 rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] flex items-center justify-center shrink-0">
               <Store className="h-4 w-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-sm font-bold text-slate-900">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <CardTitle className="text-sm font-bold text-[var(--cust-fg,#18181b)] truncate">
                   {booth.name}
                 </CardTitle>
-                <Badge variant="outline" className="text-[10px] font-mono text-slate-500">
+                <Badge variant="outline" className="text-[10px] font-mono">
                   {booth.code}
                 </Badge>
               </div>
-              <p className="text-xs text-slate-500 truncate max-w-sm">
+              <p className="text-xs text-[var(--cust-muted,#52525b)] truncate mt-0.5">
                 {locationName} • {locationAddress}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-700">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs font-semibold text-[var(--cust-fg,#18181b)] tabular-nums">
               {t('boothCardPassed', { approved: approvedCount, total: totalCount })}
             </span>
-            <div className="w-20 bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div className="w-20 bg-[var(--cust-surface,#ffffff)] border border-[var(--cust-border,#e4e4e7)] rounded-full h-2 overflow-hidden">
               <div
-                className="bg-emerald-500 h-2 rounded-full transition-all duration-300"
+                className="bg-emerald-600 h-2 rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -229,14 +225,14 @@ export function BoothSupervisionCard({
         </div>
       </CardHeader>
 
-      {/* Danh sách tiêu chí Checklist */}
-      <CardContent className="p-4 space-y-3">
+      {/* Checklist Items */}
+      <CardContent className="p-4 sm:p-5 space-y-3">
         {checklistItems.length === 0 ? (
-          <p className="text-xs text-slate-400 italic py-2">
+          <p className="text-xs text-[var(--cust-muted,#52525b)] italic py-2">
             {t('boothCardEmptyChecklist')}
           </p>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[var(--cust-border,#e4e4e7)]">
             {checklistItems.map((item, idx) => {
               const sub = submissionByChecklist.get(item.id);
               const status = sub?.status || 'DRAFT';
@@ -244,41 +240,40 @@ export function BoothSupervisionCard({
               return (
                 <div
                   key={item.id}
-                  className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
                 >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-800">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs sm:text-[13px] font-semibold text-[var(--cust-fg,#18181b)]">
                         #{idx + 1}. {item.title}
                       </span>
                       {status === 'APPROVED' && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           <CheckCircle2 className="h-3 w-3" /> {t('statusApproved')}
                         </span>
                       )}
                       {status === 'SUBMITTED' && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                           <Clock className="h-3 w-3" /> {t('statusSubmitted')}
                         </span>
                       )}
                       {status === 'NEEDS_REVISION' && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-800 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                           <AlertCircle className="h-3 w-3" /> {t('statusNeedsRevision')}
                         </span>
                       )}
                       {status === 'DRAFT' && (
-                        <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-medium text-[var(--cust-muted,#52525b)] bg-[var(--cust-surface-2,#f1f1f3)] px-2 py-0.5 rounded-full">
                           {t('statusDraft')}
                         </span>
                       )}
                     </div>
                     {item.description && (
-                      <p className="text-[11px] text-slate-400">{item.description}</p>
+                      <p className="text-xs text-[var(--cust-muted,#52525b)] leading-relaxed">{item.description}</p>
                     )}
 
-                    {/* Hiển thị lý do yêu cầu sửa nếu có */}
                     {status === 'NEEDS_REVISION' && sub?.history?.[0]?.notes && (
-                      <div className="mt-1 p-2 rounded bg-red-50 border border-red-100 text-[11px] text-red-700">
+                      <div className="mt-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
                         <strong>{t('approverNotesLabel')}</strong> {sub.history[0].notes}
                       </div>
                     )}
@@ -287,12 +282,12 @@ export function BoothSupervisionCard({
                   <div className="flex items-center gap-2 shrink-0">
                     {sub && sub.evidence && sub.evidence.length > 0 && (
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => handleOpenView(sub, item)}
-                        className="h-8 text-xs text-slate-600 hover:text-slate-900 gap-1.5 cursor-pointer bg-slate-50 hover:bg-slate-100 border border-slate-200/80"
+                        className="h-8.5 text-xs gap-1.5"
                       >
-                        <Eye className="h-3.5 w-3.5 text-blue-600" />
+                        <Eye className="h-3.5 w-3.5" />
                         {t('btnViewEvidence', { count: sub.evidence.length })}
                       </Button>
                     )}
@@ -300,12 +295,9 @@ export function BoothSupervisionCard({
                     {status !== 'APPROVED' && (
                       <Button
                         size="sm"
+                        variant={status === 'NEEDS_REVISION' ? 'destructive' : 'default'}
                         onClick={() => handleOpenSubmit(item)}
-                        className={`h-8 text-xs gap-1.5 cursor-pointer ${
-                          status === 'NEEDS_REVISION'
-                            ? 'bg-red-600 hover:bg-red-700 text-white'
-                            : 'bg-blue-600 hover:bg-blue-700 text-white'
-                        }`}
+                        className="h-8.5 text-xs gap-1.5"
                       >
                         <Camera className="h-3.5 w-3.5" />
                         {status === 'DRAFT' ? t('btnCapture') : t('btnRecapture')}
@@ -323,11 +315,11 @@ export function BoothSupervisionCard({
       <Dialog open={Boolean(activeItem)} onOpenChange={(open: boolean) => !open && setActiveItem(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Camera className="h-5 w-5 text-blue-600" />
+            <DialogTitle className="text-base font-bold text-[var(--cust-fg,#18181b)] flex items-center gap-2">
+              <Camera className="h-5 w-5" />
               {t('modalSubmitTitle', { title: activeItem?.title || '' })}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[var(--cust-muted,#52525b)]">
               {t('modalSubmitDesc', { booth: booth.name, location: locationName })}
             </DialogDescription>
           </DialogHeader>
@@ -335,19 +327,19 @@ export function BoothSupervisionCard({
           {activeItem && (
             <form onSubmit={handleSubmit} className="space-y-4 py-2">
               {errorMessage && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800">
                   {errorMessage}
                 </div>
               )}
 
               {activeItem.description && (
-                <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-lg text-xs text-blue-800">
+                <div className="p-3 bg-[var(--cust-surface-2,#f1f1f3)] border border-[var(--cust-border,#e4e4e7)] rounded-xl text-xs text-[var(--cust-fg,#18181b)]">
                   <strong>{t('standardRequirementLabel')}</strong> {activeItem.description}
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase text-slate-700">
+                <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
                   {t('evidencePhotosLabel', { max: 5 })}
                 </label>
                 <CameraUploader
@@ -359,7 +351,7 @@ export function BoothSupervisionCard({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase text-slate-700">
+                <label className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
                   {t('fieldNotesLabel')}
                 </label>
                 <textarea
@@ -367,7 +359,7 @@ export function BoothSupervisionCard({
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
                   placeholder={t('fieldNotesPlaceholder')}
-                  className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600"
+                  className="flex w-full rounded-xl border border-[var(--cust-border-strong,#e4e4e7)] bg-white px-3 py-2 text-xs text-[var(--cust-fg,#18181b)] placeholder:text-[var(--cust-muted,#52525b)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cust-fg,#18181b)]/15"
                 />
               </div>
 
@@ -378,7 +370,6 @@ export function BoothSupervisionCard({
                   size="sm"
                   onClick={() => setActiveItem(null)}
                   disabled={isSubmitting}
-                  className="cursor-pointer"
                 >
                   {t('btnCancel')}
                 </Button>
@@ -390,7 +381,6 @@ export function BoothSupervisionCard({
                     photos.length === 0 ||
                     photos.some((p) => p.latitude === null || p.latitude === undefined || p.longitude === null || p.longitude === undefined)
                   }
-                  className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                 >
                   {isSubmitting ? t('btnSubmitting') : t('btnConfirmSubmit')}
                 </Button>
@@ -400,7 +390,7 @@ export function BoothSupervisionCard({
         </DialogContent>
       </Dialog>
 
-      {/* Modal Nâng Cao: Xem Chi Tiết Bằng Chứng, Phân Đợt Chụp & Audit Trail */}
+      {/* Modal Xem Chi Tiết Bằng Chứng */}
       <Dialog
         open={Boolean(viewSubmission)}
         onOpenChange={(open: boolean) => {
@@ -411,17 +401,15 @@ export function BoothSupervisionCard({
         }}
       >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader className="border-b border-slate-100 pb-3">
+          <DialogHeader className="border-b border-[var(--cust-border,#e4e4e7)] pb-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Eye className="h-5 w-5 text-blue-600" />
+              <DialogTitle className="text-base font-bold text-[var(--cust-fg,#18181b)] flex items-center gap-2">
+                <Eye className="h-5 w-5" />
                 {t('modalViewTitle')}
               </DialogTitle>
-              {viewSubmission && (
-                <StatusBadge status={viewSubmission.status} />
-              )}
+              {viewSubmission && <StatusBadge status={viewSubmission.status} />}
             </div>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-[var(--cust-muted,#52525b)]">
               {t('modalViewSubtitle', {
                 booth: booth.name,
                 criteria: viewChecklistItem?.title || '',
@@ -431,10 +419,9 @@ export function BoothSupervisionCard({
 
           {viewSubmission && (
             <div className="space-y-5 py-2">
-              {/* Bộ chọn Đợt chụp (Round Switcher Tabs) nếu có nhiều hơn 1 đợt */}
               {viewAvailableRounds.length > 1 && (
-                <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto">
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 px-2 uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 p-1 bg-[var(--cust-surface-2,#f1f1f3)] rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-x-auto">
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--cust-muted,#52525b)] px-2 uppercase tracking-wider shrink-0">
                     <Layers className="h-3.5 w-3.5" />
                     Đợt:
                   </div>
@@ -447,18 +434,26 @@ export function BoothSupervisionCard({
                         key={round}
                         type="button"
                         onClick={() => setSelectedViewRound(round)}
-                        className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                        className={cn(
+                          'flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap',
                           isSelected
-                            ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-bold'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                        }`}
+                            ? 'bg-[var(--cust-surface,#ffffff)] text-[var(--cust-fg,#18181b)] shadow-2xs font-semibold'
+                            : 'text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]'
+                        )}
                       >
                         <span>
                           {isLatest
                             ? t('roundTabLatest', { round })
                             : t('roundTabHistorical', { round })}
                         </span>
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}`}>
+                        <span
+                          className={cn(
+                            'text-[10px] px-1.5 py-0.5 rounded-full leading-none tabular-nums',
+                            isSelected
+                              ? 'bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] font-semibold'
+                              : 'bg-zinc-200 text-zinc-700'
+                          )}
+                        >
                           {count}
                         </span>
                       </button>
@@ -467,11 +462,10 @@ export function BoothSupervisionCard({
                 </div>
               )}
 
-              {/* Lưới hình ảnh bằng chứng của đợt đang chọn */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--cust-fg,#18181b)]">
                   <span>Ảnh bằng chứng thực tế ({currentRoundPhotos.length} ảnh)</span>
-                  <span className="text-[11px] text-slate-400 font-normal">
+                  <span className="text-[11px] text-[var(--cust-muted,#52525b)] font-normal">
                     Bấm vào ảnh để phóng to chi tiết
                   </span>
                 </div>
@@ -481,7 +475,7 @@ export function BoothSupervisionCard({
                     <div key={ev.id} className="space-y-1.5">
                       <div
                         onClick={() => setActiveZoomUrl(ev.imageUrl)}
-                        className="group relative aspect-video sm:aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100 cursor-pointer shadow-xs hover:border-blue-400 transition-all"
+                        className="group relative aspect-video sm:aspect-square rounded-xl overflow-hidden border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)] cursor-pointer hover:border-[var(--cust-fg,#18181b)]/40 transition-colors"
                         title="Bấm để phóng to"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -490,22 +484,21 @@ export function BoothSupervisionCard({
                           alt={t('photoIndex', { index: idx + 1 })}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
-                        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
+                        <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
                           <ZoomIn className="h-6 w-6" />
                         </div>
-                        <span className="absolute bottom-1.5 left-1.5 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">
+                        <span className="absolute bottom-1.5 left-1.5 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded-md font-medium">
                           {t('photoIndex', { index: idx + 1 })}
                         </span>
 
                         {ev.latitude !== null && ev.latitude !== undefined && (
-                          <span className="absolute bottom-1.5 right-1.5 bg-emerald-600/90 text-white text-[9px] px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5">
+                          <span className="absolute bottom-1.5 right-1.5 bg-emerald-700/95 text-white text-[9px] px-1.5 py-0.5 rounded-md font-medium flex items-center gap-0.5">
                             <MapPin className="h-2.5 w-2.5" />
                             GPS
                           </span>
                         )}
                       </div>
 
-                      {/* Tọa độ GPS & Link Google Maps */}
                       {ev.latitude !== null && ev.latitude !== undefined && (
                         <a
                           href={`https://www.google.com/maps?q=${ev.latitude},${ev.longitude}`}
@@ -515,7 +508,7 @@ export function BoothSupervisionCard({
                           className="inline-flex items-center gap-1 text-[11px] text-emerald-700 hover:text-emerald-800 font-medium truncate hover:underline"
                           title={`${ev.latitude.toFixed(6)}, ${ev.longitude?.toFixed(6)}`}
                         >
-                          <MapPin className="h-3 w-3 shrink-0 text-emerald-600" />
+                          <MapPin className="h-3 w-3 shrink-0" />
                           <span className="truncate">{tCam('viewOnMaps')}</span>
                           <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-70" />
                         </a>
@@ -525,26 +518,24 @@ export function BoothSupervisionCard({
                 </div>
               </div>
 
-              {/* Ghi chú hiện trường của Supervisor */}
               {viewSubmission.notes && (
-                <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-700 space-y-1">
-                  <div className="flex items-center gap-1 font-semibold text-slate-800">
-                    <FileText className="h-3.5 w-3.5 text-slate-500" />
+                <div className="p-3 bg-[var(--cust-surface-2,#f1f1f3)] border border-[var(--cust-border,#e4e4e7)] rounded-xl text-xs text-[var(--cust-fg,#18181b)] space-y-1">
+                  <div className="flex items-center gap-1.5 font-semibold">
+                    <FileText className="h-3.5 w-3.5 text-[var(--cust-muted,#52525b)]" />
                     {t('notesLabel')}
                   </div>
-                  <p className="text-slate-600">{viewSubmission.notes}</p>
+                  <p className="text-[var(--cust-muted,#52525b)]">{viewSubmission.notes}</p>
                 </div>
               )}
 
-              {/* Immutable Audit Trail: Lịch sử thẩm định & Phản hồi */}
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  <History className="h-4 w-4 text-slate-500" />
+              <div className="space-y-2.5 pt-3 border-t border-[var(--cust-border,#e4e4e7)]">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--cust-fg,#18181b)] uppercase tracking-wider">
+                  <History className="h-4 w-4 text-[var(--cust-muted,#52525b)]" />
                   {t('auditTrailTitle')}
                 </div>
 
                 {!viewSubmission.history || viewSubmission.history.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic py-1">
+                  <p className="text-xs text-[var(--cust-muted,#52525b)] italic py-1">
                     {t('noHistory')}
                   </p>
                 ) : (
@@ -556,52 +547,55 @@ export function BoothSupervisionCard({
                       return (
                         <div
                           key={h.id}
-                          className={`p-2.5 rounded-lg border text-xs space-y-1 ${
+                          className={cn(
+                            'p-3 rounded-xl border text-xs space-y-1',
                             isApproved
-                              ? 'bg-emerald-50/70 border-emerald-200/80'
+                              ? 'bg-emerald-50/75 border-emerald-200'
                               : isRevision
-                              ? 'bg-red-50/70 border-red-200/80'
-                              : 'bg-slate-50 border-slate-200'
-                          }`}
+                                ? 'bg-rose-50/75 border-rose-200'
+                                : 'bg-[var(--cust-surface-2,#f1f1f3)] border-[var(--cust-border,#e4e4e7)]'
+                          )}
                         >
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span
-                              className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded ${
+                              className={cn(
+                                'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full',
                                 isApproved
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : isRevision
-                                  ? 'bg-red-100 text-red-800'
-                                  : 'bg-slate-200 text-slate-700'
-                              }`}
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : 'bg-zinc-200 text-zinc-700'
+                              )}
                             >
                               {isApproved ? (
                                 <>
-                                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                                  <CheckCircle2 className="h-3 w-3" />
                                   {t('actionApproved')}
                                 </>
                               ) : isRevision ? (
                                 <>
-                                  <AlertCircle className="h-3 w-3 text-red-600" />
+                                  <AlertCircle className="h-3 w-3" />
                                   {t('actionRevision')}
                                 </>
                               ) : (
                                 t('actionRejected')
                               )}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-mono">
+                            <span className="text-[11px] text-[var(--cust-muted,#52525b)] font-mono">
                               {formatDateTime(h.createdAt, locale)}
                             </span>
                           </div>
 
                           {h.notes && (
                             <p
-                              className={`text-[11px] leading-relaxed ${
+                              className={cn(
+                                'text-xs leading-relaxed',
                                 isApproved
-                                  ? 'text-emerald-900'
+                                  ? 'text-emerald-950'
                                   : isRevision
-                                  ? 'text-red-900'
-                                  : 'text-slate-700'
-                              }`}
+                                    ? 'text-rose-950'
+                                    : 'text-[var(--cust-fg,#18181b)]'
+                              )}
                             >
                               {h.notes}
                             </p>

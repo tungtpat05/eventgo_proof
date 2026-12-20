@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { SelectMenu } from '@/components/ui/select-menu';
 import {
   Dialog,
   DialogContent,
@@ -70,7 +71,7 @@ export function BoothAssignmentDialog({
       {trigger ? (
         <div onClick={() => setOpen(true)}>{trigger}</div>
       ) : (
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-7 text-xs gap-1">
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-7.5 text-xs gap-1">
           <UserCheck className="h-3.5 w-3.5" />
           Phân công
         </Button>
@@ -79,56 +80,54 @@ export function BoothAssignmentDialog({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
               Phân công nhân sự cho {boothName}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800">
                 {error}
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">
                 Giám sát viên hiện trường (Supervisor)
               </label>
-              <select
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              <SelectMenu
                 value={supervisorId}
-                onChange={(e) => setSupervisorId(e.target.value)}
-              >
-                <option value="">-- Chưa phân công --</option>
-                {supervisors.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.fullName || s.email} ({s.email})
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-400">
+                onValueChange={setSupervisorId}
+                options={[
+                  { value: '', label: '-- Chưa phân công --' },
+                  ...supervisors.map((s) => ({
+                    value: s.id,
+                    label: `${s.fullName || s.email} (${s.email})`,
+                  })),
+                ]}
+              />
+              <p className="text-[11px] text-[var(--cust-muted,#52525b)]">
                 Supervisor sẽ chịu trách nhiệm chụp và nộp ảnh bằng chứng của gian hàng này.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">
                 Người phê duyệt (Approver)
               </label>
-              <select
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              <SelectMenu
                 value={approverId}
-                onChange={(e) => setApproverId(e.target.value)}
-              >
-                <option value="">-- Chưa phân công --</option>
-                {approvers.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fullName || a.email} ({a.email})
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-400">
+                onValueChange={setApproverId}
+                options={[
+                  { value: '', label: '-- Chưa phân công --' },
+                  ...approvers.map((a) => ({
+                    value: a.id,
+                    label: `${a.fullName || a.email} (${a.email})`,
+                  })),
+                ]}
+              />
+              <p className="text-[11px] text-[var(--cust-muted,#52525b)]">
                 Approver sẽ nhận thông báo duyệt khi Supervisor hoàn tất nghiệm thu.
               </p>
             </div>

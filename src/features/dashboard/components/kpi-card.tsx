@@ -19,26 +19,30 @@ export function KpiCard({
   colorVariant = 'blue',
 }: KpiCardProps) {
   const colorMap = {
-    blue: 'bg-blue-50 text-blue-600 border-blue-100',
-    emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    amber: 'bg-amber-50 text-amber-600 border-amber-100',
-    purple: 'bg-purple-50 text-purple-600 border-purple-100',
-    red: 'bg-red-50 text-red-600 border-red-100',
+    blue: 'bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-fg,#18181b)] border-[var(--cust-border,#e4e4e7)]',
+    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    amber: 'bg-amber-50 text-amber-800 border-amber-200',
+    purple: 'bg-[var(--cust-brand-tile,#e2f051)]/40 text-[var(--cust-fg,#18181b)] border-[#d3e140]',
+    red: 'bg-rose-50 text-rose-700 border-rose-200',
   };
 
   return (
-    <Card className="hover:shadow-md transition-shadow duration-200">
+    <Card className="transition-colors hover:border-[var(--cust-fg,#18181b)]/20">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <CardTitle className="text-xs font-medium text-[var(--cust-muted,#52525b)]">
           {title}
         </CardTitle>
-        <div className={cn('flex h-8 w-8 items-center justify-center rounded-lg border', colorMap[colorVariant])}>
+        <div className={cn('flex h-8 w-8 items-center justify-center rounded-xl border', colorMap[colorVariant])}>
           <Icon className="h-4 w-4" />
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tracking-tight text-slate-900">{value}</div>
-        {description && <p className="text-xs text-slate-500 mt-1">{description}</p>}
+        <div className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] tabular-nums">
+          {value}
+        </div>
+        {description && (
+          <p className="text-xs text-[var(--cust-muted,#52525b)] mt-1">{description}</p>
+        )}
       </CardContent>
     </Card>
   );

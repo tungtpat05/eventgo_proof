@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SelectMenu } from '@/components/ui/select-menu';
+import { CheckboxControl } from '@/components/ui/checkbox-control';
 import {
   CheckSquare,
   Copy,
@@ -58,10 +60,11 @@ export function Step3Checklists({
   const t = useTranslations('campaigns.wizard.step3');
   const tRoot = useTranslations();
 
-  // Active booth selector
+  // Active booth & selected template selector
   const [activeBoothId, setActiveBoothId] = useState<string>(() => {
     return allBooths[0]?.id || '';
   });
+  const [selectedTemplateCode, setSelectedTemplateCode] = useState<string>('');
 
   // Batch scope options: 'LOCATION' | 'ALL_CAMPAIGN' | 'CUSTOM'
   const [batchScope, setBatchScope] = useState<'LOCATION' | 'ALL_CAMPAIGN' | 'CUSTOM'>('LOCATION');
@@ -223,26 +226,25 @@ export function Step3Checklists({
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 rounded-xl bg-blue-600 text-white px-4 py-2.5 text-xs font-semibold shadow-lg flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
+        <div className="fixed top-5 right-5 z-50 rounded-xl bg-[#18181b] text-[#e2f051] px-4 py-2.5 text-xs font-semibold shadow-lg flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4" />
           {toastMessage}
         </div>
       )}
 
       {/* Main Checklist Config Card */}
-      <Card className="border border-slate-200 shadow-xs bg-white overflow-hidden">
-        {/* Card Header */}
-        <CardHeader className="border-b border-slate-100 bg-slate-50/40 p-4 sm:p-5">
+      <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)] bg-[var(--cust-surface,#ffffff)] overflow-hidden">
+        <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45 p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)]">
                 <CheckSquare className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-base font-bold text-slate-900 leading-tight">
+                <CardTitle className="text-base font-bold text-[var(--cust-fg,#18181b)] leading-tight">
                   {t('headerTitle')}
                 </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
+                <CardDescription className="text-xs text-[var(--cust-muted,#52525b)]">
                   {t('headerDesc')}
                 </CardDescription>
               </div>
@@ -267,42 +269,37 @@ export function Step3Checklists({
           {/* ========================================================================= */}
           {/* 1. THANH CHỌN NGỮ CẢNH: ÁP DỤNG CHO & MẪU CHECKLIST */}
           {/* ========================================================================= */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--cust-surface-2,#f1f1f3)]/70 p-4 rounded-xl border border-[var(--cust-border,#e4e4e7)]">
             {/* Áp dụng cho */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">{t('applyFor')}</label>
-              <select
+              <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">{t('applyFor')}</label>
+              <SelectMenu
+                size="sm"
                 value={activeBoothId}
-                onChange={(e) => setActiveBoothId(e.target.value)}
-                className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                {allBooths.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.locationName} / {b.name} ({t('criteriaCount', { count: b.checklistCount })})
-                  </option>
-                ))}
-              </select>
+                onValueChange={setActiveBoothId}
+                options={allBooths.map((b) => ({
+                  value: b.id,
+                  label: `${b.locationName} / ${b.name} (${t('criteriaCount', { count: b.checklistCount })})`,
+                }))}
+              />
             </div>
 
             {/* Dùng mẫu checklist */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">{t('useTemplate')}</label>
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) handleSelectTemplate(e.target.value);
+              <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">{t('useTemplate')}</label>
+              <SelectMenu
+                size="sm"
+                value={selectedTemplateCode}
+                placeholder={t('selectTemplatePlaceholder')}
+                onValueChange={(val) => {
+                  setSelectedTemplateCode(val);
+                  if (val) handleSelectTemplate(val);
                 }}
-                className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <option value="" disabled>
-                  {t('selectTemplatePlaceholder')}
-                </option>
-                {localizedTemplates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.code}>
-                    {tpl.name} ({t('criteriaCount', { count: tpl.items.length })})
-                  </option>
-                ))}
-              </select>
+                options={localizedTemplates.map((tpl) => ({
+                  value: tpl.code,
+                  label: `${tpl.name} (${t('criteriaCount', { count: tpl.items.length })})`,
+                }))}
+              />
             </div>
           </div>
 
@@ -324,7 +321,7 @@ export function Step3Checklists({
                 type="button"
                 size="sm"
                 onClick={() => setShowAddModal(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 gap-1.5 font-semibold"
+                className="text-xs h-8.5 gap-1.5 font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {t('addCriterion')}
@@ -408,14 +405,14 @@ export function Step3Checklists({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Option 1: Tất cả booth tại địa điểm này */}
+              {/* Option 1 */}
               <div
                 onClick={() => setBatchScope('LOCATION')}
                 className={cn(
-                  'rounded-xl border p-3.5 cursor-pointer transition-all bg-white select-none',
+                  'rounded-xl border p-3.5 cursor-pointer transition-all bg-[var(--cust-surface,#ffffff)] select-none',
                   batchScope === 'LOCATION'
-                    ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-[#18181b] ring-2 ring-[#18181b]/15 bg-[var(--cust-brand-tile,#e2f051)]/15'
+                    : 'border-[var(--cust-border,#e4e4e7)] hover:border-[var(--cust-fg,#18181b)]/30'
                 )}
               >
                 <div className="flex items-center gap-2">
@@ -423,17 +420,17 @@ export function Step3Checklists({
                     className={cn(
                       'h-4 w-4 rounded-full border flex items-center justify-center',
                       batchScope === 'LOCATION'
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-300 bg-white'
+                        ? 'border-[#18181b] bg-[#18181b] text-white'
+                        : 'border-[var(--cust-border-strong,#e4e4e7)] bg-white'
                     )}
                   >
-                    {batchScope === 'LOCATION' && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                    {batchScope === 'LOCATION' && <div className="h-1.5 w-1.5 rounded-full bg-[#e2f051]" />}
                   </div>
-                  <span className="text-xs font-bold text-slate-900">
+                  <span className="text-xs font-bold text-[var(--cust-fg,#18181b)]">
                     {t('batchLocationTitle')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1 pl-6">
+                <p className="text-[11px] text-[var(--cust-muted,#52525b)] mt-1 pl-6">
                   {t('batchLocationDesc', {
                     count: activeBoothData?.location.booths.length || 0,
                     location: activeBoothData?.location.name || t('currentLocationFallback'),
@@ -441,14 +438,14 @@ export function Step3Checklists({
                 </p>
               </div>
 
-              {/* Option 2: Tất cả booth trong chiến dịch */}
+              {/* Option 2 */}
               <div
                 onClick={() => setBatchScope('ALL_CAMPAIGN')}
                 className={cn(
-                  'rounded-xl border p-3.5 cursor-pointer transition-all bg-white select-none',
+                  'rounded-xl border p-3.5 cursor-pointer transition-all bg-[var(--cust-surface,#ffffff)] select-none',
                   batchScope === 'ALL_CAMPAIGN'
-                    ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-[#18181b] ring-2 ring-[#18181b]/15 bg-[var(--cust-brand-tile,#e2f051)]/15'
+                    : 'border-[var(--cust-border,#e4e4e7)] hover:border-[var(--cust-fg,#18181b)]/30'
                 )}
               >
                 <div className="flex items-center gap-2">
@@ -456,17 +453,17 @@ export function Step3Checklists({
                     className={cn(
                       'h-4 w-4 rounded-full border flex items-center justify-center',
                       batchScope === 'ALL_CAMPAIGN'
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-300 bg-white'
+                        ? 'border-[#18181b] bg-[#18181b] text-white'
+                        : 'border-[var(--cust-border-strong,#e4e4e7)] bg-white'
                     )}
                   >
-                    {batchScope === 'ALL_CAMPAIGN' && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                    {batchScope === 'ALL_CAMPAIGN' && <div className="h-1.5 w-1.5 rounded-full bg-[#e2f051]" />}
                   </div>
-                  <span className="text-xs font-bold text-slate-900">
+                  <span className="text-xs font-bold text-[var(--cust-fg,#18181b)]">
                     {t('batchCampaignTitle')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1 pl-6">
+                <p className="text-[11px] text-[var(--cust-muted,#52525b)] mt-1 pl-6">
                   {t('batchCampaignDesc', {
                     boothCount: allBooths.length,
                     locCount: locations.length,
@@ -474,14 +471,14 @@ export function Step3Checklists({
                 </p>
               </div>
 
-              {/* Option 3: Chọn booth cụ thể */}
+              {/* Option 3 */}
               <div
                 onClick={() => setBatchScope('CUSTOM')}
                 className={cn(
-                  'rounded-xl border p-3.5 cursor-pointer transition-all bg-white select-none',
+                  'rounded-xl border p-3.5 cursor-pointer transition-all bg-[var(--cust-surface,#ffffff)] select-none',
                   batchScope === 'CUSTOM'
-                    ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-[#18181b] ring-2 ring-[#18181b]/15 bg-[var(--cust-brand-tile,#e2f051)]/15'
+                    : 'border-[var(--cust-border,#e4e4e7)] hover:border-[var(--cust-fg,#18181b)]/30'
                 )}
               >
                 <div className="flex items-center gap-2">
@@ -489,15 +486,15 @@ export function Step3Checklists({
                     className={cn(
                       'h-4 w-4 rounded-full border flex items-center justify-center',
                       batchScope === 'CUSTOM'
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-300 bg-white'
+                        ? 'border-[#18181b] bg-[#18181b] text-white'
+                        : 'border-[var(--cust-border-strong,#e4e4e7)] bg-white'
                     )}
                   >
-                    {batchScope === 'CUSTOM' && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                    {batchScope === 'CUSTOM' && <div className="h-1.5 w-1.5 rounded-full bg-[#e2f051]" />}
                   </div>
-                  <span className="text-xs font-bold text-slate-900">{t('batchCustomTitle')}</span>
+                  <span className="text-xs font-bold text-[var(--cust-fg,#18181b)]">{t('batchCustomTitle')}</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1 pl-6">
+                <p className="text-[11px] text-[var(--cust-muted,#52525b)] mt-1 pl-6">
                   {t('batchCustomDesc')}
                 </p>
               </div>
@@ -513,20 +510,21 @@ export function Step3Checklists({
                   {allBooths.map((b) => {
                     const isChecked = selectedCustomBoothIds.includes(b.id);
                     return (
-                      <label
+                      <div
                         key={b.id}
                         className={cn(
-                          'flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-colors',
+                          'flex items-center p-2 rounded-xl border text-xs transition-colors',
                           isChecked
-                            ? 'bg-blue-50 border-blue-300 text-blue-700 font-medium'
-                            : 'bg-white border-slate-200 text-slate-700'
+                            ? 'bg-[var(--cust-brand-tile,#e2f051)]/35 border-[#18181b] text-[var(--cust-fg,#18181b)] font-medium'
+                            : 'bg-[var(--cust-surface,#ffffff)] border-[var(--cust-border,#e4e4e7)] text-[var(--cust-fg,#18181b)]'
                         )}
                       >
-                        <input
-                          type="checkbox"
+                        <CheckboxControl
                           checked={isChecked}
-                          onChange={(e) => {
-                            if (e.target.checked) {
+                          label={b.name}
+                          className="w-full py-0 [&>span:last-child]:truncate [&>span:last-child]:text-xs"
+                          onCheckedChange={(checked) => {
+                            if (checked) {
                               setSelectedCustomBoothIds((prev) => [...prev, b.id]);
                             } else {
                               setSelectedCustomBoothIds((prev) =>
@@ -534,10 +532,8 @@ export function Step3Checklists({
                               );
                             }
                           }}
-                          className="rounded text-blue-600 focus:ring-blue-500"
                         />
-                        <span className="truncate">{b.name}</span>
-                      </label>
+                      </div>
                     );
                   })}
                 </div>
@@ -550,7 +546,7 @@ export function Step3Checklists({
                 size="sm"
                 onClick={handleApplyBatchScope}
                 isLoading={isLoading}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold h-8 px-4"
+                className="text-xs font-semibold h-8 px-4"
               >
                 {t('applyBatchBtn')}
               </Button>
@@ -603,34 +599,33 @@ export function Step3Checklists({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-800">{t('fieldCategory')}</label>
-                  <select
+                  <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">{t('fieldCategory')}</label>
+                  <SelectMenu
+                    size="sm"
                     value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as ChecklistCategory)}
-                    className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-800"
-                  >
-                    {Object.values(ChecklistCategory).map((cat) => (
-                      <option key={cat} value={cat}>
-                        {getChecklistCategoryLabel(cat, (k) => tRoot(k as any))}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={(val) => setNewCategory(val as ChecklistCategory)}
+                    options={Object.values(ChecklistCategory).map((cat) => ({
+                      value: cat,
+                      label: getChecklistCategoryLabel(cat, (k) => tRoot(k as any)),
+                    }))}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-800">{t('fieldLevel')}</label>
-                  <select
+                  <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">{t('fieldLevel')}</label>
+                  <SelectMenu
+                    size="sm"
                     value={newIsRequired ? 'true' : 'false'}
-                    onChange={(e) => setNewIsRequired(e.target.value === 'true')}
-                    className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-800"
-                  >
-                    <option value="true">{t('badgeRequired')}</option>
-                    <option value="false">{t('badgeOptional')}</option>
-                  </select>
+                    onValueChange={(val) => setNewIsRequired(val === 'true')}
+                    options={[
+                      { value: 'true', label: t('badgeRequired') },
+                      { value: 'false', label: t('badgeOptional') },
+                    ]}
+                  />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[var(--cust-border,#e4e4e7)]">
                 <Button
                   type="button"
                   variant="outline"
@@ -639,7 +634,7 @@ export function Step3Checklists({
                 >
                   {t('btnCancel')}
                 </Button>
-                <Button type="submit" size="sm" isLoading={isLoading} className="bg-blue-600 text-white">
+                <Button type="submit" size="sm" isLoading={isLoading}>
                   {t('btnSubmitAdd')}
                 </Button>
               </div>

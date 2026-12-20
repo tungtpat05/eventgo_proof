@@ -175,11 +175,13 @@ export function BillingView({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CreditCard className="h-6 w-6 text-blue-600" />
-            {t('title')}
+          <h1 className="text-2xl font-bold text-[var(--cust-fg,#18181b)] tracking-tight flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] shrink-0">
+              <CreditCard className="h-4.5 w-4.5" />
+            </span>
+            <span>{t('title')}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
             {t('subtitle')}
           </p>
         </div>
@@ -189,10 +191,10 @@ export function BillingView({
           size="sm"
           disabled={isRefreshing}
           onClick={handleRefresh}
-          className="gap-1.5 text-xs self-start sm:self-auto border-slate-300 cursor-pointer"
+          className="gap-1.5 text-xs self-start sm:self-auto"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 text-slate-500 ${isRefreshing ? 'animate-spin' : ''}`}
+            className={`h-3.5 w-3.5 text-[var(--cust-muted,#52525b)] ${isRefreshing ? 'animate-spin' : ''}`}
           />
           {t('btnRefresh')}
         </Button>

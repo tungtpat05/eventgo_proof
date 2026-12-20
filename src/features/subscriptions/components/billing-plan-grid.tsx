@@ -43,15 +43,15 @@ export function BillingPlanGrid({
   return (
     <div className="space-y-4">
       <div className="text-center max-w-xl mx-auto space-y-1.5">
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-bold text-[var(--cust-fg,#18181b)] tracking-tight">
           {t('title')}
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500">
+        <p className="text-sm text-[var(--cust-muted,#52525b)]">
           {t('subtitle')}
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6 pt-2">
+      <div className="grid md:grid-cols-3 gap-5 pt-3 items-stretch">
         {tiers.map((tier) => {
           const config =
             planConfigs.find((p) => p.tier === tier) || PLAN_CONFIGS[tier];
@@ -67,104 +67,108 @@ export function BillingPlanGrid({
             <Card
               key={tier}
               className={cn(
-                'relative flex flex-col justify-between rounded-2xl transition-all duration-200',
+                'relative flex flex-col justify-between rounded-2xl transition-colors',
                 isPro
-                  ? 'border-2 border-blue-600 shadow-lg shadow-blue-500/10'
-                  : 'border border-slate-200 hover:border-slate-300 shadow-xs',
-                isCurrent && 'ring-2 ring-blue-500/20'
+                  ? 'border border-[#18181b] bg-[#18181b] text-white shadow-[var(--cust-shadow-pop)]'
+                  : 'border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] text-[var(--cust-fg,#18181b)] hover:border-[var(--cust-fg,#18181b)]/25',
+                isCurrent && !isPro && 'ring-2 ring-[var(--cust-fg,#18181b)]/15'
               )}
             >
-              {/* Popular Badge */}
               {isPro && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                  <Badge className="bg-blue-600 hover:bg-blue-600 text-white font-bold text-[10px] tracking-wider uppercase px-3 py-1 shadow-sm">
+                <div className="absolute -top-3 left-5">
+                  <Badge variant="lime" className="font-semibold text-[10px] tracking-wider uppercase px-3 py-1">
                     {t('popularBadge')}
                   </Badge>
                 </div>
               )}
 
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg font-bold text-slate-900">
+              <CardHeader className="pb-4 pt-6">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className={cn('text-lg font-bold', isPro ? 'text-white' : 'text-[var(--cust-fg,#18181b)]')}>
                     {localizedName}
                   </CardTitle>
                   {isCurrent && (
-                    <Badge variant="outline" className="text-xs border-blue-300 bg-blue-50 text-blue-700 font-semibold">
+                    <Badge
+                      variant={isPro ? 'lime' : 'outline'}
+                      className="text-[11px] font-semibold"
+                    >
                       {t('currentPlan')}
                     </Badge>
                   )}
                 </div>
-                <CardDescription className="text-xs text-slate-500 min-h-[32px] mt-1">
+                <CardDescription className={cn('text-xs min-h-[32px] mt-1', isPro ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
                   {localizedDesc}
                 </CardDescription>
 
-                {/* Price Display */}
                 <div className="pt-3">
                   {config.priceMonthlyVnd > 0 ? (
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      <span className={cn('text-3xl font-bold tracking-tight tabular-nums', isPro ? 'text-white' : 'text-[var(--cust-fg,#18181b)]')}>
                         {config.priceMonthlyVnd.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')}
                       </span>
-                      <span className="text-xs font-semibold text-slate-500">{t('perMonth')}</span>
+                      <span className={cn('text-xs font-medium', isPro ? 'text-zinc-400' : 'text-[var(--cust-muted,#52525b)]')}>
+                        {t('perMonth')}
+                      </span>
                     </div>
                   ) : (
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                      <span className="text-3xl font-bold tracking-tight tabular-nums">
                         {t('freePrice')}
                       </span>
-                      <span className="text-xs font-semibold text-slate-500">{t('freeLabel')}</span>
+                      <span className="text-xs font-medium text-[var(--cust-muted,#52525b)]">
+                        {t('freeLabel')}
+                      </span>
                     </div>
                   )}
                 </div>
               </CardHeader>
 
-              {/* Features List */}
               <CardContent className="flex-1 pb-6 space-y-3">
-                <div className="pt-3 border-t border-slate-100 text-xs font-semibold text-slate-800">
+                <div
+                  className={cn(
+                    'pt-3 border-t text-xs font-semibold',
+                    isPro
+                      ? 'border-white/15 text-zinc-200'
+                      : 'border-[var(--cust-border,#e4e4e7)] text-[var(--cust-fg,#18181b)]'
+                  )}
+                >
                   {t('featuresHeading')}
                 </div>
-                <ul className="space-y-2.5 text-xs text-slate-600">
+                <ul className={cn('space-y-2.5 text-xs', isPro ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <span>
-                      {t('featureCampaigns', { count: config.maxActiveCampaigns })}
-                    </span>
+                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                    <span>{t('featureCampaigns', { count: config.maxActiveCampaigns })}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureBooths')}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureGps')}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureReview')}</span>
                   </li>
                   {isPro && (
-                    <li className="flex items-center gap-2 text-blue-700 font-semibold">
-                      <Sparkles className="h-4 w-4 text-blue-600 shrink-0" />
+                    <li className="flex items-center gap-2 text-[#e2f051] font-semibold">
+                      <Sparkles className="h-4 w-4 shrink-0" />
                       <span>{t('featureSupport')}</span>
                     </li>
                   )}
                 </ul>
               </CardContent>
 
-              {/* Action Button */}
-              <CardFooter className="pt-2">
+              <CardFooter className="pt-2 pb-6">
                 {tier === SubscriptionPlanTier.FREE ? (
-                  <Button
-                    variant="outline"
-                    className="w-full text-xs font-semibold h-10 border-slate-200 text-slate-600"
-                    disabled
-                  >
+                  <Button variant="outline" className="w-full h-10" disabled>
                     {isCurrent ? t('btnCurrent') : t('btnDefault')}
                   </Button>
                 ) : isLower ? (
                   <Button
                     variant="outline"
-                    className="w-full text-xs font-medium h-10 border-slate-200 text-slate-400 cursor-not-allowed"
+                    className="w-full h-10 cursor-not-allowed opacity-60"
                     disabled
                     title={t('btnLowerTooltip')}
                   >
@@ -172,23 +176,20 @@ export function BillingPlanGrid({
                   </Button>
                 ) : isCurrent ? (
                   <Button
+                    variant={isPro ? 'brand' : 'default'}
                     onClick={() => onSelectPlan(tier, localizedName, config.priceMonthlyVnd)}
-                    className="w-full text-xs font-semibold h-10 bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer"
+                    className="w-full h-10"
                   >
                     {t('btnRenew')}
                   </Button>
                 ) : (
                   <Button
+                    variant={isPro ? 'brand' : 'default'}
                     onClick={() => onSelectPlan(tier, localizedName, config.priceMonthlyVnd)}
-                    className={cn(
-                      'w-full text-xs font-semibold h-10 transition-all cursor-pointer shadow-xs',
-                      isPro
-                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                        : 'bg-slate-900 hover:bg-slate-800 text-white'
-                    )}
+                    className="w-full h-10 gap-1.5"
                   >
                     <span>{isHigher ? t('btnUpgrade', { name: localizedName }) : t('btnSubscribe', { name: localizedName })}</span>
-                    <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 )}
               </CardFooter>

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-primary: hsl(var(--primary));
@@ -27,85 +27,160 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 240 11% 96%;
+    --foreground: 240 6% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 6% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 240 6% 10%;
 
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 240 6% 10%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 228 14% 92%;
+    --secondary-foreground: 240 6% 10%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 240 5% 94%;
+    --muted-foreground: 240 5% 34%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 65 84% 63%;
+    --accent-foreground: 240 6% 10%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 345 83% 41%;
+    --destructive-foreground: 0 0% 100%;
 
-    --success: 142.1 76.2% 36.3%;
-    --success-foreground: 355.7 100% 97.3%;
+    --success: 162 84% 21%;
+    --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 48 96% 89%;
+    --warning: 32 81% 31%;
+    --warning-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 240 6% 10%;
 
-    --radius: 0.5rem;
-  }
+    --radius: 0.75rem;
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --success: 142.1 70.6% 45.3%;
-    --success-foreground: 144.9 80.4% 10%;
-
-    --warning: 38 92% 50%;
-    --warning-foreground: 48 96% 89%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    /* Customer & Marketing Option A tokens (Clean + Ink + Chartreuse Brand Tile) */
+    --cust-bg: #f4f4f6;
+    --cust-surface: #ffffff;
+    --cust-surface-hover: #f8f8fa;
+    --cust-surface-overlay: #ffffff;
+    --cust-fg: #18181b;
+    --cust-muted: #52525b;
+    --cust-border: #f0f0f3;
+    --cust-border-strong: #e4e4e7;
+    --cust-primary: #18181b;
+    --cust-primary-hover: #3f3f46;
+    --cust-primary-fg: #ffffff;
+    --cust-brand-tile: #e2f051;
+    --cust-brand-tile-hover: #d4e33c;
+    --cust-brand-ink: #18181b;
+    --cust-secondary: #e7e8ec;
+    --cust-secondary-hover: #d8dae0;
+    --cust-item-hover: #f1f1f3;
+    --cust-tab-selected: #e7e8ec;
+    --cust-success: #065f46;
+    --cust-success-bg: #ecfdf5;
+    --cust-warning: #92400e;
+    --cust-warning-bg: #fffbeb;
+    --cust-danger: #be123c;
+    --cust-danger-bg: #fff1f2;
+    --cust-danger-border: #fecdd3;
+    --cust-ring-focus: rgba(24, 24, 27, 0.14);
+    --cust-border-focus: #18181b;
+    --cust-shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.04), 0 2px 8px -2px rgb(0 0 0 / 0.05);
+    --cust-shadow-popover: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.06);
+    --cust-shadow-modal: 0 20px 25px -5px rgb(0 0 0 / 0.12), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   }
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background-color: var(--cust-bg, #f4f4f6);
+  color: var(--cust-fg, #18181b);
   font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+/* Remove default browser outline on click inside Customer surfaces; use custom focus rings */
+.customer-shell a:focus:not(:focus-visible),
+.customer-shell button:focus:not(:focus-visible),
+.customer-shell summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Thin subtle scrollbars within Customer surfaces */
+.customer-shell * {
+  --cust-scrollbar-thumb: transparent;
+}
+.customer-shell *:hover {
+  --cust-scrollbar-thumb: color-mix(in srgb, #18181b 16%, transparent);
+}
+.customer-shell ::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.customer-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.customer-shell ::-webkit-scrollbar-thumb {
+  background: var(--cust-scrollbar-thumb);
+  border-radius: 9999px;
+}
+.customer-shell ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, #18181b 34%, transparent);
+}
+
+.scrollbar-clean {
+  scrollbar-width: none;
+}
+.scrollbar-clean::-webkit-scrollbar {
+  display: none;
+}
+
+/* Right-edge scroll fade cue for horizontal mobile tab rails */
+.cust-scroll-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+@media (min-width: 1024px) {
+  .cust-scroll-fade {
+    mask-image: none;
+  }
+}
+
+/* Mobile drawer transitions: 500ms slide-in, 350ms slide-out */
+.cust-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgb(0 0 0 / 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cust-drawer-panel {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 46;
+  width: 272px;
+  max-width: calc(100vw - 56px);
+  background: var(--cust-surface);
+  box-shadow: var(--cust-shadow-modal);
+  translate: -100% 0;
+  transition: translate 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cust-drawer-wrap[data-open='true'] .cust-drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cust-drawer-wrap[data-open='true'] .cust-drawer-panel {
+  translate: 0 0;
+  transition-duration: 0.5s;
 }
 
 /* Safe area insets for mobile PWA standalone mode */

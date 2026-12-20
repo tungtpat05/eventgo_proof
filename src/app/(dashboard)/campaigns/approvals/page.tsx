@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { getApprovalCampaignsUseCase } from '@/application/use-cases/campaigns/get-approval-campaigns';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
@@ -10,7 +10,7 @@ import { CheckCheck, Clock, LayoutDashboard } from 'lucide-react';
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ApprovalCampaignList } from '@/features/campaigns/components/approval-campaign-list';
-import { CampaignRole, CampaignMemberStatus } from '@/domain/enums';
+import { CustomerApprovalListSkeleton } from '@/features/dashboard/components/customer-skeletons';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('operations.approvals');
@@ -20,10 +20,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function ApprovalCampaignsPage() {
-  const t = await getTranslations('operations.approvals');
-  const session = await getCurrentUserSession();
-  const campaigns = await getApprovalCampaignsUseCase();
+async function ApprovalCampaignsContent() {
+  const [t, session, campaigns] = await Promise.all([
+    getTranslations('operations.approvals'),
+    getCurrentUserSession(),
+    getApprovalCampaignsUseCase(),
+  ]);
 
   const subRepo = new SupabaseSubmissionRepository();
   const pendingSubmissions = session ? await subRepo.findPendingReviews(session.user.id) : [];
@@ -62,22 +64,24 @@ export default async function ApprovalCampaignsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
-            <CheckCheck className="h-6 w-6 text-emerald-600" />
-            {t('pageTitle')}
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] shrink-0">
+              <CheckCheck className="h-4.5 w-4.5" />
+            </span>
+            <span>{t('pageTitle')}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
             {t('pageSubtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {pendingSubmissions.length > 0 ? (
-            <Badge className="bg-amber-100 text-amber-800 border-amber-300 gap-1.5 font-bold text-xs py-1">
-              <Clock className="h-3.5 w-3.5 text-amber-600" />
+            <Badge className="bg-amber-50 text-amber-800 border-amber-200 gap-1.5 font-semibold text-xs py-1 px-3">
+              <Clock className="h-3.5 w-3.5 text-amber-700" />
               {t('pendingBadge', { count: pendingSubmissions.length })}
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-xs border-slate-200 text-slate-600 font-medium">
+            <Badge variant="outline" className="text-xs font-medium">
               {t('assignedCountBadge', { count: campaigns.length })}
             </Badge>
           )}
@@ -85,18 +89,18 @@ export default async function ApprovalCampaignsPage() {
       </div>
 
       {campaigns.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 p-10 sm:p-14 text-center bg-white shadow-2xs max-w-2xl mx-auto">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mb-4 border border-emerald-100">
-            <CheckCheck className="h-7 w-7" />
+        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-10 sm:p-14 text-center bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)] max-w-2xl mx-auto">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-fg,#18181b)] mb-4">
+            <CheckCheck className="h-6 w-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">{t('emptyTitle')}</h3>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
+          <h3 className="text-base font-bold text-[var(--cust-fg,#18181b)]">{t('emptyTitle')}</h3>
+          <p className="text-sm text-[var(--cust-muted,#52525b)] max-w-md mx-auto mt-1.5 leading-relaxed">
             {t('emptyDesc')}
           </p>
 
           <div className="mt-6 flex items-center justify-center">
             <Link href="/dashboard">
-              <Button size="sm" className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer font-medium px-4 h-9 shadow-xs">
+              <Button size="sm" className="gap-1.5 px-4 h-9">
                 <LayoutDashboard className="h-4 w-4" />
                 {t('btnBackDashboard')}
               </Button>
@@ -107,5 +111,13 @@ export default async function ApprovalCampaignsPage() {
         <ApprovalCampaignList campaigns={items} />
       )}
     </div>
+  );
+}
+
+export default function ApprovalCampaignsPage() {
+  return (
+    <Suspense fallback={<CustomerApprovalListSkeleton />}>
+      <ApprovalCampaignsContent />
+    </Suspense>
   );
 }
