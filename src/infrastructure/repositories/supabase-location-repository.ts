@@ -34,16 +34,18 @@ export class SupabaseLocationRepository implements LocationRepository {
 
   async findByCampaign(campaignId: string): Promise<Location[]> {
     const supabase = await createServerSupabaseClient();
-    const { data, error } = await supabase
-      .from('locations')
-      .select('*')
-      .eq('campaign_id', campaignId)
-      .order('name');
+    const boothRepo = new SupabaseBoothRepository();
+    const [{ data, error }, allBooths] = await Promise.all([
+      supabase
+        .from('locations')
+        .select('*')
+        .eq('campaign_id', campaignId)
+        .order('name'),
+      boothRepo.findByCampaign(campaignId),
+    ]);
     if (error) throw new Error(error.message);
     if (!data || data.length === 0) return [];
 
-    const boothRepo = new SupabaseBoothRepository();
-    const allBooths = await boothRepo.findByCampaign(campaignId);
     const boothsByLoc = new Map<string, typeof allBooths>();
     for (const b of allBooths) {
       const list = boothsByLoc.get(b.locationId) || [];

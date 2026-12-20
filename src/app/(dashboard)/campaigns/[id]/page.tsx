@@ -21,6 +21,54 @@ import { CampaignWorkspace } from '@/features/campaigns/components/workspace/cam
 import { getTranslations, getLocale } from 'next-intl/server';
 import { getRoleLabel } from '@/lib/i18n/enum-presenters';
 
+const BATCH_CHUNK_SIZE = 200;
+const POSTGREST_PAGE_SIZE = 1000;
+
+type PaginatedResult<T> = {
+  data: T[] | null;
+  count: number | null;
+  error: { message: string } | null;
+};
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+async function fetchAllRows<T>(
+  tableLabel: string,
+  fetchPage: (from: number, to: number) => PromiseLike<PaginatedResult<T>>,
+  pageSize = POSTGREST_PAGE_SIZE
+): Promise<T[]> {
+  const allRows: T[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, count, error } = await fetchPage(offset, offset + pageSize - 1);
+    if (error) throw new Error(error.message);
+
+    const page = data ?? [];
+    allRows.push(...page);
+    offset += page.length;
+
+    if (count != null) {
+      if (allRows.length >= count) {
+        return allRows;
+      }
+      if (page.length === 0) {
+        throw new Error(
+          `Incomplete paginated result for ${tableLabel}: received ${allRows.length} of ${count} rows`
+        );
+      }
+    } else if (page.length < pageSize) {
+      return allRows;
+    }
+  }
+}
+
 interface CampaignDetailPageProps {
   params: Promise<{ id: string }>;
 }
@@ -49,56 +97,41 @@ export default async function CampaignDetailPage({ params }: CampaignDetailPageP
     isManager ? memberRepo.findHistoryByCampaign(id) : Promise.resolve([]),
   ]);
 
-  // Compute operational stats
-  const supabase = createAdminSupabaseClient();
-  const locationIds = locations.map((l) => l.id);
-  let totalBooths = 0;
-  let missingStaffCount = 0;
-  let boothIds: string[] = [];
-
-  if (locationIds.length > 0) {
-    const { data: bData } = await supabase
-      .from('booths')
-      .select('id, location_id')
-      .in('location_id', locationIds);
-    totalBooths = bData?.length || 0;
-    boothIds = (bData || []).map((b) => b.id);
-  }
+  // Reuse enriched booths from locationRepo.findByCampaign to avoid duplicate queries
+  const allBooths = locations.flatMap((l) => l.booths || []);
+  const totalBooths = allBooths.length;
+  const boothIds = allBooths.map((b) => b.id);
+  const missingStaffCount = allBooths.filter(
+    (b) => !b.supervisorMemberId || !b.approverMemberId
+  ).length;
 
   let submittedCount = 0;
   let approvedCount = 0;
   let pendingReviewsCount = 0;
 
   if (boothIds.length > 0) {
-    const [{ count: subTotal }, { count: appTotal }, { count: revTotal }, { data: supAss }, { data: appAss }] =
-      await Promise.all([
-        supabase.from('submissions').select('*', { count: 'exact', head: true }).in('booth_id', boothIds),
-        supabase
-          .from('submissions')
-          .select('*', { count: 'exact', head: true })
-          .in('booth_id', boothIds)
-          .eq('status', SubmissionStatus.APPROVED),
-        supabase
-          .from('submissions')
-          .select('*', { count: 'exact', head: true })
-          .in('booth_id', boothIds)
-          .eq('status', SubmissionStatus.SUBMITTED),
-        supabase.from('booth_supervisor_assignments').select('booth_id').in('booth_id', boothIds),
-        supabase.from('booth_approver_assignments').select('booth_id').in('booth_id', boothIds),
-      ]);
+    const supabase = createAdminSupabaseClient();
+    const submissionChunks = await Promise.all(
+      chunkArray(boothIds, BATCH_CHUNK_SIZE).map((chunkIds) =>
+        fetchAllRows<{ status: SubmissionStatus }>('submissions', (from, to) =>
+          supabase
+            .from('submissions')
+            .select('status', { count: 'exact' })
+            .in('booth_id', chunkIds)
+            .order('id', { ascending: true })
+            .range(from, to)
+        )
+      )
+    );
 
-    submittedCount = subTotal || 0;
-    approvedCount = appTotal || 0;
-    pendingReviewsCount = revTotal || 0;
-
-    const supAssignedSet = new Set((supAss || []).map((s) => s.booth_id));
-    const appAssignedSet = new Set((appAss || []).map((a) => a.booth_id));
-
-    boothIds.forEach((bId) => {
-      if (!supAssignedSet.has(bId) || !appAssignedSet.has(bId)) {
-        missingStaffCount++;
+    for (const row of submissionChunks.flat()) {
+      submittedCount++;
+      if (row.status === SubmissionStatus.APPROVED) {
+        approvedCount++;
+      } else if (row.status === SubmissionStatus.SUBMITTED) {
+        pendingReviewsCount++;
       }
-    });
+    }
   }
 
   return (
