@@ -317,40 +317,56 @@ test('phase 10 admin portal components and pages are fully localized', () => {
   assert.ok(profileView.includes("useTranslations('admin.profile')"));
   assert.ok(!profileView.includes('>Thông Tin Cá Nhân Quản Trị Viên<'));
 
-  const dashboardPagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/dashboard/page.tsx');
-  const dashboardPage = fs.readFileSync(dashboardPagePath, 'utf8');
-  assert.ok(dashboardPage.includes("useTranslations('admin.dashboard')"));
-  assert.ok(!dashboardPage.includes('>Tổng Quan Hệ Thống<'));
+  const dashboardViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-dashboard-view.tsx');
+  const dashboardView = fs.readFileSync(dashboardViewPath, 'utf8');
+  assert.ok(dashboardView.includes("useTranslations('admin.dashboard')"));
+  assert.ok(!dashboardView.includes('>Tổng Quan Hệ Thống<'));
 
-  const plansPagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/plans/page.tsx');
-  const plansPage = fs.readFileSync(plansPagePath, 'utf8');
-  assert.ok(plansPage.includes("useTranslations('admin.plans')"));
-  assert.ok(!plansPage.includes('>Quản Lý Gói Thuê Bao & Bảng Giá<'));
+  const plansViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-plans-view.tsx');
+  const plansView = fs.readFileSync(plansViewPath, 'utf8');
+  assert.ok(plansView.includes("useTranslations('admin.plans')"));
+  assert.ok(!plansView.includes('>Quản Lý Gói Thuê Bao & Bảng Giá<'));
 
-  const subscriptionsPagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/subscriptions/page.tsx');
-  const subscriptionsPage = fs.readFileSync(subscriptionsPagePath, 'utf8');
-  assert.ok(subscriptionsPage.includes("useTranslations('admin.subscriptions')"));
-  assert.ok(!subscriptionsPage.includes('>Quản Lý Thuê Bao Khách Hàng<'));
+  const subscriptionsViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-subscriptions-view.tsx');
+  const subscriptionsView = fs.readFileSync(subscriptionsViewPath, 'utf8');
+  assert.ok(subscriptionsView.includes("useTranslations('admin.subscriptions')"));
+  assert.ok(!subscriptionsView.includes('>Quản Lý Thuê Bao Khách Hàng<'));
 
-  const txnsPagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/transactions/page.tsx');
-  const txnsPage = fs.readFileSync(txnsPagePath, 'utf8');
-  assert.ok(txnsPage.includes("useTranslations('admin.transactions')"));
-  assert.ok(!txnsPage.includes('>Lịch Sử Giao Dịch Toàn Hệ Thống<'));
+  const txnsViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-transactions-view.tsx');
+  const txnsView = fs.readFileSync(txnsViewPath, 'utf8');
+  assert.ok(txnsView.includes("useTranslations('admin.transactions')"));
+  assert.ok(!txnsView.includes('>Lịch Sử Giao Dịch Toàn Hệ Thống<'));
 
-  const paymentSettingsPath = path.resolve(process.cwd(), 'src/app/(admin)/admin/payment-settings/page.tsx');
-  const paymentSettings = fs.readFileSync(paymentSettingsPath, 'utf8');
-  assert.ok(paymentSettings.includes("useTranslations('admin.paymentSettings')"));
-  assert.ok(!paymentSettings.includes('>Cấu Hình Cổng Thanh Toán & Nhận Tiền<'));
+  const paymentSettingsViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-payment-settings-view.tsx');
+  const paymentSettingsView = fs.readFileSync(paymentSettingsViewPath, 'utf8');
+  assert.ok(paymentSettingsView.includes("useTranslations('admin.paymentSettings')"));
+  assert.ok(!paymentSettingsView.includes('>Cấu Hình Cổng Thanh Toán & Nhận Tiền<'));
 
-  const adminsPagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/admins/page.tsx');
-  const adminsPage = fs.readFileSync(adminsPagePath, 'utf8');
-  assert.ok(adminsPage.includes("useTranslations('admin.admins')"));
-  assert.ok(!adminsPage.includes('>Mời Quản Trị Viên Mới Qua Email<'));
+  const adminsViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-members-view.tsx');
+  const adminsView = fs.readFileSync(adminsViewPath, 'utf8');
+  assert.ok(adminsView.includes("useTranslations('admin.admins')"));
+  assert.ok(!adminsView.includes('>Mời Quản Trị Viên Mới Qua Email<'));
 
-  const templatesPagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/templates/page.tsx');
-  const templatesPage = fs.readFileSync(templatesPagePath, 'utf8');
-  assert.ok(templatesPage.includes("useTranslations('admin.templates')"));
-  assert.ok(!templatesPage.includes('>Chưa có bộ mẫu checklist nào<'));
+  const templatesViewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-templates-view.tsx');
+  const templatesView = fs.readFileSync(templatesViewPath, 'utf8');
+  assert.ok(templatesView.includes("useTranslations('admin.templates')"));
+  assert.ok(!templatesView.includes('>Chưa có bộ mẫu checklist nào<'));
+
+  const ssrAdminPages: Array<{ file: string; fetcher: string }> = [
+    { file: 'src/app/(admin)/admin/dashboard/page.tsx', fetcher: 'fetchAdminOverviewData' },
+    { file: 'src/app/(admin)/admin/plans/page.tsx', fetcher: 'fetchAdminPlanConfigsData' },
+    { file: 'src/app/(admin)/admin/subscriptions/page.tsx', fetcher: 'fetchAdminSubscriptionsData' },
+    { file: 'src/app/(admin)/admin/transactions/page.tsx', fetcher: 'fetchAdminTransactionsData' },
+    { file: 'src/app/(admin)/admin/payment-settings/page.tsx', fetcher: 'fetchPaymentGatewayConfigData' },
+    { file: 'src/app/(admin)/admin/templates/page.tsx', fetcher: 'fetchAdminChecklistTemplatesData' },
+    { file: 'src/app/(admin)/admin/admins/page.tsx', fetcher: 'fetchAdminMembersAndInvitesData' },
+  ];
+
+  for (const { file, fetcher } of ssrAdminPages) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), file), 'utf8');
+    assert.ok(!content.includes('useEffect'), `${file} must not use useEffect`);
+    assert.ok(content.includes(fetcher), `${file} must call ${fetcher}`);
+  }
 
   const newTemplatePagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/templates/new/page.tsx');
   const newTemplatePage = fs.readFileSync(newTemplatePagePath, 'utf8');

@@ -33,13 +33,19 @@ test('admin overview contracts: totalBooths is replaced by paidSubscribers in pa
   assert.ok(!actionsContent.includes("from('booths')"), "admin-actions.ts should not query 'booths' table");
   assert.ok(actionsContent.includes('paidSubscriptions'), 'admin-actions.ts must return paidSubscriptions');
 
+  const viewPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-dashboard-view.tsx');
+  const viewContent = fs.readFileSync(viewPath, 'utf8');
+
+  assert.ok(!viewContent.includes('kpiTotalBooths'), 'admin-dashboard-view.tsx should not reference kpiTotalBooths');
+  assert.ok(!viewContent.includes('totalBooths'), 'admin-dashboard-view.tsx should not reference totalBooths');
+  assert.ok(viewContent.includes('kpiPaidSubscribers'), 'admin-dashboard-view.tsx must reference kpiPaidSubscribers');
+  assert.ok(viewContent.includes('kpiConversionRateBadge'), 'admin-dashboard-view.tsx must reference kpiConversionRateBadge');
+
   const pagePath = path.resolve(process.cwd(), 'src/app/(admin)/admin/dashboard/page.tsx');
   const pageContent = fs.readFileSync(pagePath, 'utf8');
-
-  assert.ok(!pageContent.includes('kpiTotalBooths'), 'page.tsx should not reference kpiTotalBooths');
-  assert.ok(!pageContent.includes('totalBooths'), 'page.tsx should not reference totalBooths');
-  assert.ok(pageContent.includes('kpiPaidSubscribers'), 'page.tsx must reference kpiPaidSubscribers');
-  assert.ok(pageContent.includes('kpiConversionRateBadge'), 'page.tsx must reference kpiConversionRateBadge');
+  assert.ok(pageContent.includes('fetchAdminOverviewData'), 'dashboard/page.tsx must call fetchAdminOverviewData');
+  assert.ok(pageContent.includes('getCurrentUserSession'), 'dashboard/page.tsx must check getCurrentUserSession');
+  assert.ok(pageContent.includes('isSystemAdmin'), 'dashboard/page.tsx must guard isSystemAdmin');
 });
 
 test('admin i18n catalogs: contain kpiPaidSubscribers and removed booth KPIs', () => {
