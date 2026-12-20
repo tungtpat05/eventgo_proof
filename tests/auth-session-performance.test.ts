@@ -11,10 +11,10 @@ test('getCurrentUserSession verifies JWT locally via verifyClaimsWithTimeout and
 });
 
 test('assertSystemAdmin reuses session.user.isSystemAdmin without second profiles query and protects getChecklistTemplatesAction', () => {
-  const filePath = path.resolve(process.cwd(), 'src/features/admin/actions/admin-actions.ts');
-  const content = fs.readFileSync(filePath, 'utf8');
-  const assertBlockMatch = content.match(/async function assertSystemAdmin\(\)[\s\S]*?\r?\n\}/);
-  assert.ok(assertBlockMatch, 'assertSystemAdmin must exist');
+  const queriesPath = path.resolve(process.cwd(), 'src/features/admin/queries/admin-queries.ts');
+  const queriesContent = fs.readFileSync(queriesPath, 'utf8');
+  const assertBlockMatch = queriesContent.match(/export async function assertSystemAdmin\(\)[\s\S]*?\r?\n\}/);
+  assert.ok(assertBlockMatch, 'assertSystemAdmin must exist in admin-queries.ts');
   assert.ok(
     !assertBlockMatch[0].includes('adminRepo.isSystemAdmin'),
     'assertSystemAdmin must not re-query profiles via adminRepo.isSystemAdmin'
@@ -24,11 +24,25 @@ test('assertSystemAdmin reuses session.user.isSystemAdmin without second profile
     'assertSystemAdmin must check session.user.isSystemAdmin'
   );
 
-  const tplFnMatch = content.match(/export async function getChecklistTemplatesAction\(\)[\s\S]*?\r?\n\}/);
+  const fetchTplMatch = queriesContent.match(/export async function fetchAdminChecklistTemplatesData\(\)[\s\S]*?\r?\n\}/);
+  assert.ok(fetchTplMatch, 'fetchAdminChecklistTemplatesData must exist in admin-queries.ts');
+  assert.ok(
+    fetchTplMatch[0].includes('assertSystemAdmin()'),
+    'fetchAdminChecklistTemplatesData must call assertSystemAdmin()'
+  );
+
+  const actionsPath = path.resolve(process.cwd(), 'src/features/admin/actions/admin-actions.ts');
+  const actionsContent = fs.readFileSync(actionsPath, 'utf8');
+  assert.ok(
+    actionsContent.includes('assertSystemAdmin'),
+    'admin-actions.ts must import and reuse assertSystemAdmin'
+  );
+  const tplFnMatch = actionsContent.match(/export async function getChecklistTemplatesAction\(\)[\s\S]*?\r?\n\}/);
   assert.ok(tplFnMatch, 'getChecklistTemplatesAction must exist');
   assert.ok(
-    tplFnMatch[0].includes('assertSystemAdmin()'),
-    'getChecklistTemplatesAction must call assertSystemAdmin()'
+    tplFnMatch[0].includes('fetchAdminChecklistTemplatesData()') ||
+      tplFnMatch[0].includes('assertSystemAdmin()'),
+    'getChecklistTemplatesAction must enforce assertSystemAdmin() directly or via fetchAdminChecklistTemplatesData()'
   );
 });
 
