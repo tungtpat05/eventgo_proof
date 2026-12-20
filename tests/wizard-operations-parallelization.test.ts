@@ -7,7 +7,14 @@ import {
   hasSupabaseAuthCookie,
   verifyClaimsWithTimeout,
 } from '../src/infrastructure/supabase/auth-helpers';
-import { computeSubscriptionQuota } from '../src/application/use-cases/campaigns/get-campaign-wizard-data';
+import {
+  buildQuotaWave2Result,
+  computeSubscriptionQuota,
+} from '../src/application/use-cases/campaigns/get-campaign-wizard-data';
+import {
+  buildInviteRetryHref,
+  resolveInviteViewState,
+} from '../src/features/auth/utils/invite-state';
 
 function readProjectFile(relPath: string): string {
   return fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
@@ -104,7 +111,7 @@ test('getCampaignWizardDataUseCase parallelizes waves 1-3 and reuses shared pagi
   );
 });
 
-test('InviteAcceptancePage skips auth without cookie and parallelizes campaign lookup with verifyClaimsWithTimeout', () => {
+test('InviteAcceptancePage handles recoverable auth/campaign errors and skips auth without cookie', () => {
   const content = readProjectFile('src/app/auth/invite/page.tsx');
   assert.ok(
     content.includes('@/infrastructure/supabase/auth-helpers'),
@@ -129,23 +136,92 @@ test('InviteAcceptancePage skips auth without cookie and parallelizes campaign l
       promiseAllMatch[0].includes('verifyClaimsWithTimeout'),
     'InviteAcceptancePage must run campaigns lookup and verifyClaimsWithTimeout in the same Promise.all'
   );
+  assert.ok(
+    content.includes('resolveInviteViewState') &&
+      content.includes("viewState === 'recoverable_error'") &&
+      content.includes('campaignResult.error'),
+    'InviteAcceptancePage must check recoverable auth/campaign errors before rendering unauthenticated state'
+  );
+  assert.ok(
+    content.includes('buildInviteRetryHref') && content.includes("getTranslations('errors')"),
+    'InviteAcceptancePage must render a localized retry card preserving invite query params'
+  );
 });
 
-test('computeSubscriptionQuota preserves default fallback, clamps remainingSlots, and exempts ACTIVE campaigns', () => {
+test('getCampaignWizardDataUseCase uses buildQuotaWave2Result and checks profileResults errors', () => {
+  const content = readProjectFile(
+    'src/application/use-cases/campaigns/get-campaign-wizard-data.ts'
+  );
+  assert.ok(
+    content.includes('buildQuotaWave2Result('),
+    'Wave 2 quota fetch must delegate to buildQuotaWave2Result so activeCountRes.error is checked'
+  );
+  assert.ok(
+    /for \(const res of profileResults\)[\s\S]*?if \(res\.error\)\s+throw new Error\(`Lỗi tải thông tin thành viên:/.test(
+      content
+    ),
+    'Wave 3 must check profileResults errors explicitly'
+  );
+});
+
+test('buildQuotaWave2Result marks failed when activeCount query errors or returns null count', () => {
   assert.deepEqual(
+    buildQuotaWave2Result(
+      { plan: SubscriptionPlanTier.PRO },
+      { count: null, error: { message: 'timeout' } }
+    ),
+    {
+      planTier: SubscriptionPlanTier.PRO,
+      activeCount: 0,
+      failed: true,
+    }
+  );
+
+  assert.deepEqual(
+    buildQuotaWave2Result(null, { count: null, error: null }),
+    {
+      planTier: SubscriptionPlanTier.FREE,
+      activeCount: 0,
+      failed: true,
+    }
+  );
+
+  assert.deepEqual(
+    buildQuotaWave2Result(null, { count: 0, error: null }),
+    {
+      planTier: SubscriptionPlanTier.FREE,
+      activeCount: 0,
+      failed: false,
+    }
+  );
+});
+
+test('computeSubscriptionQuota returns undefined on missing/failed quota data and computes valid quotas accurately', () => {
+  assert.equal(
     computeSubscriptionQuota({
       campaignStatus: CampaignStatus.DRAFT,
       quotaWave2: null,
       planConfig: null,
     }),
-    {
-      tier: SubscriptionPlanTier.FREE,
-      planName: 'Free',
-      maxActiveCampaigns: 2,
-      activeCampaignCount: 0,
-      remainingSlots: 2,
-      isAtQuotaLimit: false,
-    }
+    undefined
+  );
+
+  assert.equal(
+    computeSubscriptionQuota({
+      campaignStatus: CampaignStatus.DRAFT,
+      quotaWave2: { planTier: SubscriptionPlanTier.STARTER, activeCount: 0, failed: true },
+      planConfig: { name: 'Starter', maxActiveCampaigns: 3 },
+    }),
+    undefined
+  );
+
+  assert.equal(
+    computeSubscriptionQuota({
+      campaignStatus: CampaignStatus.DRAFT,
+      quotaWave2: { planTier: SubscriptionPlanTier.FREE, activeCount: 1, failed: false },
+      planConfig: null,
+    }),
+    undefined
   );
 
   assert.deepEqual(
@@ -178,6 +254,64 @@ test('computeSubscriptionQuota preserves default fallback, clamps remainingSlots
       remainingSlots: 0,
       isAtQuotaLimit: false,
     }
+  );
+});
+
+test('resolveInviteViewState distinguishes recoverable auth/campaign errors, mismatch, accept, and cookie-absent', () => {
+  assert.equal(
+    resolveInviteViewState({
+      hasAuthCookie: true,
+      claims: { userId: null, email: null, authFailedRecoverably: true },
+      normalizedTargetEmail: 'invite@example.com',
+    }),
+    'recoverable_error'
+  );
+
+  assert.equal(
+    resolveInviteViewState({
+      hasAuthCookie: false,
+      claims: null,
+      normalizedTargetEmail: 'invite@example.com',
+      hasCampaignLookupError: true,
+    }),
+    'recoverable_error'
+  );
+
+  assert.equal(
+    resolveInviteViewState({
+      hasAuthCookie: true,
+      claims: { userId: 'u-1', email: 'other@example.com', authFailedRecoverably: false },
+      normalizedTargetEmail: 'invite@example.com',
+    }),
+    'email_mismatch'
+  );
+
+  assert.equal(
+    resolveInviteViewState({
+      hasAuthCookie: true,
+      claims: { userId: 'u-1', email: 'invite@example.com', authFailedRecoverably: false },
+      normalizedTargetEmail: 'invite@example.com',
+    }),
+    'accept_invite'
+  );
+
+  assert.equal(
+    resolveInviteViewState({
+      hasAuthCookie: false,
+      claims: null,
+      normalizedTargetEmail: 'invite@example.com',
+    }),
+    'unauthenticated'
+  );
+
+  assert.equal(
+    buildInviteRetryHref({
+      email: 'invite@example.com',
+      type: 'campaign',
+      campaignId: 'camp-1',
+      role: 'SUPERVISOR',
+    }),
+    '/auth/invite?email=invite%40example.com&type=campaign&campaignId=camp-1&role=SUPERVISOR'
   );
 });
 

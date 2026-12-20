@@ -24,21 +24,34 @@ export interface QuotaWave2Result {
   failed: boolean;
 }
 
+export function buildQuotaWave2Result(
+  sub: { plan?: SubscriptionPlanTier } | null,
+  activeCountRes: { count: number | null; error: { message: string } | null }
+): QuotaWave2Result {
+  const planTier = sub?.plan || SubscriptionPlanTier.FREE;
+  if (activeCountRes.error || activeCountRes.count === null) {
+    return {
+      planTier,
+      activeCount: 0,
+      failed: true,
+    };
+  }
+
+  return {
+    planTier,
+    activeCount: activeCountRes.count,
+    failed: false,
+  };
+}
+
 export function computeSubscriptionQuota(params: {
   campaignStatus: CampaignStatus;
   quotaWave2: QuotaWave2Result | null;
   planConfig: { name: string; maxActiveCampaigns: number } | null;
-}): SubscriptionQuota {
+}): SubscriptionQuota | undefined {
   const { campaignStatus, quotaWave2, planConfig } = params;
   if (!quotaWave2 || quotaWave2.failed || !planConfig) {
-    return {
-      tier: SubscriptionPlanTier.FREE,
-      planName: 'Free',
-      maxActiveCampaigns: 2,
-      activeCampaignCount: 0,
-      remainingSlots: 2,
-      isAtQuotaLimit: false,
-    };
+    return undefined;
   }
 
   const activeNum = quotaWave2.activeCount;
@@ -182,7 +195,7 @@ export interface CampaignWizardData {
       boothsWithPendingStaff: number;
     };
   };
-  subscriptionQuota: SubscriptionQuota;
+  subscriptionQuota?: SubscriptionQuota;
 }
 
 
@@ -254,11 +267,9 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
             .eq('created_by', ownerId)
             .eq('status', CampaignStatus.ACTIVE),
         ])
-          .then(([sub, activeCountRes]): QuotaWave2Result => ({
-            planTier: sub?.plan || SubscriptionPlanTier.FREE,
-            activeCount: activeCountRes.count || 0,
-            failed: false,
-          }))
+          .then(([sub, activeCountRes]): QuotaWave2Result =>
+            buildQuotaWave2Result(sub, activeCountRes)
+          )
           .catch((): QuotaWave2Result => ({
             planTier: SubscriptionPlanTier.FREE,
             activeCount: 0,
@@ -337,6 +348,9 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
   }
   for (const res of appResults) {
     if (res.error) throw new Error(`Lỗi tải phân công người duyệt: ${res.error.message}`);
+  }
+  for (const res of profileResults) {
+    if (res.error) throw new Error(`Lỗi tải thông tin thành viên: ${res.error.message}`);
   }
 
   const checklistRows = checklistRes.rows;
