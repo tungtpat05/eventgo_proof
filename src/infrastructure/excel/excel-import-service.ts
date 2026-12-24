@@ -133,12 +133,35 @@ function getStringCellValue(rowObj: Record<string, unknown>, candidateHeaders: s
   return raw === null || raw === undefined ? '' : String(raw).trim();
 }
 
+function isZipArchive(bytes: Uint8Array): boolean {
+  return bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+}
+
+function isOle2Compound(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0
+  );
+}
+
+function readWorkbook(buffer: ArrayBuffer): XLSX.WorkBook {
+  const bytes = new Uint8Array(buffer);
+  if (isZipArchive(bytes) || isOle2Compound(bytes)) {
+    return XLSX.read(buffer, { type: 'array' });
+  }
+  const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
+  return XLSX.read(text, { type: 'string', raw: true });
+}
+
 export class ExcelImportService {
   /**
    * Parse an Excel or CSV file buffer and extract standardized location and booth records.
    */
   static parseLocations(buffer: ArrayBuffer): ImportResult {
-    const workbook = XLSX.read(buffer, { type: 'array' });
+    const workbook = readWorkbook(buffer);
     const sheetName = workbook.SheetNames[0];
     if (!sheetName) {
       return { validRows: [], errors: [{ row: 0, message: 'Workbook contains no sheets.', code: 'EMPTY_WORKBOOK' }] };

@@ -579,3 +579,40 @@ test('parseExcelFileWithDeps and confirmImportWithDeps handle auth, validation, 
   assert.ok(badJsonRes.error);
   assert.equal(badJsonRes.success, undefined);
 });
+
+test('parseLocations decodes non-BOM and BOM UTF-8 CSV files with Vietnamese accents and preserves DD/MM/YYYY dates', () => {
+  const csvContent =
+    'Tên địa điểm,Địa chỉ,Thành phố,Tên gian hàng,Hạn chót\n' +
+    'Địa điểm 1,123 Lê Lợi,Hà Nội,Booth A,2026-12-30\n' +
+    'Địa điểm 2,456 Nguyễn Huệ,TP.HCM,Gian hàng B,05/06/2026\n';
+
+  const encoder = new TextEncoder();
+  const nonBomBytes = encoder.encode(csvContent);
+  const nonBomBuffer = nonBomBytes.buffer.slice(nonBomBytes.byteOffset, nonBomBytes.byteOffset + nonBomBytes.byteLength);
+
+  const nonBomResult = ExcelImportService.parseLocations(nonBomBuffer);
+  assert.equal(nonBomResult.errors.length, 0);
+  assert.equal(nonBomResult.validRows.length, 2);
+  assert.deepEqual(nonBomResult.validRows[0], {
+    name: 'Địa điểm 1',
+    address: '123 Lê Lợi',
+    city: 'Hà Nội',
+    boothName: 'Booth A',
+    deadline: '2026-12-30',
+  });
+  assert.deepEqual(nonBomResult.validRows[1], {
+    name: 'Địa điểm 2',
+    address: '456 Nguyễn Huệ',
+    city: 'TP.HCM',
+    boothName: 'Gian hàng B',
+    deadline: '2026-06-05',
+  });
+
+  const bomBytes = encoder.encode('\uFEFF' + csvContent);
+  const bomBuffer = bomBytes.buffer.slice(bomBytes.byteOffset, bomBytes.byteOffset + bomBytes.byteLength);
+  const bomResult = ExcelImportService.parseLocations(bomBuffer);
+  assert.equal(bomResult.errors.length, 0);
+  assert.equal(bomResult.validRows.length, 2);
+  assert.equal(bomResult.validRows[0].name, 'Địa điểm 1');
+});
+
