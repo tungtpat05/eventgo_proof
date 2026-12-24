@@ -3,21 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-test('no hybrid bilingual strings exist in assignment dialog or workspace', () => {
+test('orphan assignment-dialog legacy component has been removed', () => {
   const assignmentDialogPath = path.resolve(
     process.cwd(),
     'src/features/locations/components/assignment-dialog.tsx'
   );
-  const content = fs.readFileSync(assignmentDialogPath, 'utf8');
-
-  assert.ok(
-    !content.includes('Giám sát hiện trường (Site Supervisor)'),
-    'Should not contain hardcoded hybrid "Giám sát hiện trường (Site Supervisor)"'
-  );
-  assert.ok(
-    !content.includes('Người kiểm duyệt (Approver)'),
-    'Should not contain hardcoded hybrid "Người kiểm duyệt (Approver)"'
-  );
+  assert.ok(!fs.existsSync(assignmentDialogPath), 'assignment-dialog.tsx must be removed');
 });
 
 test('campaign-workspace uses translated role options instead of raw english strings', () => {

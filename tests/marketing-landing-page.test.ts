@@ -13,6 +13,7 @@ import {
   formatMarketingPriceVnd,
   resolveMarketingPlanConfigs,
 } from '../src/features/marketing/lib/pricing-cards';
+import { resolveHomeRedirectTarget } from '../src/features/marketing/lib/home-redirect';
 
 const viBillingMessages = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/billing.json'), 'utf8')
@@ -46,6 +47,38 @@ test('page.tsx checks session and renders landing view for unauthenticated visit
   assert.ok(content.includes('getCurrentUserSession'), 'Must check session');
   assert.ok(content.includes("redirect('/dashboard')"), 'Must redirect authenticated users');
   assert.ok(content.includes('MarketingLandingView'), 'Must render landing view for guests');
+  assert.ok(content.includes('eventgo_view_mode'), 'Must read eventgo_view_mode cookie');
+  assert.ok(content.includes('resolveHomeRedirectTarget'), 'Must use resolveHomeRedirectTarget');
+});
+
+test('resolveHomeRedirectTarget respects isSystemAdmin and eventgo_view_mode cookie', () => {
+  assert.equal(resolveHomeRedirectTarget(null), null);
+  assert.equal(resolveHomeRedirectTarget(null, 'client'), null);
+  assert.equal(resolveHomeRedirectTarget({ isSystemAdmin: true }, undefined), '/admin/dashboard');
+  assert.equal(resolveHomeRedirectTarget({ isSystemAdmin: true }, 'admin'), '/admin/dashboard');
+  assert.equal(resolveHomeRedirectTarget({ isSystemAdmin: true }, 'client'), '/dashboard');
+  assert.equal(resolveHomeRedirectTarget({ isSystemAdmin: false }, undefined), '/dashboard');
+  assert.equal(resolveHomeRedirectTarget({ isSystemAdmin: false }, 'client'), '/dashboard');
+});
+
+test('orphan legacy files and unused location actions are removed', () => {
+  const orphanFiles = [
+    'src/features/campaigns/components/campaign-form.tsx',
+    'src/features/campaigns/actions/campaign-actions.ts',
+    'src/features/booths/components/campaign-activation-button.tsx',
+    'src/features/locations/components/assignment-dialog.tsx',
+    'src/features/locations/components/submission-approver-select.tsx',
+  ];
+  for (const relPath of orphanFiles) {
+    assert.ok(!fs.existsSync(path.resolve(process.cwd(), relPath)), `${relPath} must be removed`);
+  }
+
+  const locationActionsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/features/locations/actions/location-actions.ts'),
+    'utf8'
+  );
+  assert.ok(!locationActionsSrc.includes('assignPersonnelAction'), 'assignPersonnelAction must be removed');
+  assert.ok(!locationActionsSrc.includes('assignSubmissionApproverAction'), 'assignSubmissionApproverAction must be removed');
 });
 
 test('marketing components exist with required sections', () => {
