@@ -87,7 +87,8 @@ Hệ thống kết nối các bên tham gia trong suốt vòng đời của chi�
 - **Tối ưu Mobile First**: Giao diện thao tác hiện trường mượt mà, hỗ trợ camera chụp ảnh trực tiếp và chọn từ thư viện ảnh.
 - **Nén ảnh thông minh phía Client**: Giảm kích thước ảnh xuống dưới 600KB trước khi upload, tiết kiệm 80% băng thông 4G/5G tại hiện trường.
 - **Tải ảnh an toàn (Direct Signed Upload)**: Upload trực tiếp lên Cloudinary CDN thông qua chữ ký số từ server, không làm tắc nghẽn backend.
-- **Nhập dữ liệu địa điểm hàng loạt**: Đọc và kiểm tra file Excel (`.xlsx`) danh sách gian hàng, tự động phát hiện lỗi trùng lặp.
+- **Nhập dữ liệu địa điểm hàng loạt**: Đọc và kiểm tra file Excel/CSV (`.xlsx`, `.csv` UTF-8) kèm file mẫu `.xlsx`, hỗ trợ gán gian hàng, deadline và tự động phát hiện/gộp địa điểm trùng lặp.
+- **Hàng đợi Offline & Watermark Hiện trường**: Đóng dấu Canvas (Thời gian thực GMT+7, Tọa độ GPS, Tên Booth, Tên Supervisor) trực tiếp vào ảnh và tự động lưu tạm vào `IndexedDB` (`Chưa gửi (Offline)`) khi mất mạng để đồng bộ lại khi có kết nối.
 
 ### 2. Thẩm định & Phê duyệt minh bạch
 - **Duyệt theo từng tiêu chí**: Kiểm tra ảnh bằng chứng độ phân giải cao, hỗ trợ phóng to (zoom preview).
@@ -95,13 +96,13 @@ Hệ thống kết nối các bên tham gia trong suốt vòng đời của chi�
 - **Nhật ký kiểm toán (Audit Trail)**: Lưu vết đầy đủ lịch sử duyệt, người duyệt, thời gian và lý do chỉnh sửa.
 
 ### 3. Báo cáo & Nghiệm thu chuẩn doanh nghiệp
-- **Biên bản nghiệm thu A4 Vector PDF**: Sử dụng CSS `@media print` căn chuẩn lưới A4, tự động ngắt trang, in ấn sắc nét phục vụ ký nhận bàn giao.
-- **Xuất bảng kê Excel (`.xlsx`)**: Tích hợp SheetJS trích xuất chi tiết dữ liệu phục vụ bộ phận kế toán và quyết toán thương hiệu.
+- **Biên bản nghiệm thu A4 Vector PDF**: Sử dụng CSS `@media print` căn chuẩn lưới A4 (`@page { size: A4 }`), kèm trang bìa, tổng kết tuân thủ, lưới ảnh bằng chứng và khung chữ ký bàn giao.
+- **Xuất bảng kê Excel 2 Sheet (`.xlsx`)**: Tích hợp SheetJS trích xuất **Sheet 1 (Tổng quan theo địa điểm)** và **Sheet 2 (Chi tiết từng gian hàng, tiêu chí, URL ảnh, người duyệt)** phục vụ đối soát.
 
 ### 4. Gói cước & Cổng thanh toán VietQR (Billing & Subscriptions)
 - **Tích hợp Open Banking VietQR (payOS)**: Tạo mã QR thanh toán động cho từng giao dịch gia hạn hoặc nâng cấp gói cước.
-- **Xác thực Webhook tự động**: Xử lý kích hoạt gói và tăng hạn mức chiến dịch ngay khi tiền vào tài khoản với chữ ký bảo mật checksum.
-- **Phân tầng gói dịch vụ**: Hỗ trợ các gói `FREE`, `STARTER`, `PRO` với hạn mức chiến dịch và tài nguyên linh hoạt.
+- **Xác thực Webhook & Đối soát Thủ công**: Kích hoạt gói khi PayOS webhook hợp lệ hoặc qua quy trình duyệt/từ chối giao dịch thủ công tại `/admin/transactions`; tự động hạ về gói `FREE` khi thuê bao hết hạn.
+- **Phân tầng gói dịch vụ & Hạn ngạch**: Đồng bộ trực tiếp từ bảng `subscription_plan_configs` (Landing `/` và `/settings/billing`) theo hạn ngạch chiến dịch hoạt động đồng thời (`max_active_campaigns`): `FREE` (`0đ` — tối đa **2** chiến dịch), `STARTER` (`2.000đ/tháng` — tối đa **5** chiến dịch, Phổ biến nhất), `PRO` (`5.000đ/tháng` — tối đa **20** chiến dịch); không giới hạn booth hay nhân sự tham gia.
 
 ### 5. Quản trị hệ thống (System Admin Portal)
 - Phân quyền chuyên biệt cho Quản trị viên hệ thống (`profiles.is_system_admin`) tại khu vực `/admin`.
@@ -138,7 +139,7 @@ src/
 ├── infrastructure/       # Bộ chuyển đổi ngoài: Supabase, Cloudinary, payOS, SheetJS, Mailer
 ├── config/               # Cấu hình biến môi trường tập trung có Zod validation
 ├── lib/                  # Tiện ích chung, bộ định dạng thời gian/tiền tệ, class merger
-└── messages/             # Từ điển ngôn ngữ cho i18n (vi.json, en.json)
+└── messages/             # Từ điển ngôn ngữ cho i18n (vi/, en/ — 11 namespace JSON)
 ```
 
 ---
@@ -234,6 +235,11 @@ Cơ sở dữ liệu của EventGo Proof bao gồm schema, các bảng audit, ph
 11. 20261021000001_support_pending_assignments_and_invites.sql
 12. 20261026000001_secure_activation_readiness_rpc.sql
 13. 20261026000002_atomic_personnel_management_and_invites.sql
+14. 20261104000001_performance_indexes_and_rls_optimization.sql
+15. 20261106000001_evidence_geotagging_and_timestamp.sql
+16. 20261106000002_decouple_submission_approvers.sql
+17. 20261107000001_evidence_rounds_and_history_tracking.sql
+18. 20261224000001_audit_p0_security_and_activation.sql
 ```
 
 *(Nếu sử dụng Supabase CLI: Chạy lệnh `npx supabase db push` để tự động đồng bộ toàn bộ migration).*
