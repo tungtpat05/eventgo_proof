@@ -31,7 +31,6 @@
     "freeLabel": "Miễn phí",
     "featuresHeading": "Hạn mức & Tính năng:",
     "featureCampaigns": "Tối đa {count, plural, other{# chiến dịch}} chạy đồng thời",
-    "featureBooths": "Không giới hạn số gian hàng (booths)",
     "featureGps": "Nghiệm thu ảnh có tọa độ GPS & Timestamp",
     "featureReview": "Phê duyệt bằng chứng hiện trường 2 bước",
     "featureSupport": "Hỗ trợ kỹ thuật ưu tiên 24/7 & SLA 99.9%",
@@ -58,7 +57,6 @@
     "slotsRemaining": "Bạn còn {count, plural, other{# vị trí chiến dịch}} có thể chạy đồng thời.",
     "benefitsHeading": "Quyền lợi gói {name}:",
     "benefitMaxCampaigns": "• Tối đa {count, plural, other{# chiến dịch đồng thời}}",
-    "benefitUnlimitedBooths": "• Không giới hạn số booth",
     "benefitGps": "• Định vị GPS & Timestamp chuẩn",
     "benefitReport": "• Xuất báo cáo Excel / PDF"
   },

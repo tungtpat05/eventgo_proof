@@ -31,7 +31,6 @@
     "freeLabel": "Free",
     "featuresHeading": "Quotas & Features:",
     "featureCampaigns": "Max {count, plural, one{# active campaign} other{# active campaigns}} running simultaneously",
-    "featureBooths": "Unlimited booths",
     "featureGps": "Photo acceptance with GPS coordinates & Timestamp",
     "featureReview": "2-step field evidence review",
     "featureSupport": "24/7 Priority technical support & 99.9% SLA",
@@ -58,7 +57,6 @@
     "slotsRemaining": "You have {count, plural, one{# campaign slot} other{# campaign slots}} remaining.",
     "benefitsHeading": "Benefits of {name}:",
     "benefitMaxCampaigns": "• Max {count, plural, one{# simultaneous campaign} other{# simultaneous campaigns}}",
-    "benefitUnlimitedBooths": "• Unlimited booths",
     "benefitGps": "• Standard GPS & Timestamp tagging",
     "benefitReport": "• Excel / PDF report export"
   },

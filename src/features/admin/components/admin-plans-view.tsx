@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   getAdminPlanConfigsAction,
@@ -27,6 +27,7 @@ export interface AdminPlansViewProps {
 export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
   const t = useTranslations('admin.plans');
   const router = useRouter();
+  const [prevInitialPlanConfigs, setPrevInitialPlanConfigs] = useState<PlanConfig[]>(initialPlanConfigs);
   const [planConfigs, setPlanConfigs] = useState<PlanConfig[]>(initialPlanConfigs);
   const [isLoading, setIsLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -41,9 +42,10 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
   const [formIsActive, setFormIsActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
+  if (prevInitialPlanConfigs !== initialPlanConfigs) {
+    setPrevInitialPlanConfigs(initialPlanConfigs);
     setPlanConfigs(initialPlanConfigs);
-  }, [initialPlanConfigs]);
+  }
 
   const loadData = async () => {
     try {
@@ -236,22 +238,6 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                       {t('campaignUnit', { count: plan.maxActiveCampaigns })}
                     </dd>
                   </div>
-                  <div className="flex justify-between py-2.5">
-                    <dt className="text-[var(--ad-muted)]">{t('membersCount')}</dt>
-                    <dd className="font-medium text-[var(--ad-fg)]">
-                      {plan.maxParticipants === null
-                        ? t('unlimited')
-                        : t('memberUnit', { count: plan.maxParticipants })}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between py-2.5">
-                    <dt className="text-[var(--ad-muted)]">{t('locationsAndBooths')}</dt>
-                    <dd className="font-medium text-[var(--ad-fg)]">
-                      {plan.maxBooths === null
-                        ? t('unlimited')
-                        : t('locationUnit', { count: plan.maxBooths })}
-                    </dd>
-                  </div>
                 </dl>
 
                 <button
@@ -345,58 +331,6 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                       className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]"
                     >
                       {t('campaignUnit', { count: plan.maxActiveCampaigns })}
-                    </td>
-                  ))}
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    <div className="flex items-center gap-2">
-                      <span>{t('storageQuota')}</span>
-                      <span className="rounded-md bg-[var(--ad-bg)] px-1.5 py-0.5 text-xs font-normal text-[var(--ad-muted)] whitespace-nowrap">
-                        {t('storageNotApplied')}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]">
-                    1 GB
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]">
-                    10 GB
-                  </td>
-                  <td className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]">
-                    100 GB
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    {t('membersCount')}
-                  </td>
-                  {plans.map((plan) => (
-                    <td
-                      key={plan.tier}
-                      className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]"
-                    >
-                      {plan.maxParticipants === null
-                        ? t('unlimited')
-                        : t('memberUnit', { count: plan.maxParticipants })}
-                    </td>
-                  ))}
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    {t('locationsAndBooths')}
-                  </td>
-                  {plans.map((plan) => (
-                    <td
-                      key={plan.tier}
-                      className="py-3.5 px-4 text-center border-l border-[var(--ad-border)] tabular-nums text-[var(--ad-fg)]"
-                    >
-                      {plan.maxBooths === null
-                        ? t('unlimited')
-                        : t('locationUnit', { count: plan.maxBooths })}
                     </td>
                   ))}
                 </tr>

@@ -35,7 +35,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Cá nhân hoặc chạy thử nghiệm 1-2 chiến dịch song song',
     features: [
       '2 Chiến dịch hoạt động cùng lúc',
-      'Không giới hạn Booths & Người tham gia',
       'Bộ tiêu chí Checklist cơ bản',
     ],
     isPopular: false,
@@ -51,7 +50,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Dành cho Agency sự kiện vừa & nhỏ chạy đồng thời',
     features: [
       '5 Chiến dịch hoạt động cùng lúc',
-      'Không giới hạn Booths & Người tham gia',
       'Thư viện mẫu Checklist chuẩn hóa',
       'Cộng dồn thời gian khi thanh toán sớm',
     ],
@@ -68,7 +66,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Agency chuyên nghiệp & Nhãn hàng chạy quy mô lớn',
     features: [
       '20 Chiến dịch hoạt động cùng lúc',
-      'Không giới hạn Booths & Người tham gia',
       'Ưu tiên tốc độ xử lý biên bản & đối soát',
       'Hỗ trợ kỹ thuật 24/7',
     ],

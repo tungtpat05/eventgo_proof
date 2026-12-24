@@ -2,59 +2,22 @@ import React from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { cn } from '@/lib/utils';
+import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
+import {
+  buildMarketingPricingCards,
+  resolveMarketingPlanConfigs,
+} from '../lib/pricing-cards';
 
 export async function PricingSection() {
-  const t = await getTranslations('marketing.pricing');
+  const [t, locale, planConfigs] = await Promise.all([
+    getTranslations('marketing.pricing'),
+    getLocale(),
+    resolveMarketingPlanConfigs(() => new SupabaseSubscriptionRepository().getPlanConfigs()),
+  ]);
 
-  const plans = [
-    {
-      name: t('freePlan'),
-      price: t('freePrice'),
-      desc: t('freeDesc'),
-      highlighted: false,
-      href: '/login',
-      features: [
-        t('featureCampaigns', { count: 2 }),
-        t('featureBooths', { count: 10 }),
-        t('featurePhotos'),
-        t('featureReports'),
-      ],
-      buttonText: t('planFreeCta'),
-    },
-    {
-      name: t('starterPlan'),
-      price: t('starterPrice'),
-      desc: t('starterDesc'),
-      highlighted: true,
-      badge: t('popularBadge'),
-      href: '/login?plan=starter',
-      features: [
-        t('featureCampaigns', { count: 5 }),
-        t('featureBooths', { count: 50 }),
-        t('featurePhotos'),
-        t('featureReports'),
-        t('featureSupport'),
-      ],
-      buttonText: t('planStarterCta'),
-    },
-    {
-      name: t('proPlan'),
-      price: t('proPrice'),
-      desc: t('proDesc'),
-      highlighted: false,
-      href: '/login?plan=pro',
-      features: [
-        t('featureCampaigns', { count: 20 }),
-        t('featureBooths', { count: 200 }),
-        t('featurePhotos'),
-        t('featureReports'),
-        t('featureSupport'),
-      ],
-      buttonText: t('planProCta'),
-    },
-  ];
+  const plans = buildMarketingPricingCards(planConfigs, locale, t);
 
   return (
     <section id="pricing" className="py-12 sm:py-16 scroll-mt-20">
@@ -73,11 +36,11 @@ export async function PricingSection() {
 
         {/* Subgrid 3-column Pricing following layouts/pricing.md */}
         <div className="mx-auto mt-8 sm:mt-10 grid max-w-lg grid-cols-1 gap-4 lg:max-w-none lg:grid-cols-3">
-          {plans.map((plan, idx) => {
+          {plans.map((plan) => {
             const isHighlighted = plan.highlighted;
             return (
               <article
-                key={idx}
+                key={plan.tier}
                 className={cn(
                   'row-span-7 grid grid-rows-subgrid gap-y-0 rounded-2xl py-6 *:px-6 shadow-[var(--cust-shadow-card)]',
                   isHighlighted

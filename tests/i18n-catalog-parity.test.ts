@@ -7,7 +7,6 @@ import {
   SubmissionStatus,
   CampaignStatus,
   CampaignMemberStatus,
-  CampaignInviteStatus,
   ChecklistCategory,
 } from '../src/domain/enums';
 import {
@@ -37,14 +36,17 @@ function extractIcuParams(str: string): string[] {
   return Array.from(params).sort();
 }
 
-function getKeysAndParams(obj: Record<string, any>, prefix = ''): { keys: string[]; params: Record<string, string[]> } {
+function getKeysAndParams(
+  obj: Record<string, unknown>,
+  prefix = ''
+): { keys: string[]; params: Record<string, string[]> } {
   const keys: string[] = [];
   const params: Record<string, string[]> = {};
 
   for (const [k, v] of Object.entries(obj)) {
     const fullKey = prefix.length ? `${prefix}.${k}` : k;
     if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
-      const nested = getKeysAndParams(v, fullKey);
+      const nested = getKeysAndParams(v as Record<string, unknown>, fullKey);
       keys.push(...nested.keys);
       Object.assign(params, nested.params);
     } else if (typeof v === 'string') {
@@ -93,6 +95,25 @@ test('vi and en catalogs have 100% identical key structures and ICU variables ac
   }
 });
 
+test('vi and en marketing catalogs have identical key structures and ICU variables', () => {
+  const viData = getKeysAndParams(
+    JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/marketing.json'), 'utf8'))
+  );
+  const enData = getKeysAndParams(
+    JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'messages/en/marketing.json'), 'utf8'))
+  );
+
+  assert.deepEqual(viData.keys.sort(), enData.keys.sort(), 'Key mismatch in namespace marketing');
+
+  for (const key of Object.keys(viData.params)) {
+    assert.deepEqual(
+      viData.params[key],
+      enData.params[key],
+      `ICU variable mismatch in marketing.${key}: vi has [${viData.params[key]}] but en has [${enData.params[key]}]`
+    );
+  }
+});
+
 test('enum presenter returns translated string for every role and status', () => {
   const fakeTRoles = (key: string) => `trans_${key}`;
   for (const role of Object.values(CampaignRole)) {
@@ -134,11 +155,10 @@ test('en catalogs contain zero untranslated Vietnamese diacritic characters', ()
 
   for (const ns of namespaces) {
     const enPath = path.resolve(process.cwd(), `messages/en/${ns}.json`);
-    const enData = getKeysAndParams(JSON.parse(fs.readFileSync(enPath, 'utf8')));
     const rawContent = fs.readFileSync(enPath, 'utf8');
-    const parsed = JSON.parse(rawContent);
+    const parsed = JSON.parse(rawContent) as Record<string, unknown>;
 
-    function checkObject(obj: any, pathStr = '') {
+    function checkObject(obj: Record<string, unknown>, pathStr = '') {
       for (const [k, v] of Object.entries(obj)) {
         const curPath = pathStr ? `${pathStr}.${k}` : k;
         if (typeof v === 'string') {
@@ -147,8 +167,8 @@ test('en catalogs contain zero untranslated Vietnamese diacritic characters', ()
             !match,
             `Namespace ${ns}.${curPath} contains Vietnamese character "${match?.[0]}" in English catalog: "${v}"`
           );
-        } else if (typeof v === 'object' && v !== null) {
-          checkObject(v, curPath);
+        } else if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
+          checkObject(v as Record<string, unknown>, curPath);
         }
       }
     }
