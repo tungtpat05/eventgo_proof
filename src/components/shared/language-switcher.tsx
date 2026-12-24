@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { setLocaleAction } from '@/i18n/actions';
@@ -14,6 +14,7 @@ export interface LanguageSwitcherProps {
 
 export function LanguageSwitcher({ variant = 'neutral' }: LanguageSwitcherProps) {
   const currentLocale = useLocale() as Locale;
+  const t = useTranslations('common');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [pendingLocale, setPendingLocale] = useState<Locale | null>(null);
@@ -33,7 +34,7 @@ export function LanguageSwitcher({ variant = 'neutral' }: LanguageSwitcherProps)
   return (
     <div
       role="group"
-      aria-label="Chuyển đổi ngôn ngữ / Switch language"
+      aria-label={t('user.switchLanguageAria')}
       className={cn(
         'inline-flex items-center p-0.5 select-none',
         isNeutral
@@ -46,7 +47,7 @@ export function LanguageSwitcher({ variant = 'neutral' }: LanguageSwitcherProps)
         onClick={() => handleSelect('en')}
         disabled={isPending || currentLocale === 'en'}
         aria-pressed={currentLocale === 'en'}
-        title={currentLocale === 'en' ? 'English (Active)' : 'Switch to English'}
+        title={currentLocale === 'en' ? t('user.englishActive') : t('user.switchToEnglish')}
         className={cn(
           'flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default',
           isNeutral
@@ -69,7 +70,7 @@ export function LanguageSwitcher({ variant = 'neutral' }: LanguageSwitcherProps)
         onClick={() => handleSelect('vi')}
         disabled={isPending || currentLocale === 'vi'}
         aria-pressed={currentLocale === 'vi'}
-        title={currentLocale === 'vi' ? 'Tiếng Việt (Đang dùng)' : 'Chuyển sang Tiếng Việt'}
+        title={currentLocale === 'vi' ? t('user.vietnameseActive') : t('user.switchToVietnamese')}
         className={cn(
           'flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default',
           isNeutral

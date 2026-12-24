@@ -1,5 +1,6 @@
 {
   "submissions": {
+    "metaTitle": "Nộp Bằng Chứng Nghiệm Thu — EventGo Proof",
     "title": "Nghiệm Thu Gian Hàng",
     "submitProof": "Nộp bằng chứng nghiệm thu",
     "capturePhoto": "Chụp hoặc tải ảnh hiện trường",
@@ -36,7 +37,8 @@
     "offlineSyncNow": "Đồng bộ ngay",
     "offlineSyncing": "Đang đồng bộ...",
     "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}",
-    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại."
+    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại.",
+    "runningBadge": "Đang chạy"
   },
   "approvals": {
     "title": "Hàng Đợi Nghiệm Thu Chiến Dịch",
@@ -120,7 +122,9 @@
     "compareRevisionReason": "Lý do yêu cầu chụp lại:",
     "compareFieldNotes": "Ghi chú hiện trường:",
     "roundBadge": "Đợt {round}",
-    "historicalRoundWarning": "Đợt chụp này đã bị yêu cầu chụp lại."
+    "historicalRoundWarning": "Đợt chụp này đã bị yêu cầu chụp lại.",
+    "needReviewBadge": "Cần duyệt",
+    "emptyFilteredSubmissions": "Không tìm thấy bài nộp nào phù hợp."
   },
   "hierarchy": {
     "locationsTitle": "Danh sách Địa điểm & Gian hàng",
@@ -205,7 +209,8 @@
     "offlineSyncNow": "Đồng bộ ngay",
     "offlineSyncing": "Đang đồng bộ...",
     "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}",
-    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại."
+    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại.",
+    "runningBadge": "Đang chạy"
   },
   "camera": {
     "optimizing": "Đang tối ưu ảnh...",
@@ -222,6 +227,8 @@
     "gpsDenied": "Trình duyệt chưa được cấp quyền vị trí. Vui lòng bật định vị và cho phép truy cập vị trí.",
     "gpsUnavailable": "Không nhận được tín hiệu định vị. Vui lòng bật GPS trên thiết bị của bạn.",
     "gpsTimeout": "Hết thời gian chờ nhận diện tọa độ. Vui lòng thử lại.",
-    "gpsMissingPhotosError": "Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ."
+    "gpsMissingPhotosError": "Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ.",
+    "gpsUnknownWatermark": "Không xác định",
+    "compressError": "Lỗi nén và đóng dấu ảnh:"
   }
 }

@@ -1,5 +1,6 @@
 {
   "submissions": {
+    "metaTitle": "Submit Acceptance Proof — EventGo Proof",
     "title": "Booth Acceptance Proof",
     "submitProof": "Submit Acceptance Proof",
     "capturePhoto": "Capture or Upload On-Site Photo",
@@ -36,7 +37,8 @@
     "offlineSyncNow": "Sync now",
     "offlineSyncing": "Syncing...",
     "offlineSyncFailedReason": "Previous sync error: {reason}",
-    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again."
+    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again.",
+    "runningBadge": "Running"
   },
   "approvals": {
     "title": "Campaign Acceptance Queue",
@@ -120,7 +122,9 @@
     "compareRevisionReason": "Revision reason:",
     "compareFieldNotes": "Field notes:",
     "roundBadge": "Round {round}",
-    "historicalRoundWarning": "This attempt was flagged for revision."
+    "historicalRoundWarning": "This attempt was flagged for revision.",
+    "needReviewBadge": "Needs Review",
+    "emptyFilteredSubmissions": "No matching submissions found."
   },
   "hierarchy": {
     "locationsTitle": "Locations & Booths Structure",
@@ -205,7 +209,8 @@
     "offlineSyncNow": "Sync now",
     "offlineSyncing": "Syncing...",
     "offlineSyncFailedReason": "Previous sync error: {reason}",
-    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again."
+    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again.",
+    "runningBadge": "Running"
   },
   "camera": {
     "optimizing": "Optimizing photo...",
@@ -222,6 +227,8 @@
     "gpsDenied": "Location permission denied. Please allow location access in your browser settings.",
     "gpsUnavailable": "Unable to retrieve GPS coordinates. Please turn on device location.",
     "gpsTimeout": "GPS acquisition timed out. Please try again.",
-    "gpsMissingPhotosError": "All evidence photos must have valid GPS coordinates."
+    "gpsMissingPhotosError": "All evidence photos must have valid GPS coordinates.",
+    "gpsUnknownWatermark": "Unavailable",
+    "compressError": "Failed to compress and watermark image:"
   }
 }

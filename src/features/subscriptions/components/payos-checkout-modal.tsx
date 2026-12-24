@@ -74,7 +74,7 @@ export function PayOSCheckoutModal({
   const [isCheckingManual, setIsCheckingManual] = useState(false);
   const [manualCheckMsg, setManualCheckMsg] = useState<string | null>(null);
 
-  const displayName = planName || (targetPlan ? tBilling(`tiers.${targetPlan}.name`) : 'Gói Dịch Vụ');
+  const displayName = planName || (targetPlan ? tBilling(`tiers.${targetPlan}.name`) : t('defaultPlanName'));
   const transferContent = description || `EVENTGO ${orderCode}`;
 
   // Countdown timer
@@ -134,7 +134,7 @@ export function PayOSCheckoutModal({
       }
     } catch (err: unknown) {
       setManualCheckMsg(
-        err instanceof Error ? err.message : 'Lỗi kiểm tra trạng thái thanh toán.'
+        err instanceof Error ? err.message : t('errCheckStatus')
       );
     } finally {
       setIsCheckingManual(false);
@@ -186,7 +186,7 @@ export function PayOSCheckoutModal({
                 </p>
                 <div className="flex items-center gap-2 mt-0.5">
                   <p className="text-2xl font-bold text-blue-700">
-                    {amount.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')} đ
+                    {amount.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')} {t('currencyUnit')}
                   </p>
                   <button
                     type="button"

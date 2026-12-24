@@ -41,7 +41,8 @@
     "refresh": "Refresh",
     "search": "Search...",
     "filter": "Filter",
-    "close": "Close"
+    "close": "Close",
+    "selectPlaceholder": "Select..."
   },
   "status": {
     "all": "All",
@@ -57,7 +58,12 @@
     "viewMode": "View Mode",
     "adminView": "Admin Mode",
     "clientView": "Client Mode",
-    "language": "Language"
+    "language": "Language",
+    "switchLanguageAria": "Switch language",
+    "englishActive": "English (Active)",
+    "switchToEnglish": "Switch to English",
+    "vietnameseActive": "Vietnamese (Active)",
+    "switchToVietnamese": "Switch to Vietnamese"
   },
   "header": {
     "breadcrumbs": {
@@ -118,6 +124,37 @@
     "androidStep1": "Tap the three-dot menu (⋮) in your browser",
     "androidStep2": "Select \"Install app\" or \"Add to Home screen\"",
     "close": "Close",
-    "alreadyInstalled": "Installed"
+    "alreadyInstalled": "Installed",
+    "bannerTitle": "Install EventGo Proof to Home Screen",
+    "bannerDesc": "Capture compliance photos faster and launch directly without opening your browser.",
+    "installNow": "Install now",
+    "dismissAria": "Dismiss banner",
+    "iosBannerLabel": "iOS Guide:",
+    "iosBannerStep1Prefix": "1. Tap Share",
+    "iosBannerStep1Suffix": "in Safari",
+    "iosBannerStep2Prefix": "2. Select",
+    "iosBannerStep2Suffix": "\"Add to Home Screen\""
+  },
+  "metadata": {
+    "titleTemplate": "%s | EventGo Proof",
+    "defaultTitle": "EventGo Proof — Event Booth Proof & Acceptance Platform",
+    "description": "B2B SaaS platform for managing brand activation campaigns, supervising event booths, and enforcing field evidence compliance."
+  },
+  "offline": {
+    "title": "You are offline",
+    "description": "Your device currently has no Internet connection or the signal is too weak. Please check your Wi-Fi or mobile data and try again.",
+    "retryButton": "Retry connection",
+    "brandTagline": "EventGo Proof — Event Booth Proof & Acceptance Platform"
+  },
+  "account": {
+    "metaTitle": "Account — EventGo Proof",
+    "title": "Google Account",
+    "subtitle": "Shared identity across workspaces; permissions are granted per campaign.",
+    "manageBilling": "Manage Billing",
+    "personalInfo": "Personal Information",
+    "planBadge": "{plan} Plan",
+    "fullName": "Full Name",
+    "verifiedEmail": "Verified Email",
+    "signOut": "Sign Out"
   }
 }

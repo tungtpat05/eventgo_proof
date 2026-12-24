@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Check, RefreshCw, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 export interface AdminPlansViewProps {
   initialPlanConfigs: PlanConfig[];
@@ -26,6 +26,7 @@ export interface AdminPlansViewProps {
 
 export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
   const t = useTranslations('admin.plans');
+  const locale = useLocale();
   const router = useRouter();
   const [prevInitialPlanConfigs, setPrevInitialPlanConfigs] = useState<PlanConfig[]>(initialPlanConfigs);
   const [planConfigs, setPlanConfigs] = useState<PlanConfig[]>(initialPlanConfigs);
@@ -471,7 +472,7 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                   <p className="text-[11px] text-[#6e6e73] mt-1">
                     {formPrice === '' || formPrice === 0
                       ? t('free')
-                      : `${Number(formPrice).toLocaleString('vi-VN')} đ`}
+                      : `${Number(formPrice).toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')} ${t('currencyUnit')}`}
                   </p>
                 </div>
 

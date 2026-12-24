@@ -109,11 +109,7 @@ export function AdminMembersView({
           alert(
             t('alertInviteFallback', {
               email: res.email,
-              error:
-                res.emailError ||
-                (locale === 'en'
-                  ? 'Email could not be sent due to unconfigured SMTP'
-                  : 'Chưa gửi được email do thiếu cấu hình SMTP'),
+              error: res.emailError || t('smtpUnconfiguredError'),
             })
           );
         }

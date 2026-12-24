@@ -107,5 +107,47 @@
     "successDesc": "Successfully imported {count, plural, one{# location} other{# locations}} into campaign. Redirecting...",
     "successBreakdown": "Created {createdLocations} locations (reused {reusedLocations} matching location rows), created {createdBooths} booths (skipped {skippedBooths} duplicate booths).",
     "redirecting": "Redirecting to locations directory..."
+  },
+  "boothDialog": {
+    "triggerAdd": "Add Booth",
+    "titleEdit": "Edit Booth",
+    "titleCreate": "Add New Booth",
+    "errUpdate": "Failed to update booth.",
+    "errCreate": "Failed to create booth.",
+    "fieldName": "Booth Name / Location",
+    "placeholderName": "e.g., Main Booth - Hall A, Sampling Counter L1",
+    "fieldCode": "Booth Code",
+    "placeholderCode": "e.g., BOOTH-01",
+    "fieldDeadline": "Acceptance Deadline",
+    "fieldDescription": "Location & Scope Notes",
+    "placeholderDescription": "e.g., Near supermarket entrance, wide-angle photo required...",
+    "btnCancel": "Cancel",
+    "btnSave": "Save Changes",
+    "btnCreate": "Create Booth"
+  },
+  "boothAssignment": {
+    "triggerAssign": "Assign",
+    "title": "Assign Personnel to {boothName}",
+    "errAssign": "Failed to assign personnel.",
+    "supervisorLabel": "Site Supervisor",
+    "unassignedOption": "-- Unassigned --",
+    "supervisorHint": "The Supervisor is responsible for capturing and submitting evidence photos for this booth.",
+    "approverLabel": "Evidence Approver",
+    "approverHint": "The Approver will receive review notifications once the Supervisor submits evidence.",
+    "btnCancel": "Cancel",
+    "btnSave": "Save Assignment"
+  },
+  "boothChecklist": {
+    "triggerChecklist": "Checklist",
+    "title": "Checklist Criteria — {boothName}",
+    "errAdd": "Failed to add checklist item.",
+    "confirmDelete": "Are you sure you want to delete this checklist item?",
+    "loading": "Loading checklist criteria...",
+    "empty": "This booth has no checklist criteria yet. Add one below!",
+    "addHeading": "Add new criterion for this booth:",
+    "placeholderTitle": "Criterion title (e.g., Wide-angle photo of booth structure)",
+    "placeholderDesc": "Photo capture instructions...",
+    "btnAdd": "Add Criterion",
+    "btnDone": "Done"
   }
 }

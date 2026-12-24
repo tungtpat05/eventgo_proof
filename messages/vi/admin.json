@@ -90,7 +90,8 @@
     "paymentConfig": "Cấu Hình Nhận Tiền PayOS",
     "paymentConfigDesc": "Thông tin tài khoản ngân hàng & VietQR API",
     "statusSuccess": "Thành công",
-    "statusPending": "Chờ thanh toán"
+    "statusPending": "Chờ thanh toán",
+    "currencyUnit": "đ"
   },
   "profile": {
     "title": "Thông tin cá nhân",
@@ -141,7 +142,8 @@
     "save": "Lưu Cấu Hình",
     "errNameRequired": "Vui lòng nhập tên hiển thị của gói.",
     "errPriceInvalid": "Giá niêm yết không hợp lệ (không được âm).",
-    "errMaxCampaignsMin": "Hạn mức chiến dịch tối thiểu là 1."
+    "errMaxCampaignsMin": "Hạn mức chiến dịch tối thiểu là 1.",
+    "currencyUnit": "đ"
   },
   "subscriptions": {
     "title": "Quản lý đăng ký",
@@ -307,7 +309,15 @@
     "cancel": "Hủy",
     "saveTemplate": "Lưu Bộ Mẫu Vào Hệ Thống",
     "alertFillNameCode": "Vui lòng điền đầy đủ Tên và Mã mẫu",
-    "alertMinOneCriteria": "Vui lòng thêm ít nhất 1 tiêu chí hợp lệ"
+    "alertMinOneCriteria": "Vui lòng thêm ít nhất 1 tiêu chí hợp lệ",
+    "defaultItem1Title": "Kiểm tra quầy kệ & kết cấu gian hàng",
+    "defaultItem1Desc": "Chụp toàn cảnh mặt trước và 2 bên hông gian hàng",
+    "defaultItem2Title": "Kiểm tra Logo & Vật phẩm POSM",
+    "defaultItem2Desc": "Chụp cận cảnh logo nhãn hàng, standee và quà tặng",
+    "defaultItem3Title": "Kiểm tra Nhân sự PG & Đồng phục",
+    "defaultItem3Desc": "Chụp nhân viên PG/PB có mặt tại quầy đúng đồng phục",
+    "namePlaceholder": "Ví dụ: Kiểm tra Activation Siêu Thị",
+    "descPlaceholder": "Bộ tiêu chí áp dụng cho các booth activation..."
   },
   "admins": {
     "title": "Quản trị viên hệ thống",
@@ -333,6 +343,7 @@
     "cancelInvite": "Hủy",
     "alertResendSuccess": "Đã gửi lại email lời mời thành công!",
     "alertInviteSuccess": "Đã gửi email mời Quản trị viên thành công đến {email}!",
-    "alertInviteFallback": "Đã tạo lời mời cho {email} thành công!\n\n⚠️ Lưu ý: {error}.\nBạn có thể nhấn nút \"Chép link\" để gửi trực tiếp cho người nhận."
+    "alertInviteFallback": "Đã tạo lời mời cho {email} thành công!\n\n⚠️ Lưu ý: {error}.\nBạn có thể nhấn nút \"Chép link\" để gửi trực tiếp cho người nhận.",
+    "smtpUnconfiguredError": "Chưa gửi được email do thiếu cấu hình SMTP"
   }
 }

@@ -20,6 +20,8 @@ import {
 import { ChecklistItem } from '@/domain/entities';
 import { ChecklistCategory } from '@/domain/enums';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { getChecklistCategoryLabel } from '@/lib/i18n/enum-presenters';
 
 interface BoothChecklistDialogProps {
   boothId: string;
@@ -35,6 +37,8 @@ export function BoothChecklistDialog({
   trigger,
 }: BoothChecklistDialogProps) {
   const router = useRouter();
+  const t = useTranslations('locations.boothChecklist');
+  const tRoles = useTranslations('roles');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<ChecklistItem[]>([]);
@@ -81,12 +85,12 @@ export function BoothChecklistDialog({
       fetchItems();
       router.refresh();
     } else {
-      setError(res.error || 'Thêm tiêu chí thất bại.');
+      setError(res.error || t('errAdd'));
     }
   };
 
   const handleDelete = async (itemId: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa tiêu chí này?')) return;
+    if (!confirm(t('confirmDelete'))) return;
     await deleteChecklistItemAction(itemId, campaignId);
     fetchItems();
     router.refresh();
@@ -99,7 +103,7 @@ export function BoothChecklistDialog({
       ) : (
         <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-7 text-xs gap-1">
           <ListChecks className="h-3.5 w-3.5 text-purple-600" />
-          Checklist
+          {t('triggerChecklist')}
         </Button>
       )}
 
@@ -108,7 +112,7 @@ export function BoothChecklistDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
               <ListChecks className="h-5 w-5 text-purple-600" />
-              Checklist tiêu chí — {boothName}
+              {t('title', { boothName })}
             </DialogTitle>
           </DialogHeader>
 
@@ -124,11 +128,11 @@ export function BoothChecklistDialog({
               {loading ? (
                 <div className="p-6 text-center text-xs text-slate-400">
                   <Loader2 className="h-5 w-5 animate-spin mx-auto mb-1 text-slate-400" />
-                  Đang tải tiêu chí...
+                  {t('loading')}
                 </div>
               ) : items.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500">
-                  Gian hàng này chưa có tiêu chí checklist nào. Hãy thêm tiêu chí bên dưới!
+                  {t('empty')}
                 </div>
               ) : (
                 items.map((item, idx) => (
@@ -162,10 +166,10 @@ export function BoothChecklistDialog({
 
             {/* Add new item form */}
             <form onSubmit={handleAdd} className="rounded-lg border border-slate-200 bg-white p-3 space-y-2.5">
-              <p className="text-xs font-bold text-slate-800">Thêm tiêu chí mới cho gian hàng này:</p>
+              <p className="text-xs font-bold text-slate-800">{t('addHeading')}</p>
               <div className="space-y-1.5">
                 <Input
-                  placeholder="Tên tiêu chí (VD: Chụp góc rộng kết cấu gian hàng)"
+                  placeholder={t('placeholderTitle')}
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="text-xs h-8"
@@ -175,7 +179,7 @@ export function BoothChecklistDialog({
 
               <div className="grid grid-cols-2 gap-2">
                 <Input
-                  placeholder="Ghi chú hướng dẫn chụp..."
+                  placeholder={t('placeholderDesc')}
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                   className="text-xs h-8"
@@ -185,27 +189,23 @@ export function BoothChecklistDialog({
                   size="sm"
                   value={newCategory}
                   onValueChange={(val) => setNewCategory(val as ChecklistCategory)}
-                  options={[
-                    { value: ChecklistCategory.STRUCTURE, label: 'Kết cấu (STRUCTURE)' },
-                    { value: ChecklistCategory.BRANDING, label: 'Logo (BRANDING)' },
-                    { value: ChecklistCategory.POSM, label: 'POSM & Standee' },
-                    { value: ChecklistCategory.STAFFING, label: 'Nhân sự (STAFFING)' },
-                    { value: ChecklistCategory.CONDITION, label: 'Điều kiện & Vệ sinh' },
-                    { value: ChecklistCategory.OTHER, label: 'Khác (OTHER)' },
-                  ]}
+                  options={Object.values(ChecklistCategory).map((cat) => ({
+                    value: cat,
+                    label: getChecklistCategoryLabel(cat, tRoles),
+                  }))}
                 />
               </div>
 
               <Button type="submit" size="sm" disabled={adding} className="w-full text-xs h-8 gap-1">
                 {adding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                Thêm tiêu chí
+                {t('btnAdd')}
               </Button>
             </form>
           </div>
 
           <DialogFooter>
             <Button size="sm" variant="outline" onClick={() => setOpen(false)}>
-              Hoàn tất
+              {t('btnDone')}
             </Button>
           </DialogFooter>
         </DialogContent>

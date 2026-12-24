@@ -65,7 +65,7 @@ export function Step2LocationsBooths({
   const [showAddLocationModal, setShowAddLocationModal] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationAddress, setNewLocationAddress] = useState('');
-  const [newLocationCity, setNewLocationCity] = useState('Hà Nội');
+  const [newLocationCity, setNewLocationCity] = useState(() => t('defaultCity'));
 
   const [addBoothForLocationId, setAddBoothForLocationId] = useState<string | null>(null);
   const [newBoothName, setNewBoothName] = useState('');
@@ -122,7 +122,7 @@ export function Step2LocationsBooths({
 
     const fd = new FormData();
     fd.append('name', newLocationName.trim());
-    fd.append('address', newLocationAddress.trim() || 'Chưa cập nhật địa chỉ');
+    fd.append('address', newLocationAddress.trim() || t('defaultAddressFallback'));
     fd.append('city', newLocationCity.trim());
 
     const res = await addLocationInWizardAction(campaign.id, fd);
@@ -589,7 +589,7 @@ export function Step2LocationsBooths({
                 <Input
                   value={newLocationCity}
                   onChange={(e) => setNewLocationCity(e.target.value)}
-                  placeholder="Hà Nội"
+                  placeholder={t('cityPlaceholder')}
                   className="h-9 text-xs"
                 />
               </div>

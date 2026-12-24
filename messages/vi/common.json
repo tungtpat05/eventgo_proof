@@ -41,7 +41,8 @@
     "refresh": "Làm mới",
     "search": "Tìm kiếm...",
     "filter": "Bộ lọc",
-    "close": "Đóng"
+    "close": "Đóng",
+    "selectPlaceholder": "Chọn..."
   },
   "status": {
     "all": "Tất cả",
@@ -57,7 +58,12 @@
     "viewMode": "Chế độ xem",
     "adminView": "Chế độ Quản trị",
     "clientView": "Chế độ Khách hàng",
-    "language": "Ngôn ngữ"
+    "language": "Ngôn ngữ",
+    "switchLanguageAria": "Chuyển đổi ngôn ngữ",
+    "englishActive": "Tiếng Anh (Đang dùng)",
+    "switchToEnglish": "Chuyển sang Tiếng Anh",
+    "vietnameseActive": "Tiếng Việt (Đang dùng)",
+    "switchToVietnamese": "Chuyển sang Tiếng Việt"
   },
   "header": {
     "breadcrumbs": {
@@ -118,6 +124,37 @@
     "androidStep1": "Bấm vào menu ba chấm (⋮) ở góc phải trình duyệt",
     "androidStep2": "Chọn \"Cài đặt ứng dụng\" hoặc \"Thêm vào màn hình chính\"",
     "close": "Đóng",
-    "alreadyInstalled": "Đã cài đặt"
+    "alreadyInstalled": "Đã cài đặt",
+    "bannerTitle": "Cài đặt EventGo Proof lên màn hình chính",
+    "bannerDesc": "Chụp ảnh nghiệm thu nhanh chóng, khởi chạy mượt mà không cần mở trình duyệt.",
+    "installNow": "Cài đặt ngay",
+    "dismissAria": "Đóng thông báo",
+    "iosBannerLabel": "Hướng dẫn iOS:",
+    "iosBannerStep1Prefix": "1. Bấm nút Chia sẻ",
+    "iosBannerStep1Suffix": "trên Safari",
+    "iosBannerStep2Prefix": "2. Chọn",
+    "iosBannerStep2Suffix": "\"Thêm vào MH chính\""
+  },
+  "metadata": {
+    "titleTemplate": "%s | EventGo Proof",
+    "defaultTitle": "EventGo Proof — Nền tảng Nghiệm thu Gian hàng Sự kiện",
+    "description": "Nền tảng B2B SaaS quản lý chiến dịch kích hoạt thương hiệu, giám sát gian hàng và kiểm soát tuân thủ bằng chứng hiện trường chuyên nghiệp."
+  },
+  "offline": {
+    "title": "Mất kết nối mạng",
+    "description": "Hiện tại thiết bị của bạn không có kết nối Internet hoặc tín hiệu mạng quá yếu. Vui lòng kiểm tra lại Wifi/4G để tiếp tục thao tác.",
+    "retryButton": "Thử kết nối lại",
+    "brandTagline": "EventGo Proof — Nền tảng Nghiệm thu Gian hàng Sự kiện"
+  },
+  "account": {
+    "metaTitle": "Tài khoản — EventGo Proof",
+    "title": "Tài khoản Google",
+    "subtitle": "Danh tính dùng chung; quyền được cấp riêng trên từng chiến dịch.",
+    "manageBilling": "Quản lý gói cước",
+    "personalInfo": "Thông tin cá nhân",
+    "planBadge": "Gói {plan}",
+    "fullName": "Họ tên",
+    "verifiedEmail": "Email đã xác minh",
+    "signOut": "Đăng xuất"
   }
 }

@@ -24,8 +24,8 @@ function normalizeVietnamese(str: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/\u0111/g, 'd')
+    .replace(/\u0110/g, 'D')
     .trim();
 }
 
@@ -184,13 +184,16 @@ export function PersonnelCombobox({
   const showKeepOption =
     isBatchMode &&
     (!isSearching ||
-      normalizeVietnamese('giữ nguyên phân công hiện tại').includes(
+      normalizeVietnamese(tCombobox('keepCurrent')).includes(
         normalizeVietnamese(searchQuery)
       ));
 
   const showUnassignOption =
     !isSearching ||
-    normalizeVietnamese('chưa phân công bỏ gán xóa').includes(
+    normalizeVietnamese(tCombobox('unassign')).includes(
+      normalizeVietnamese(searchQuery)
+    ) ||
+    normalizeVietnamese(tCombobox('removeAll')).includes(
       normalizeVietnamese(searchQuery)
     );
 

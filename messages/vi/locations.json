@@ -107,5 +107,47 @@
     "successDesc": "Đã thêm thành công {count, plural, other{# địa điểm}} vào chiến dịch. Đang chuyển hướng...",
     "successBreakdown": "Tạo mới {createdLocations} địa điểm (tái sử dụng {reusedLocations} dòng trùng địa điểm), tạo mới {createdBooths} gian hàng (bỏ qua {skippedBooths} gian hàng trùng).",
     "redirecting": "Đang chuyển hướng về danh sách địa điểm..."
+  },
+  "boothDialog": {
+    "triggerAdd": "Thêm gian hàng",
+    "titleEdit": "Chỉnh sửa gian hàng",
+    "titleCreate": "Thêm gian hàng mới",
+    "errUpdate": "Cập nhật thất bại.",
+    "errCreate": "Tạo gian hàng thất bại.",
+    "fieldName": "Tên gian hàng / vị trí",
+    "placeholderName": "VD: Gian hàng chính - Sảnh A, Quầy Sampling tầng 1",
+    "fieldCode": "Mã gian hàng",
+    "placeholderCode": "VD: BOOTH-01",
+    "fieldDeadline": "Hạn nghiệm thu",
+    "fieldDescription": "Mô tả vị trí & hạng mục",
+    "placeholderDescription": "VD: Đặt gần cổng vào siêu thị, yêu cầu chụp góc rộng...",
+    "btnCancel": "Hủy",
+    "btnSave": "Lưu thay đổi",
+    "btnCreate": "Tạo gian hàng"
+  },
+  "boothAssignment": {
+    "triggerAssign": "Phân công",
+    "title": "Phân công nhân sự cho {boothName}",
+    "errAssign": "Phân công nhân sự thất bại.",
+    "supervisorLabel": "Giám sát viên hiện trường",
+    "unassignedOption": "-- Chưa phân công --",
+    "supervisorHint": "Giám sát viên sẽ chịu trách nhiệm chụp và nộp ảnh bằng chứng của gian hàng này.",
+    "approverLabel": "Người phê duyệt",
+    "approverHint": "Người phê duyệt sẽ nhận thông báo duyệt khi Giám sát viên hoàn tất nghiệm thu.",
+    "btnCancel": "Hủy",
+    "btnSave": "Lưu phân công"
+  },
+  "boothChecklist": {
+    "triggerChecklist": "Checklist",
+    "title": "Checklist tiêu chí — {boothName}",
+    "errAdd": "Thêm tiêu chí thất bại.",
+    "confirmDelete": "Bạn có chắc chắn muốn xóa tiêu chí này?",
+    "loading": "Đang tải tiêu chí...",
+    "empty": "Gian hàng này chưa có tiêu chí checklist nào. Hãy thêm tiêu chí bên dưới!",
+    "addHeading": "Thêm tiêu chí mới cho gian hàng này:",
+    "placeholderTitle": "Tên tiêu chí (VD: Chụp góc rộng kết cấu gian hàng)",
+    "placeholderDesc": "Ghi chú hướng dẫn chụp...",
+    "btnAdd": "Thêm tiêu chí",
+    "btnDone": "Hoàn tất"
   }
 }

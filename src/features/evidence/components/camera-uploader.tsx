@@ -37,6 +37,7 @@ export interface WatermarkLinesInput {
   boothName?: string;
   locationName?: string;
   supervisorName?: string;
+  unknownGpsLabel?: string;
 }
 
 export function buildWatermarkLines({
@@ -45,6 +46,7 @@ export function buildWatermarkLines({
   boothName,
   locationName,
   supervisorName,
+  unknownGpsLabel = 'Unavailable',
 }: WatermarkLinesInput): string[] {
   const timeFormatted = capturedDate.toLocaleString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -63,7 +65,7 @@ export function buildWatermarkLines({
     const accText = geo.accuracy ? ` (±${geo.accuracy}m)` : '';
     lines.push(`📍 GPS: ${geo.latitude.toFixed(6)}, ${geo.longitude.toFixed(6)}${accText}`);
   } else {
-    lines.push('📍 GPS: Không xác định');
+    lines.push(`📍 GPS: ${unknownGpsLabel}`);
   }
 
   const locationText = [boothName?.trim(), locationName?.trim()].filter(Boolean).join(' • ');
@@ -190,6 +192,7 @@ export function CameraUploader({
             boothName,
             locationName,
             supervisorName,
+            unknownGpsLabel: t('gpsUnknownWatermark'),
           });
           const lineCount = lines.length;
           const fontSize = Math.max(13, Math.min(22, Math.round(height * 0.022)));
@@ -270,7 +273,7 @@ export function CameraUploader({
           capturedAt: captureTime.toISOString(),
         });
       } catch (err) {
-        console.error('Lỗi nén và đóng dấu ảnh:', err);
+        console.error(t('compressError'), err);
       }
     }
 

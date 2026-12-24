@@ -198,7 +198,7 @@ export default async function DashboardPage() {
                         {t('pendingReviewsNotice', { count: pendingReviews.length })}
                       </p>
                       <p className="text-xs text-[var(--cust-muted,#52525b)] mt-0.5 leading-relaxed">
-                        Hình ảnh bằng chứng hiện trường đang chờ bạn thẩm định và phê duyệt.
+                        {t('pendingReviewsDesc')}
                       </p>
                     </div>
                   </div>
@@ -224,7 +224,7 @@ export default async function DashboardPage() {
                         {t('actionDraftNotice', { count: draftManaged.length })}
                       </p>
                       <p className="text-xs text-[var(--cust-muted,#52525b)] mt-0.5 leading-relaxed">
-                        Hoàn tất cấu hình checklist và phân công nhân sự để kích hoạt chiến dịch.
+                        {t('actionDraftDesc')}
                       </p>
                     </div>
                   </div>

@@ -6,6 +6,7 @@ import { SupabaseCampaignMemberRepository } from '@/infrastructure/repositories/
 import { createAdminSupabaseClient } from '@/infrastructure/supabase/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 interface MembersPageProps {
   params: Promise<{ id: string }>;
@@ -19,6 +20,10 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
     notFound();
   }
   const campaign = await getCampaignDetailsUseCase(id);
+  const [t, locale] = await Promise.all([
+    getTranslations('campaigns.membersPage'),
+    getLocale(),
+  ]);
   const repo = new SupabaseCampaignMemberRepository();
   const [members, invites, history] = await Promise.all([
     repo.findByCampaign(id),
@@ -152,16 +157,16 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
       <div>
         <Link href={`/campaigns/${id}`}>
           <Button variant="ghost" size="sm" className="text-[var(--cust-muted,#52525b)] hover:text-[var(--cust-fg,#18181b)]">
-            ← Quay lại
+            {t('back')}
           </Button>
         </Link>
       </div>
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
-          Thành viên — {campaign.title}
+          {t('title', { title: campaign.title })}
         </h1>
         <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
-          Manager có quyền ngang nhau; hệ thống luôn bảo vệ Manager cuối cùng.
+          {t('subtitle')}
         </p>
       </div>
       <MemberManager
@@ -170,14 +175,14 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
         invites={invitesWithAssignments}
       />
       <div className="rounded-2xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-5 shadow-[var(--cust-shadow-card)]">
-        <h2 className="mb-3 font-bold text-[var(--cust-fg,#18181b)]">Lịch sử thay đổi gần đây</h2>
+        <h2 className="mb-3 font-bold text-[var(--cust-fg,#18181b)]">{t('recentHistoryTitle')}</h2>
         <div className="space-y-2 text-xs text-[var(--cust-muted,#52525b)]">
           {history.length === 0 ? (
-            <p className="italic">Chưa có lịch sử thay đổi.</p>
+            <p className="italic">{t('noHistory')}</p>
           ) : (
             history.map((item) => (
               <div key={item.id}>
-                {item.createdAt.toLocaleString('vi-VN')}: {item.previousRole || '—'} /{' '}
+                {item.createdAt.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')}: {item.previousRole || '—'} /{' '}
                 {item.previousStatus || '—'} → {item.newRole || '—'} / {item.newStatus}
               </div>
             ))

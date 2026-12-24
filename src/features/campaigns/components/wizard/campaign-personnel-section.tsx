@@ -36,8 +36,8 @@ function normalizeVietnamese(str: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/\u0111/g, 'd')
+    .replace(/\u0110/g, 'D')
     .trim();
 }
 
@@ -138,12 +138,12 @@ export function CampaignPersonnelSection({
     try {
       const res = await resendCampaignInviteEmailAction(campaignId, p.rawId);
       if (res.success) {
-        setStatusNotification(`Đã gửi lại email mời tới ${p.email}.`);
+        setStatusNotification(tPersonnel('resendSuccess', { email: p.email }));
       } else {
-        alert(res.error || 'Lỗi gửi lại email mời.');
+        alert(res.error || tPersonnel('resendError'));
       }
-    } catch (err: any) {
-      alert(err.message || 'Lỗi gửi lại email mời.');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : tPersonnel('resendError'));
     } finally {
       setResendingInviteId(null);
       setTimeout(() => setStatusNotification(null), 4000);
@@ -160,7 +160,7 @@ export function CampaignPersonnelSection({
         setTimeout(() => setCopiedInviteId(null), 2500);
       }
     } catch {
-      alert('Không thể sao chép liên kết mời.');
+      alert(tPersonnel('copyLinkError'));
     }
   };
 

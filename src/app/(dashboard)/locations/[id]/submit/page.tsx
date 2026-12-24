@@ -1,5 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { getLocationDetailsUseCase } from '@/application/use-cases/locations/get-location-details';
 import { getCampaignDetailsUseCase } from '@/application/use-cases/campaigns/get-campaign-details';
@@ -13,9 +14,12 @@ import {
   selectAssignedLocationBooths,
 } from '@/features/submissions/lib/location-submit-helpers';
 
-export const metadata: Metadata = {
-  title: 'Nộp Bằng Chứng Nghiệm Thu — EventGo Proof',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('operations.submissions');
+  return {
+    title: t('metaTitle'),
+  };
+}
 
 interface SubmitPageProps {
   params: Promise<{ id: string }>;

@@ -196,7 +196,7 @@ export function ApprovalDetailQueue({ campaignId, submissions }: ApprovalDetailQ
               <p className="text-xs text-[var(--cust-muted,#52525b)] mt-1 max-w-md mx-auto">{t('emptyApprovedDesc')}</p>
             </>
           ) : (
-            <p className="text-xs text-[var(--cust-muted,#52525b)]">Không tìm thấy bài nộp nào phù hợp.</p>
+            <p className="text-xs text-[var(--cust-muted,#52525b)]">{t('emptyFilteredSubmissions')}</p>
           )}
         </div>
       ) : (

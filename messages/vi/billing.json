@@ -87,7 +87,10 @@
     "listening": "Đang kết nối cổng PayOS và chờ nhận tiền...",
     "openPortal": "Mở cổng thanh toán PayOS",
     "hotline": "Hỗ trợ khẩn cấp: 0988.xxx.xxx",
-    "btnClose": "Đóng / Thanh toán sau"
+    "btnClose": "Đóng / Thanh toán sau",
+    "defaultPlanName": "Gói Dịch Vụ",
+    "errCheckStatus": "Lỗi kiểm tra trạng thái thanh toán.",
+    "currencyUnit": "đ"
   },
   "transactions": {
     "title": "Lịch sử Giao dịch",

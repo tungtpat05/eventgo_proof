@@ -8,8 +8,12 @@ import { LogOut, CreditCard, ShieldCheck } from 'lucide-react';
 import { Metadata } from 'next';
 import { cn } from '@/lib/utils';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = { title: 'Tài khoản — EventGo Proof' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('common.account');
+  return { title: t('metaTitle') };
+}
 
 export default async function AccountPage() {
   const session = await getCurrentUserSession();
@@ -17,6 +21,7 @@ export default async function AccountPage() {
     redirect('/login');
   }
   const user = session.user;
+  const t = await getTranslations('common.account');
 
   const planLabel = user.plan === 'PRO' ? 'Pro' : user.plan === 'STARTER' ? 'Starter' : 'Free';
   const planClass =
@@ -31,16 +36,16 @@ export default async function AccountPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
-            Tài khoản Google
+            {t('title')}
           </h1>
           <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
-            Danh tính dùng chung; quyền được cấp riêng trên từng chiến dịch.
+            {t('subtitle')}
           </p>
         </div>
         <Link href="/settings/billing">
           <Button variant="outline" size="sm" className="gap-1.5">
             <CreditCard className="h-4 w-4" />
-            <span>Quản lý gói cước</span>
+            <span>{t('manageBilling')}</span>
           </Button>
         </Link>
       </div>
@@ -48,7 +53,7 @@ export default async function AccountPage() {
       <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)] overflow-hidden">
         <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
           <CardTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
-            Thông tin cá nhân
+            {t('personalInfo')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5 pt-6 text-sm">
@@ -71,7 +76,7 @@ export default async function AccountPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-bold text-base text-[var(--cust-fg,#18181b)]">{user.fullName}</p>
                 <span className={cn('inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full border', planClass)}>
-                  Gói {planLabel}
+                  {t('planBadge', { plan: planLabel })}
                 </span>
               </div>
               <p className="text-sm text-[var(--cust-muted,#52525b)] truncate mt-0.5">{user.email}</p>
@@ -80,11 +85,11 @@ export default async function AccountPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-xl bg-[var(--cust-surface-2,#f1f1f3)]/60 border border-[var(--cust-border,#e4e4e7)] p-3.5">
-              <span className="text-xs text-[var(--cust-muted,#52525b)] block">Họ tên</span>
+              <span className="text-xs text-[var(--cust-muted,#52525b)] block">{t('fullName')}</span>
               <p className="font-semibold text-[var(--cust-fg,#18181b)] mt-0.5">{user.fullName}</p>
             </div>
             <div className="rounded-xl bg-[var(--cust-surface-2,#f1f1f3)]/60 border border-[var(--cust-border,#e4e4e7)] p-3.5">
-              <span className="text-xs text-[var(--cust-muted,#52525b)] block">Email đã xác minh</span>
+              <span className="text-xs text-[var(--cust-muted,#52525b)] block">{t('verifiedEmail')}</span>
               <p className="font-semibold text-[var(--cust-fg,#18181b)] mt-0.5 truncate">{user.email}</p>
             </div>
           </div>
@@ -100,7 +105,7 @@ export default async function AccountPage() {
           <form action={signOutAction}>
             <Button type="submit" variant="outline" className="gap-2 text-rose-700 border-rose-200 hover:bg-rose-50 hover:text-rose-800">
               <LogOut className="h-4 w-4" />
-              Đăng xuất
+              {t('signOut')}
             </Button>
           </form>
         </CardFooter>

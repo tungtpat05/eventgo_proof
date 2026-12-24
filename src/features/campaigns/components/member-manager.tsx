@@ -51,6 +51,7 @@ interface MemberManagerProps {
 
 export function MemberManager({ campaignId, members, invites }: MemberManagerProps) {
   const router = useRouter();
+  const t = useTranslations('campaigns.memberManager');
   const tRoles = useTranslations('roles');
   const [state, action, pendingInvite] = useActionState(inviteCampaignMemberAction, null);
   const [inviteRole, setInviteRole] = useState<string>(CampaignRole.SUPERVISOR);
@@ -84,7 +85,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
       if (result.error) {
         setError(result.error);
       } else {
-        setSuccessNotice('Đã khôi phục thành viên thành công.');
+        setSuccessNotice(t('restoreSuccess'));
         router.refresh();
         setTimeout(() => setSuccessNotice(null), 3000);
       }
@@ -96,12 +97,12 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
     try {
       const res = await resendCampaignInviteEmailAction(campaignId, invite.id);
       if (res.success) {
-        setSuccessNotice(`Đã gửi lại email mời tới ${invite.email}.`);
+        setSuccessNotice(t('resendSuccess', { email: invite.email }));
       } else {
-        setError(res.error || 'Lỗi gửi lại email mời.');
+        setError(res.error || t('resendError'));
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Lỗi gửi lại email mời.');
+      setError(err instanceof Error ? err.message : t('resendError'));
     } finally {
       setResendingId(null);
       setTimeout(() => setSuccessNotice(null), 4000);
@@ -144,21 +145,21 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
       <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)]">
         <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
           <CardTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
-            Thêm hoặc mời thành viên mới
+            {t('inviteTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-5">
           <form action={action} className="grid gap-3 sm:grid-cols-[1fr_200px_auto] items-center">
             <input type="hidden" name="campaignId" value={campaignId} />
             <input type="hidden" name="role" value={inviteRole} />
-            <Input name="email" type="email" required placeholder="account@gmail.com" />
+            <Input name="email" type="email" required placeholder={t('emailPlaceholder')} />
             <SelectMenu
               value={inviteRole}
               onValueChange={setInviteRole}
               options={roleOptions}
             />
             <Button type="submit" isLoading={pendingInvite} className="h-10">
-              Thêm thành viên
+              {t('addMember')}
             </Button>
           </form>
 
@@ -182,7 +183,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
       <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)]">
         <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
           <CardTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
-            Thành viên chiến dịch ({members.length})
+            {t('membersListTitle', { count: members.length })}
           </CardTitle>
         </CardHeader>
         <CardContent className="divide-y divide-[var(--cust-border,#e4e4e7)]">
@@ -200,12 +201,12 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                     <p className="font-semibold text-[var(--cust-fg,#18181b)] text-sm">{member.fullName}</p>
                     {isRevoked ? (
                       <span className="rounded-full bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 text-[10px] font-semibold">
-                        Đã thu hồi
+                        {t('statusRevoked')}
                       </span>
                     ) : (
                       <span className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold inline-flex items-center gap-1">
                         <CheckCircle2 className="h-2.5 w-2.5" />
-                        Hoạt động
+                        {t('statusActive')}
                       </span>
                     )}
                   </div>
@@ -222,7 +223,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                       )}
                     >
                       <Store className="h-2.5 w-2.5" />
-                      {assignedCount > 0 ? `${assignedCount} booth phụ trách` : 'Chưa phân công booth'}
+                      {assignedCount > 0 ? t('assignedBooths', { count: assignedCount }) : t('unassignedBooth')}
                     </span>
                   </div>
                 </div>
@@ -246,7 +247,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                       onClick={() => openRevokeMemberModal(member)}
                       className="text-xs h-8.5"
                     >
-                      Thu hồi
+                      {t('btnRevoke')}
                     </Button>
                   ) : (
                     <Button
@@ -256,7 +257,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                       onClick={() => handleRestore(member.id, member.role)}
                       className="text-xs h-8.5"
                     >
-                      Khôi phục
+                      {t('btnRestore')}
                     </Button>
                   )}
                 </div>
@@ -271,7 +272,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
         <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)]">
           <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
             <CardTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
-              Lời mời chưa đăng nhập ({invites.length})
+              {t('pendingInvitesTitle', { count: invites.length })}
             </CardTitle>
           </CardHeader>
           <CardContent className="divide-y divide-[var(--cust-border,#e4e4e7)] text-xs">
@@ -288,13 +289,13 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                       <span className="font-semibold text-[var(--cust-fg,#18181b)]">{invite.email}</span>
                       <span className="rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 text-[10px] font-medium inline-flex items-center gap-1">
                         <Clock className="h-2.5 w-2.5" />
-                        Chờ xác nhận
+                        {t('statusPending')}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5 mt-1 text-[var(--cust-muted,#52525b)] text-[11px]">
                       <span>
-                        Vai trò: <strong className="text-[var(--cust-fg,#18181b)]">{getRoleLabel(invite.role, tRoles)}</strong>
+                        {t('roleLabel')} <strong className="text-[var(--cust-fg,#18181b)]">{getRoleLabel(invite.role, tRoles)}</strong>
                       </span>
                       <span>·</span>
                       <span
@@ -306,7 +307,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                         )}
                       >
                         <Store className="h-2.5 w-2.5" />
-                        {assignedCount > 0 ? `${assignedCount} booth phụ trách` : 'Chưa phân công'}
+                        {assignedCount > 0 ? t('assignedBooths', { count: assignedCount }) : t('unassigned')}
                       </span>
                     </div>
                   </div>
@@ -321,7 +322,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                       className="h-8 text-xs gap-1"
                     >
                       <RotateCw className={cn('h-3 w-3', resendingId === invite.id && 'animate-spin')} />
-                      Gửi lại email
+                      {t('btnResendEmail')}
                     </Button>
 
                     <Button
@@ -332,7 +333,7 @@ export function MemberManager({ campaignId, members, invites }: MemberManagerPro
                       className="h-8 text-xs gap-1 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                     >
                       <Trash2 className="h-3 w-3" />
-                      Hủy lời mời
+                      {t('btnCancelInvite')}
                     </Button>
                   </div>
                 </div>

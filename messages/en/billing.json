@@ -87,7 +87,10 @@
     "listening": "Connecting to PayOS and waiting for payment...",
     "openPortal": "Open PayOS Checkout Page",
     "hotline": "Urgent Support: 0988.xxx.xxx",
-    "btnClose": "Close / Pay Later"
+    "btnClose": "Close / Pay Later",
+    "defaultPlanName": "Subscription Plan",
+    "errCheckStatus": "Failed to verify payment status.",
+    "currencyUnit": "VND"
   },
   "transactions": {
     "title": "Transaction History",

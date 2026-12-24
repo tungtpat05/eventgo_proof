@@ -90,7 +90,8 @@
     "paymentConfig": "PayOS Payout Configuration",
     "paymentConfigDesc": "Bank account info & VietQR API",
     "statusSuccess": "Success",
-    "statusPending": "Pending"
+    "statusPending": "Pending",
+    "currencyUnit": "VND"
   },
   "profile": {
     "title": "Personal Profile",
@@ -141,7 +142,8 @@
     "save": "Save Configuration",
     "errNameRequired": "Please enter a plan display name.",
     "errPriceInvalid": "Invalid price (cannot be negative).",
-    "errMaxCampaignsMin": "Minimum campaign quota is 1."
+    "errMaxCampaignsMin": "Minimum campaign quota is 1.",
+    "currencyUnit": "VND"
   },
   "subscriptions": {
     "title": "Subscriptions",
@@ -307,7 +309,15 @@
     "cancel": "Cancel",
     "saveTemplate": "Save Template to System",
     "alertFillNameCode": "Please fill in both Name and Code",
-    "alertMinOneCriteria": "Please add at least 1 valid criterion"
+    "alertMinOneCriteria": "Please add at least 1 valid criterion",
+    "defaultItem1Title": "Booth structure & display check",
+    "defaultItem1Desc": "Take photos of front and both sides of the booth",
+    "defaultItem2Title": "Logo & POSM items check",
+    "defaultItem2Desc": "Close-up of brand logo, standees and gifts",
+    "defaultItem3Title": "Staffing & uniform check",
+    "defaultItem3Desc": "Photo of on-duty PG/PB in proper uniform",
+    "namePlaceholder": "e.g. Supermarket Activation Inspection",
+    "descPlaceholder": "Standard criteria for MT activation booths..."
   },
   "admins": {
     "title": "System Administrators",
@@ -333,6 +343,7 @@
     "cancelInvite": "Cancel",
     "alertResendSuccess": "Admin invitation email resent successfully!",
     "alertInviteSuccess": "Admin invitation email sent successfully to {email}!",
-    "alertInviteFallback": "Invitation created for {email} successfully!\n\n⚠️ Note: {error}.\nYou can click \"Copy link\" to share directly with the invitee."
+    "alertInviteFallback": "Invitation created for {email} successfully!\n\n⚠️ Note: {error}.\nYou can click \"Copy link\" to share directly with the invitee.",
+    "smtpUnconfiguredError": "Email could not be sent due to unconfigured SMTP"
   }
 }
