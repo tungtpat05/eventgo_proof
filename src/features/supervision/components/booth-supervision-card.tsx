@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Booth, ChecklistItem, Evidence, Submission } from '@/domain/entities';
 import { ApprovalAction } from '@/domain/enums';
@@ -21,6 +21,8 @@ import {
   X,
   Layers,
   FileText,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
 import {
   Dialog,
@@ -31,10 +33,28 @@ import {
 } from '@/components/ui/dialog';
 import { CameraUploader, CapturedPhoto } from '@/features/evidence/components/camera-uploader';
 import { submitEvidenceAction } from '@/features/submissions/actions/submission-actions';
+import {
+  QueuedEvidenceDraft,
+  saveOfflineDraft,
+  listOfflineDraftsByBooth,
+  flushBoothDrafts,
+  isNetworkSubmitFailure,
+} from '@/lib/offline/evidence-queue';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatDateTime, cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/shared/status-badge';
+
+const emptySubscribe = () => () => {};
+
+function subscribeOnlineStatus(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
 
 interface BoothSupervisionCardProps {
   booth: Booth;
@@ -43,6 +63,7 @@ interface BoothSupervisionCardProps {
   checklistItems: ChecklistItem[];
   submissions: Submission[];
   campaignId: string;
+  supervisorName?: string;
 }
 
 export function BoothSupervisionCard({
@@ -52,6 +73,7 @@ export function BoothSupervisionCard({
   checklistItems,
   submissions,
   campaignId,
+  supervisorName,
 }: BoothSupervisionCardProps) {
   const router = useRouter();
   const locale = useLocale();
@@ -64,15 +86,69 @@ export function BoothSupervisionCard({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    () => (typeof navigator !== 'undefined' ? navigator.onLine : true),
+    () => true
+  );
+  const [offlineDrafts, setOfflineDrafts] = useState<QueuedEvidenceDraft[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const isSyncingRef = useRef(false);
+
   const [viewSubmission, setViewSubmission] = useState<Submission | null>(null);
   const [viewChecklistItem, setViewChecklistItem] = useState<ChecklistItem | null>(null);
   const [selectedViewRound, setSelectedViewRound] = useState<number>(1);
   const [activeZoomUrl, setActiveZoomUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    let cancelled = false;
+    async function loadDrafts() {
+      const drafts = await listOfflineDraftsByBooth(booth.id);
+      if (!cancelled) {
+        setOfflineDrafts(drafts);
+      }
+    }
+    void loadDrafts();
+    return () => {
+      cancelled = true;
+    };
+  }, [booth.id]);
+
+  const syncBoothDrafts = useCallback(async () => {
+    if (isSyncingRef.current) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    isSyncingRef.current = true;
+    setIsSyncing(true);
+    try {
+      const res = await flushBoothDrafts(booth.id, (draft) =>
+        submitEvidenceAction(
+          draft.boothId,
+          draft.checklistItemId,
+          draft.notes,
+          JSON.stringify(draft.photos),
+          draft.campaignId
+        )
+      );
+      setOfflineDrafts(res.remainingDrafts);
+      if (res.syncedCount > 0) {
+        router.refresh();
+      }
+    } finally {
+      isSyncingRef.current = false;
+      setIsSyncing(false);
+    }
+  }, [booth.id, router]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void syncBoothDrafts();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [syncBoothDrafts]);
 
   const submissionByChecklist = new Map(
     submissions.map((s) => [s.checklistItemId, s])
@@ -114,6 +190,32 @@ export function BoothSupervisionCard({
 
   const currentRoundPhotos = viewRoundsMap.get(selectedViewRound) || [];
 
+  const enqueueActiveDraft = async (item: ChecklistItem) => {
+    const draftId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    await saveOfflineDraft({
+      id: draftId,
+      campaignId,
+      boothId: booth.id,
+      checklistItemId: item.id,
+      checklistTitle: item.title,
+      notes,
+      photos,
+      createdAt: new Date().toISOString(),
+      status: 'PENDING_SYNC',
+    });
+
+    const updated = await listOfflineDraftsByBooth(booth.id);
+    setOfflineDrafts(updated);
+    setActiveItem(null);
+    setPhotos([]);
+    setNotes('');
+    setErrorMessage(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeItem) return;
@@ -129,24 +231,44 @@ export function BoothSupervisionCard({
       return;
     }
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsSubmitting(true);
+      await enqueueActiveDraft(activeItem);
+      setIsSubmitting(false);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    const res = await submitEvidenceAction(
-      booth.id,
-      activeItem.id,
-      notes,
-      JSON.stringify(photos),
-      campaignId
-    );
+    try {
+      const res = await submitEvidenceAction(
+        booth.id,
+        activeItem.id,
+        notes,
+        JSON.stringify(photos),
+        campaignId
+      );
 
-    setIsSubmitting(false);
+      setIsSubmitting(false);
 
-    if (res.success) {
-      setActiveItem(null);
-      router.refresh();
-    } else {
-      setErrorMessage(res.error || t('errSubmitFailed'));
+      if (res.success) {
+        setActiveItem(null);
+        setPhotos([]);
+        setNotes('');
+        router.refresh();
+      } else if (isNetworkSubmitFailure(res)) {
+        await enqueueActiveDraft(activeItem);
+      } else {
+        setErrorMessage(res.error || t('errSubmitFailed'));
+      }
+    } catch (err) {
+      setIsSubmitting(false);
+      if (isNetworkSubmitFailure(err)) {
+        await enqueueActiveDraft(activeItem);
+      } else {
+        setErrorMessage(err instanceof Error ? err.message : t('errSubmitFailed'));
+      }
     }
   };
 
@@ -167,7 +289,7 @@ export function BoothSupervisionCard({
               setActiveZoomUrl(null);
             }}
             className="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
-            title="Đóng"
+            title={t('btnClose')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -178,7 +300,7 @@ export function BoothSupervisionCard({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={activeZoomUrl}
-              alt="Bằng chứng hiện trường phóng to"
+              alt={t('lightboxImageAlt')}
               className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl border border-white/15"
             />
             <p className="text-center text-xs text-white/85 mt-3 font-medium">
@@ -227,6 +349,46 @@ export function BoothSupervisionCard({
 
       {/* Checklist Items */}
       <CardContent className="p-4 sm:p-5 space-y-3">
+        {offlineDrafts.length > 0 && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <WifiOff className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-amber-950">
+                    {t('offlineBannerTitle', { count: offlineDrafts.length })}
+                  </p>
+                  <p className="text-amber-800 leading-relaxed">
+                    {isOnline ? t('offlineBannerDesc') : t('offlineWaitingNetwork')}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void syncBoothDrafts()}
+                disabled={isSyncing || !isOnline}
+                className="h-8 text-xs border-amber-300 bg-white text-amber-900 hover:bg-amber-100 shrink-0 gap-1.5 self-end sm:self-auto"
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
+                {isSyncing ? t('offlineSyncing') : t('offlineSyncNow')}
+              </Button>
+            </div>
+            {offlineDrafts
+              .filter((d) => d.status === 'FAILED' && d.errorMessage)
+              .map((d) => (
+                <div
+                  key={d.id}
+                  className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px]"
+                >
+                  <strong>{d.checklistTitle}:</strong>{' '}
+                  {t('offlineSyncFailedReason', { reason: d.errorMessage || '' })}
+                </div>
+              ))}
+          </div>
+        )}
+
         {checklistItems.length === 0 ? (
           <p className="text-xs text-[var(--cust-muted,#52525b)] italic py-2">
             {t('boothCardEmptyChecklist')}
@@ -236,6 +398,9 @@ export function BoothSupervisionCard({
             {checklistItems.map((item, idx) => {
               const sub = submissionByChecklist.get(item.id);
               const status = sub?.status || 'DRAFT';
+              const itemOfflineDrafts = offlineDrafts.filter((d) => d.checklistItemId === item.id);
+              const hasOfflineDraft = itemOfflineDrafts.length > 0;
+              const failedDraft = itemOfflineDrafts.find((d) => d.status === 'FAILED');
 
               return (
                 <div
@@ -247,6 +412,11 @@ export function BoothSupervisionCard({
                       <span className="text-xs sm:text-[13px] font-semibold text-[var(--cust-fg,#18181b)]">
                         #{idx + 1}. {item.title}
                       </span>
+                      {hasOfflineDraft && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
+                          <WifiOff className="h-3 w-3" /> {t('offlineItemBadge')}
+                        </span>
+                      )}
                       {status === 'APPROVED' && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           <CheckCircle2 className="h-3 w-3" /> {t('statusApproved')}
@@ -270,6 +440,12 @@ export function BoothSupervisionCard({
                     </div>
                     {item.description && (
                       <p className="text-xs text-[var(--cust-muted,#52525b)] leading-relaxed">{item.description}</p>
+                    )}
+
+                    {failedDraft?.errorMessage && (
+                      <div className="mt-1.5 p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                        {t('offlineSyncFailedReason', { reason: failedDraft.errorMessage })}
+                      </div>
                     )}
 
                     {status === 'NEEDS_REVISION' && sub?.history?.[0]?.notes && (
@@ -347,6 +523,7 @@ export function BoothSupervisionCard({
                   onPhotosChange={setPhotos}
                   boothName={booth.name}
                   locationName={locationName}
+                  supervisorName={supervisorName}
                 />
               </div>
 
@@ -423,7 +600,7 @@ export function BoothSupervisionCard({
                 <div className="flex items-center gap-1.5 p-1 bg-[var(--cust-surface-2,#f1f1f3)] rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-x-auto">
                   <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--cust-muted,#52525b)] px-2 uppercase tracking-wider shrink-0">
                     <Layers className="h-3.5 w-3.5" />
-                    Đợt:
+                    {t('roundLabel')}
                   </div>
                   {viewAvailableRounds.map((round) => {
                     const count = (viewRoundsMap.get(round) || []).length;
@@ -464,9 +641,9 @@ export function BoothSupervisionCard({
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold text-[var(--cust-fg,#18181b)]">
-                  <span>Ảnh bằng chứng thực tế ({currentRoundPhotos.length} ảnh)</span>
+                  <span>{t('actualPhotosHeading', { count: currentRoundPhotos.length })}</span>
                   <span className="text-[11px] text-[var(--cust-muted,#52525b)] font-normal">
-                    Bấm vào ảnh để phóng to chi tiết
+                    {t('clickPhotoToZoomHint')}
                   </span>
                 </div>
 
@@ -476,7 +653,7 @@ export function BoothSupervisionCard({
                       <div
                         onClick={() => setActiveZoomUrl(ev.imageUrl)}
                         className="group relative aspect-video sm:aspect-square rounded-xl overflow-hidden border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)] cursor-pointer hover:border-[var(--cust-fg,#18181b)]/40 transition-colors"
-                        title="Bấm để phóng to"
+                        title={t('clickToZoomTitle')}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img

@@ -28,7 +28,14 @@
     "errSelectBoothAndItem": "Vui lòng chọn gian hàng và tiêu chí nghiệm thu hợp lệ.",
     "errNeedPhoto": "Vui lòng đính kèm ít nhất 1 ảnh bằng chứng trước khi nộp.",
     "errGpsRequired": "Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ.",
-    "submitSuccessRedirect": "Đã nộp bằng chứng thành công! Đang chuyển hướng..."
+    "submitSuccessRedirect": "Đã nộp bằng chứng thành công! Đang chuyển hướng...",
+    "savedOfflineNotice": "Chưa gửi (Lưu nháp Offline). Hệ thống sẽ tự động đồng bộ khi có mạng.",
+    "offlineBannerTitle": "Chưa gửi (Lưu nháp Offline) — {count, plural, other{# bài chờ đồng bộ}}",
+    "offlineBannerDesc": "Ảnh và ghi chú đã được lưu an toàn trên thiết bị. Nhấn Đồng bộ ngay hoặc chờ có kết nối mạng.",
+    "offlineStatusBadge": "Chưa gửi (Offline)",
+    "offlineSyncNow": "Đồng bộ ngay",
+    "offlineSyncing": "Đang đồng bộ...",
+    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}"
   },
   "approvals": {
     "title": "Hàng Đợi Nghiệm Thu Chiến Dịch",
@@ -183,7 +190,20 @@
     "actionRejected": "Từ chối",
     "notesLabel": "Ghi chú hiện trường:",
     "errNeedAtLeastOnePhoto": "Vui lòng đính kèm ít nhất 1 ảnh bằng chứng thực tế.",
-    "errSubmitFailed": "Nộp bằng chứng thất bại."
+    "errSubmitFailed": "Nộp bằng chứng thất bại.",
+    "btnClose": "Đóng",
+    "lightboxImageAlt": "Bằng chứng hiện trường phóng to",
+    "roundLabel": "Đợt:",
+    "actualPhotosHeading": "Ảnh bằng chứng thực tế ({count} ảnh)",
+    "clickPhotoToZoomHint": "Bấm vào ảnh để phóng to chi tiết",
+    "clickToZoomTitle": "Bấm để phóng to",
+    "offlineBannerTitle": "Chưa gửi (Lưu nháp Offline) — {count, plural, other{# nháp chờ đồng bộ}}",
+    "offlineBannerDesc": "Dữ liệu được lưu an toàn trên trình duyệt. Hệ thống sẽ tự động gửi khi có mạng hoặc khi bạn nhấn Đồng bộ ngay.",
+    "offlineWaitingNetwork": "Đang ngoại tuyến — sẽ tự động đồng bộ khi có mạng.",
+    "offlineItemBadge": "Chưa gửi (Offline)",
+    "offlineSyncNow": "Đồng bộ ngay",
+    "offlineSyncing": "Đang đồng bộ...",
+    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}"
   },
   "camera": {
     "optimizing": "Đang tối ưu ảnh...",

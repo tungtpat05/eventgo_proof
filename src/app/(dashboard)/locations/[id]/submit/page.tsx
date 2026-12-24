@@ -68,12 +68,14 @@ export default async function LocationSubmitPage({ params }: SubmitPageProps) {
     assignedBooths.map((booth) => booth.id)
   );
   const checklistsByBooth = groupChecklistsByBooth(checklistItems);
+  const supervisorName = session.user.fullName || session.user.email;
 
   return (
     <SupervisorSubmitForm
       location={location}
       assignedBooths={assignedBooths}
       checklistsByBooth={checklistsByBooth}
+      supervisorName={supervisorName}
     />
   );
 }

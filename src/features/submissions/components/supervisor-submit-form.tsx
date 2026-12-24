@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CameraUploader, CapturedPhoto } from '@/features/evidence/components/camera-uploader';
@@ -9,23 +9,42 @@ import {
   buildSubmitEvidencePayload,
   resolveEffectiveChecklistItemId,
 } from '../lib/location-submit-helpers';
+import {
+  QueuedEvidenceDraft,
+  saveOfflineDraft,
+  listOfflineDraftsByBooth,
+  flushBoothDrafts,
+  isNetworkSubmitFailure,
+} from '@/lib/offline/evidence-queue';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { SelectMenu } from '@/components/ui/select-menu';
-import { ArrowLeft, CheckCircle2, AlertCircle, Send, Loader2, Store } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, AlertCircle, Send, Loader2, Store, WifiOff, RefreshCw } from 'lucide-react';
 import { Booth, ChecklistItem, Location } from '@/domain/entities';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
+
+function subscribeOnlineStatus(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
 
 interface SupervisorSubmitFormProps {
   location: Location;
   assignedBooths: Booth[];
   checklistsByBooth: Record<string, ChecklistItem[]>;
+  supervisorName?: string;
 }
 
 export function SupervisorSubmitForm({
   location,
   assignedBooths,
   checklistsByBooth,
+  supervisorName,
 }: SupervisorSubmitFormProps) {
   const router = useRouter();
   const tOps = useTranslations('operations');
@@ -35,6 +54,15 @@ export function SupervisorSubmitForm({
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [offlineDrafts, setOfflineDrafts] = useState<QueuedEvidenceDraft[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const isSyncingRef = useRef(false);
+
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    () => (typeof navigator !== 'undefined' ? navigator.onLine : true),
+    () => true
+  );
 
   const selectedBooth =
     assignedBooths.find((b) => b.id === selectedBoothId) || assignedBooths[0];
@@ -48,6 +76,59 @@ export function SupervisorSubmitForm({
   );
   const selectedItem = boothChecklistItems.find((i) => i.id === effectiveItemId);
 
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDrafts() {
+      if (!effectiveBoothId) {
+        if (!cancelled) setOfflineDrafts([]);
+        return;
+      }
+      const drafts = await listOfflineDraftsByBooth(effectiveBoothId);
+      if (!cancelled) {
+        setOfflineDrafts(drafts);
+      }
+    }
+    void loadDrafts();
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveBoothId]);
+
+  const syncBoothDrafts = useCallback(async () => {
+    if (!effectiveBoothId || isSyncingRef.current) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    isSyncingRef.current = true;
+    setIsSyncing(true);
+    try {
+      const res = await flushBoothDrafts(effectiveBoothId, (draft) =>
+        submitEvidenceAction(
+          draft.boothId,
+          draft.checklistItemId,
+          draft.notes,
+          JSON.stringify(draft.photos),
+          draft.campaignId
+        )
+      );
+      setOfflineDrafts(res.remainingDrafts);
+      if (res.syncedCount > 0) {
+        router.refresh();
+      }
+    } finally {
+      isSyncingRef.current = false;
+      setIsSyncing(false);
+    }
+  }, [effectiveBoothId, router]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void syncBoothDrafts();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [syncBoothDrafts]);
+
   const handleBoothChange = (nextBoothId: string) => {
     setSelectedBoothId(nextBoothId);
     const nextItems = checklistsByBooth[nextBoothId] || [];
@@ -55,6 +136,31 @@ export function SupervisorSubmitForm({
     setPhotos([]);
     setNotes('');
     setMessage(null);
+  };
+
+  const enqueueCurrentDraft = async () => {
+    const draftId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    await saveOfflineDraft({
+      id: draftId,
+      campaignId: location.campaignId,
+      boothId: effectiveBoothId,
+      checklistItemId: effectiveItemId,
+      checklistTitle: selectedItem?.title || effectiveItemId,
+      notes,
+      photos,
+      createdAt: new Date().toISOString(),
+      status: 'PENDING_SYNC',
+    });
+
+    const updated = await listOfflineDraftsByBooth(effectiveBoothId);
+    setOfflineDrafts(updated);
+    setPhotos([]);
+    setNotes('');
+    setMessage({ text: tOps('submissions.savedOfflineNotice') });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -82,6 +188,13 @@ export function SupervisorSubmitForm({
       return;
     }
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsSubmitting(true);
+      await enqueueCurrentDraft();
+      setIsSubmitting(false);
+      return;
+    }
+
     setIsSubmitting(true);
     setMessage(null);
 
@@ -93,23 +206,40 @@ export function SupervisorSubmitForm({
       campaignId: location.campaignId,
     });
 
-    const res = await submitEvidenceAction(
-      payload.boothId,
-      payload.checklistItemId,
-      payload.notes,
-      payload.photosJson,
-      payload.campaignId
-    );
+    try {
+      const res = await submitEvidenceAction(
+        payload.boothId,
+        payload.checklistItemId,
+        payload.notes,
+        payload.photosJson,
+        payload.campaignId
+      );
 
-    setIsSubmitting(false);
+      setIsSubmitting(false);
 
-    if (res.error) {
-      setMessage({ text: res.error, isError: true });
-    } else {
-      setMessage({ text: tOps('submissions.submitSuccessRedirect') });
-      setTimeout(() => {
-        router.push(`/locations/${location.id}`);
-      }, 1200);
+      if (res.success) {
+        setMessage({ text: tOps('submissions.submitSuccessRedirect') });
+        setTimeout(() => {
+          router.push(`/locations/${location.id}`);
+        }, 1200);
+      } else if (isNetworkSubmitFailure(res)) {
+        await enqueueCurrentDraft();
+      } else {
+        setMessage({
+          text: res.error || tOps('supervision.errSubmitFailed'),
+          isError: true,
+        });
+      }
+    } catch (err) {
+      setIsSubmitting(false);
+      if (isNetworkSubmitFailure(err)) {
+        await enqueueCurrentDraft();
+      } else {
+        setMessage({
+          text: err instanceof Error ? err.message : tOps('supervision.errSubmitFailed'),
+          isError: true,
+        });
+      }
     }
   };
 
@@ -162,6 +292,62 @@ export function SupervisorSubmitForm({
         ) : (
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-5 pt-5">
+              {offlineDrafts.length > 0 && (
+                <div className="rounded-xl p-3 bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-start gap-2">
+                      <WifiOff className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <p className="font-semibold text-amber-950">
+                          {tOps('submissions.offlineBannerTitle', { count: offlineDrafts.length })}
+                        </p>
+                        <p className="text-amber-800 leading-relaxed">
+                          {tOps('submissions.offlineBannerDesc')}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void syncBoothDrafts()}
+                      disabled={isSyncing || !isOnline}
+                      className="h-8 text-xs border-amber-300 bg-white text-amber-900 hover:bg-amber-100 shrink-0 gap-1.5 self-end sm:self-auto"
+                    >
+                      <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
+                      {isSyncing
+                        ? tOps('submissions.offlineSyncing')
+                        : tOps('submissions.offlineSyncNow')}
+                    </Button>
+                  </div>
+                  <div className="space-y-1.5">
+                    {offlineDrafts.map((draft) => (
+                      <div
+                        key={draft.id}
+                        className="flex flex-col gap-1 rounded-lg bg-white/80 border border-amber-200 px-2.5 py-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="font-medium text-amber-950 truncate">
+                            {draft.checklistTitle}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
+                            <WifiOff className="h-3 w-3" />
+                            {tOps('submissions.offlineStatusBadge')}
+                          </span>
+                        </div>
+                        {draft.status === 'FAILED' && draft.errorMessage && (
+                          <p className="text-[11px] text-rose-700">
+                            {tOps('submissions.offlineSyncFailedReason', {
+                              reason: draft.errorMessage,
+                            })}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {message && (
                 <div
                   className={`rounded-xl p-3 text-xs flex items-center gap-2 border ${
@@ -253,6 +439,7 @@ export function SupervisorSubmitForm({
                       onPhotosChange={setPhotos}
                       boothName={selectedBooth?.name}
                       locationName={location.name}
+                      supervisorName={supervisorName}
                     />
                   </div>
 

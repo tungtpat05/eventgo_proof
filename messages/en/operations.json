@@ -28,7 +28,14 @@
     "errSelectBoothAndItem": "Please select a valid booth and checklist item.",
     "errNeedPhoto": "Please attach at least 1 proof photo before submitting.",
     "errGpsRequired": "All proof photos must include valid GPS coordinates.",
-    "submitSuccessRedirect": "Evidence submitted successfully! Redirecting..."
+    "submitSuccessRedirect": "Evidence submitted successfully! Redirecting...",
+    "savedOfflineNotice": "Not yet submitted (Saved offline). It will sync automatically when back online.",
+    "offlineBannerTitle": "Not yet submitted (Saved offline) — {count, plural, one{# draft pending sync} other{# drafts pending sync}}",
+    "offlineBannerDesc": "Photos and notes are safely stored on this device. Tap Sync now or wait until back online.",
+    "offlineStatusBadge": "Not yet submitted (Offline)",
+    "offlineSyncNow": "Sync now",
+    "offlineSyncing": "Syncing...",
+    "offlineSyncFailedReason": "Previous sync error: {reason}"
   },
   "approvals": {
     "title": "Campaign Acceptance Queue",
@@ -183,7 +190,20 @@
     "actionRejected": "Rejected",
     "notesLabel": "Field notes:",
     "errNeedAtLeastOnePhoto": "Please attach at least 1 proof photo.",
-    "errSubmitFailed": "Failed to submit evidence."
+    "errSubmitFailed": "Failed to submit evidence.",
+    "btnClose": "Close",
+    "lightboxImageAlt": "Zoomed on-site proof photo",
+    "roundLabel": "Round:",
+    "actualPhotosHeading": "On-site proof photos ({count})",
+    "clickPhotoToZoomHint": "Click a photo to zoom in",
+    "clickToZoomTitle": "Click to zoom",
+    "offlineBannerTitle": "Not yet submitted (Saved offline) — {count, plural, one{# draft pending sync} other{# drafts pending sync}}",
+    "offlineBannerDesc": "Photos and notes are safely stored in your browser. They will auto-sync when online or when you tap Sync now.",
+    "offlineWaitingNetwork": "Currently offline — will auto-sync when reconnected.",
+    "offlineItemBadge": "Not yet submitted (Offline)",
+    "offlineSyncNow": "Sync now",
+    "offlineSyncing": "Syncing...",
+    "offlineSyncFailedReason": "Previous sync error: {reason}"
   },
   "camera": {
     "optimizing": "Optimizing photo...",
