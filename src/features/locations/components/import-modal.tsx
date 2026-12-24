@@ -4,6 +4,7 @@ import React, { useState, useActionState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { parseExcelFileAction, confirmImportAction } from '../actions/location-actions';
+import { serializeValidImportRows } from '../lib/import-action-handlers';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
@@ -65,11 +66,12 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
   };
 
   const handleConfirmImport = async () => {
-    if (!previewState?.validRows || previewState.validRows.length === 0) return;
+    const rowsJson = serializeValidImportRows(previewState);
+    if (!rowsJson) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
-    const res = await confirmImportAction(campaignId, JSON.stringify(previewState.validRows));
+    const res = await confirmImportAction(campaignId, rowsJson);
     setIsSubmitting(false);
 
     if (res.error) {

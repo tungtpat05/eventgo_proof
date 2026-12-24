@@ -1,7 +1,7 @@
 import { Location } from '@/domain/entities';
 import { ValidationError } from '@/domain/errors';
 import { LocationRepository, LocationWriteInput } from '@/domain/repositories/location-repository';
-import { BoothRepository } from '@/domain/repositories/booth-repository';
+import { BoothRepository, BoothWriteInput } from '@/domain/repositories/booth-repository';
 import { SupabaseLocationRepository } from '@/infrastructure/repositories/supabase-location-repository';
 import { SupabaseBoothRepository } from '@/infrastructure/repositories/supabase-booth-repository';
 import {
@@ -13,7 +13,7 @@ import { requireCampaignManager } from '@/application/authorization/campaign-acc
 
 export interface BulkImportLocationsDeps {
   locationRepo?: Pick<LocationRepository, 'findByCampaign' | 'bulkSave'>;
-  boothRepo?: Pick<BoothRepository, 'save'>;
+  boothRepo?: Pick<BoothRepository, 'bulkSave'>;
   requireManager?: (campaignId: string) => Promise<unknown>;
 }
 
@@ -38,8 +38,14 @@ function makeBoothKey(boothName: string): string {
   return normalizePart(boothName);
 }
 
-function toDeadlineDate(rawDeadline: string | null | undefined, rowIndex: number): Date | null {
-  if (rawDeadline === null || rawDeadline === undefined || rawDeadline.trim() === '') {
+function toDeadlineDate(rawDeadline: unknown, rowIndex: number): Date | null {
+  if (rawDeadline === null || rawDeadline === undefined) {
+    return null;
+  }
+  if (typeof rawDeadline !== 'string') {
+    throw new ValidationError(`Row ${rowIndex + 1}: Invalid deadline type.`);
+  }
+  if (rawDeadline.trim() === '') {
     return null;
   }
   const parsed = parseDeadlineCell(rawDeadline);
@@ -162,21 +168,24 @@ export async function bulkImportLocationsUseCase(
     touchedLocationsMap.set(locKey, loc);
   }
 
-  let createdBooths = 0;
-  for (const queued of queuedBooths) {
+  const newBoothInputs: BoothWriteInput[] = queuedBooths.map((queued) => {
     const targetLocation = resolvedLocationByKey.get(queued.locationKey);
     if (!targetLocation) {
       throw new ValidationError('Failed to resolve target location for booth creation.');
     }
-    await boothRepo.save({
+    return {
       locationId: targetLocation.id,
       name: queued.name,
       code: null,
       description: null,
       deadline: queued.deadline,
-    });
-    createdBooths += 1;
-  }
+    };
+  });
+
+  const createdBoothList = newBoothInputs.length > 0
+    ? await boothRepo.bulkSave(newBoothInputs)
+    : [];
+  const createdBooths = createdBoothList.length;
 
   const createdLocations = createdLocationList.length;
 
