@@ -90,7 +90,8 @@
     "paymentConfig": "PayOS Payout Configuration",
     "paymentConfigDesc": "Bank account info & VietQR API",
     "statusSuccess": "Success",
-    "statusPending": "Pending"
+    "statusPending": "Pending",
+    "currencyUnit": "VND"
   },
   "profile": {
     "title": "Personal Profile",
@@ -116,13 +117,6 @@
     "groupUsageLimits": "Usage Limits",
     "activeCampaigns": "Active Campaigns",
     "campaignUnit": "{count} campaigns",
-    "storageQuota": "Storage Quota",
-    "storageNotApplied": "Not enforced",
-    "membersCount": "Team Members",
-    "memberUnit": "{count} members",
-    "locationsAndBooths": "Locations & Booths",
-    "locationUnit": "{count} locations",
-    "unlimited": "Unlimited",
     "groupAdvancedFeatures": "Advanced Features",
     "cloneCampaign": "Clone Campaign",
     "presetTemplates": "Preset Templates",
@@ -141,14 +135,15 @@
     "fieldMaxCampaignsHelp": "Concurrent campaigns",
     "fieldDescription": "Summary Description",
     "fieldFeatures": "Feature List (One per line)",
-    "fieldFeaturesPlaceholder": "Example:\n5 Concurrent active campaigns\nUnlimited Booths & Personnel\nStandardized Checklist library",
+    "fieldFeaturesPlaceholder": "Example:\n5 Concurrent active campaigns\nStandardized Checklist library",
     "fieldIsPopular": "Mark as \"Most Popular\" (Displays tag on comparison grid)",
     "fieldIsActive": "Enable for purchase (Allows customers to view and pay)",
     "cancel": "Cancel",
     "save": "Save Configuration",
     "errNameRequired": "Please enter a plan display name.",
     "errPriceInvalid": "Invalid price (cannot be negative).",
-    "errMaxCampaignsMin": "Minimum campaign quota is 1."
+    "errMaxCampaignsMin": "Minimum campaign quota is 1.",
+    "currencyUnit": "VND"
   },
   "subscriptions": {
     "title": "Subscriptions",
@@ -225,6 +220,7 @@
     "colMethod": "Method",
     "colStatus": "Status",
     "colTime": "Time",
+    "colActions": "Actions",
     "paidAt": "Paid: {date}",
     "noTransactionsFound": "No matching transactions found",
     "noTransactionsHelp": "Try adjusting or clearing search filters to view more transactions.",
@@ -232,8 +228,26 @@
     "itemName": "transactions",
     "statusSuccess": "Success",
     "statusPending": "Pending",
+    "statusFailed": "Failed",
     "statusCancelled": "Cancelled",
     "statusRefunded": "Refunded",
+    "approveBtn": "Approve",
+    "rejectBtn": "Reject",
+    "approveDialogTitle": "Confirm Manual Transaction Approval",
+    "approveDialogDesc": "Activate {plan} ({amount}) for {customer} ({code}) after verifying the bank transfer.",
+    "rejectDialogTitle": "Reject Transaction",
+    "rejectDialogDesc": "Mark transaction {code} for {customer} ({amount}) as failed.",
+    "auditNoteLabel": "Audit note (optional)",
+    "auditNotePlaceholder": "e.g. Verified bank statement...",
+    "rejectReasonLabel": "Rejection reason",
+    "rejectReasonPlaceholder": "Enter rejection reason (required)...",
+    "rejectReasonRequired": "Please enter a rejection reason.",
+    "cancelBtn": "Cancel",
+    "confirmApproveBtn": "Confirm Approval",
+    "confirmRejectBtn": "Confirm Rejection",
+    "approveSuccessToast": "Approved transaction {code} and activated plan.",
+    "rejectSuccessToast": "Rejected transaction {code}.",
+    "reviewErrorFallback": "Unable to process transaction. Please try again.",
     "excelNoDataAlert": "No transaction data available to export",
     "colSTT": "No.",
     "colExcelOrder": "Order Code",
@@ -295,7 +309,15 @@
     "cancel": "Cancel",
     "saveTemplate": "Save Template to System",
     "alertFillNameCode": "Please fill in both Name and Code",
-    "alertMinOneCriteria": "Please add at least 1 valid criterion"
+    "alertMinOneCriteria": "Please add at least 1 valid criterion",
+    "defaultItem1Title": "Booth structure & display check",
+    "defaultItem1Desc": "Take photos of front and both sides of the booth",
+    "defaultItem2Title": "Logo & POSM items check",
+    "defaultItem2Desc": "Close-up of brand logo, standees and gifts",
+    "defaultItem3Title": "Staffing & uniform check",
+    "defaultItem3Desc": "Photo of on-duty PG/PB in proper uniform",
+    "namePlaceholder": "e.g. Supermarket Activation Inspection",
+    "descPlaceholder": "Standard criteria for MT activation booths..."
   },
   "admins": {
     "title": "System Administrators",
@@ -321,6 +343,7 @@
     "cancelInvite": "Cancel",
     "alertResendSuccess": "Admin invitation email resent successfully!",
     "alertInviteSuccess": "Admin invitation email sent successfully to {email}!",
-    "alertInviteFallback": "Invitation created for {email} successfully!\n\n⚠️ Note: {error}.\nYou can click \"Copy link\" to share directly with the invitee."
+    "alertInviteFallback": "Invitation created for {email} successfully!\n\n⚠️ Note: {error}.\nYou can click \"Copy link\" to share directly with the invitee.",
+    "smtpUnconfiguredError": "Email could not be sent due to unconfigured SMTP"
   }
 }

@@ -21,13 +21,64 @@ interface CameraUploaderProps {
   maxPhotos?: number;
   boothName?: string;
   locationName?: string;
+  supervisorName?: string;
 }
 
-interface GeoLocationResult {
+export interface GeoLocationResult {
   latitude: number | null;
   longitude: number | null;
   accuracy: number | null;
   errorCode?: 'NOT_SUPPORTED' | 'PERMISSION_DENIED' | 'POSITION_UNAVAILABLE' | 'TIMEOUT' | 'UNKNOWN' | null;
+}
+
+export interface WatermarkLinesInput {
+  capturedDate: Date;
+  geo: Pick<GeoLocationResult, 'latitude' | 'longitude' | 'accuracy'>;
+  boothName?: string;
+  locationName?: string;
+  supervisorName?: string;
+  unknownGpsLabel?: string;
+}
+
+export function buildWatermarkLines({
+  capturedDate,
+  geo,
+  boothName,
+  locationName,
+  supervisorName,
+  unknownGpsLabel = 'Unavailable',
+}: WatermarkLinesInput): string[] {
+  const timeFormatted = capturedDate.toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  const lines: string[] = [`🕒 ${timeFormatted} (GMT+7)`];
+
+  if (geo.latitude !== null && geo.longitude !== null) {
+    const accText = geo.accuracy ? ` (±${geo.accuracy}m)` : '';
+    lines.push(`📍 GPS: ${geo.latitude.toFixed(6)}, ${geo.longitude.toFixed(6)}${accText}`);
+  } else {
+    lines.push(`📍 GPS: ${unknownGpsLabel}`);
+  }
+
+  const locationText = [boothName?.trim(), locationName?.trim()].filter(Boolean).join(' • ');
+  if (locationText) {
+    lines.push(`🏢 ${locationText}`);
+  }
+
+  const trimmedSupervisor = supervisorName?.trim();
+  if (trimmedSupervisor) {
+    lines.push(`👤 ${trimmedSupervisor}`);
+  }
+
+  return lines;
 }
 
 const getBrowserLocation = (): Promise<GeoLocationResult> => {
@@ -64,6 +115,7 @@ export function CameraUploader({
   maxPhotos = 5,
   boothName,
   locationName,
+  supervisorName,
 }: CameraUploaderProps) {
   const t = useTranslations('operations.camera');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -134,51 +186,41 @@ export function CameraUploader({
           ctx.drawImage(img, 0, 0, width, height);
 
           // 2. Draw semi-transparent watermark banner at the bottom
-          const hasLocation = Boolean(boothName || locationName);
-          const lineCount = hasLocation ? 3 : 2;
-          const barHeight = Math.max(76, Math.round(height * (lineCount === 3 ? 0.11 : 0.085)));
+          const lines = buildWatermarkLines({
+            capturedDate,
+            geo,
+            boothName,
+            locationName,
+            supervisorName,
+            unknownGpsLabel: t('gpsUnknownWatermark'),
+          });
+          const lineCount = lines.length;
+          const fontSize = Math.max(13, Math.min(22, Math.round(height * 0.022)));
+          const lineHeight = Math.round(fontSize * 1.4);
+          const padY = Math.max(12, Math.round(fontSize * 0.7));
+          const barHeight = Math.max(76, padY * 2 + lineCount * lineHeight);
           ctx.fillStyle = 'rgba(15, 23, 42, 0.78)'; // Slate-900 with opacity
           ctx.fillRect(0, height - barHeight, width, barHeight);
 
           // 3. Render watermark text
-          const fontSize = Math.max(14, Math.min(24, Math.round(barHeight / (lineCount + 1.2))));
-          const lineHeight = fontSize * 1.35;
           const padX = Math.max(16, Math.round(width * 0.025));
-          let currentY = height - barHeight + fontSize + 10;
+          const maxTextWidth = Math.max(100, width - padX * 2);
+          let currentY = height - barHeight + padY + fontSize;
 
           ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
 
-          // Line 1: Timestamp GMT+7
-          const timeFormatted = capturedDate.toLocaleString('vi-VN', {
-            timeZone: 'Asia/Ho_Chi_Minh',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false,
-          });
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(`🕒 ${timeFormatted} (GMT+7)`, padX, currentY);
-
-          // Line 2: GPS Coordinates
-          currentY += lineHeight;
-          if (geo.latitude !== null && geo.longitude !== null) {
-            ctx.fillStyle = '#34D399'; // Emerald-400
-            const accText = geo.accuracy ? ` (±${geo.accuracy}m)` : '';
-            ctx.fillText(`📍 GPS: ${geo.latitude.toFixed(6)}, ${geo.longitude.toFixed(6)}${accText}`, padX, currentY);
-          } else {
-            ctx.fillStyle = '#F87171'; // Red-400
-            ctx.fillText('📍 GPS: Không xác định', padX, currentY);
-          }
-
-          // Line 3: Booth / Location name
-          if (hasLocation) {
+          for (const line of lines) {
+            if (line.startsWith('🕒')) {
+              ctx.fillStyle = '#FFFFFF';
+            } else if (line.startsWith('📍')) {
+              ctx.fillStyle = geo.latitude !== null && geo.longitude !== null ? '#34D399' : '#F87171';
+            } else if (line.startsWith('🏢')) {
+              ctx.fillStyle = '#E2E8F0';
+            } else {
+              ctx.fillStyle = '#FDE68A';
+            }
+            ctx.fillText(line, padX, currentY, maxTextWidth);
             currentY += lineHeight;
-            ctx.fillStyle = '#E2E8F0'; // Slate-200
-            const locationText = [boothName, locationName].filter(Boolean).join(' • ');
-            ctx.fillText(`🏢 ${locationText}`, padX, currentY);
           }
 
           // 4. Export as compressed JPEG
@@ -231,7 +273,7 @@ export function CameraUploader({
           capturedAt: captureTime.toISOString(),
         });
       } catch (err) {
-        console.error('Lỗi nén và đóng dấu ảnh:', err);
+        console.error(t('compressError'), err);
       }
     }
 

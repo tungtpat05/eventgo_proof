@@ -7,13 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { Metadata } from 'next';
 import { CampaignStatus } from '@/domain/enums';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Chiến Dịch Quản Lý — EventGo Proof',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('campaigns.managed');
+  return { title: t('metaTitle') };
+}
 
 export default async function ManagedCampaignsPage() {
-  const campaigns = await getManagedCampaignsWithProgressUseCase();
+  const [campaigns, t] = await Promise.all([
+    getManagedCampaignsWithProgressUseCase(),
+    getTranslations('campaigns.managed'),
+  ]);
 
   const totalCampaigns = campaigns.length;
   const activeCampaigns = campaigns.filter((c) => c.status === CampaignStatus.ACTIVE).length;
@@ -26,20 +31,20 @@ export default async function ManagedCampaignsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--cust-muted,#52525b)]">
-            Quản lý chiến dịch
+            {t('eyebrow')}
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)] mt-0.5">
-            Chiến dịch quản lý
+            {t('title')}
           </h1>
           <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">
-            Theo dõi tiến độ thiết lập và vận hành các chiến dịch của bạn.
+            {t('subtitle')}
           </p>
         </div>
 
         <Link href="/campaigns/new" className="self-start sm:self-auto">
           <Button className="gap-1.5 h-10 px-4">
             <Plus className="h-4 w-4" />
-            <span>Tạo chiến dịch</span>
+            <span>{t('createBtn')}</span>
           </Button>
         </Link>
       </div>

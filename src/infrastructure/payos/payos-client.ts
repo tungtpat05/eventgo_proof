@@ -1,24 +1,40 @@
-import { PayOS } from '@payos/node';
+import { PayOS, type Webhook, type WebhookData } from '@payos/node';
 import QRCode from 'qrcode';
 
-// Thông tin tài khoản thụ hưởng MB Bank chính thức
-export const BENEFICIARY_BANK = {
-  bankName: 'MB Bank (Ngân hàng TMCP Quân Đội)',
-  bankBin: '970422',
-  accountNumber: '011120057777',
-  accountName: 'NGUYEN THANH TUNG',
-};
+export interface PayOSBeneficiaryConfig {
+  bankName: string;
+  bankBin: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export function getPayOSBeneficiaryConfig(
+  envSource: Record<string, string | undefined> = process.env
+): PayOSBeneficiaryConfig {
+  return {
+    bankName: envSource.PAYOS_BANK_NAME?.trim() || '',
+    bankBin: envSource.PAYOS_BANK_BIN?.trim() || '',
+    accountNumber: envSource.PAYOS_ACCOUNT_NUMBER?.trim() || '',
+    accountName: envSource.PAYOS_ACCOUNT_NAME?.trim() || '',
+  };
+}
+
+export function checkPayOSConfigured(
+  envSource: Record<string, string | undefined> = process.env
+): boolean {
+  return Boolean(
+    envSource.PAYOS_CLIENT_ID &&
+      envSource.PAYOS_API_KEY &&
+      envSource.PAYOS_CHECKSUM_KEY
+  );
+}
 
 // Read PayOS credentials from environment variables
 const clientId = process.env.PAYOS_CLIENT_ID || '';
 const apiKey = process.env.PAYOS_API_KEY || '';
 const checksumKey = process.env.PAYOS_CHECKSUM_KEY || '';
 
-export const isPayOSConfigured = Boolean(
-  process.env.PAYOS_CLIENT_ID &&
-  process.env.PAYOS_API_KEY &&
-  process.env.PAYOS_CHECKSUM_KEY
-);
+export const isPayOSConfigured = checkPayOSConfigured();
 
 // Initialize PayOS client
 export const payOS = new PayOS({ clientId, apiKey, checksumKey });
@@ -52,26 +68,16 @@ export interface PaymentLinkResult {
 }
 
 export async function createPayOSPaymentLink(
-  request: CreatePaymentLinkRequest
+  request: CreatePaymentLinkRequest,
+  configuredOverride: boolean = checkPayOSConfigured()
 ): Promise<PaymentLinkResult> {
-  if (!isPayOSConfigured) {
-    const fallbackQr = `https://img.vietqr.io/image/${BENEFICIARY_BANK.bankBin}-${BENEFICIARY_BANK.accountNumber}-compact2.png?amount=${request.amount}&addInfo=${encodeURIComponent(
-      request.description
-    )}&accountName=${encodeURIComponent(BENEFICIARY_BANK.accountName)}`;
-
-    return {
-      checkoutUrl: `/settings/billing?orderCode=${request.orderCode}&amount=${request.amount}`,
-      qrCode: fallbackQr,
-      orderCode: request.orderCode,
-      amount: request.amount,
-      status: 'PENDING',
-      accountNumber: BENEFICIARY_BANK.accountNumber,
-      accountName: BENEFICIARY_BANK.accountName,
-      bin: BENEFICIARY_BANK.bankBin,
-      bankName: BENEFICIARY_BANK.bankName,
-      description: request.description,
-    };
+  if (!configuredOverride) {
+    throw new Error(
+      'PayOS chưa được cấu hình. Vui lòng thiết lập PAYOS_CLIENT_ID, PAYOS_API_KEY và PAYOS_CHECKSUM_KEY.'
+    );
   }
+
+  const beneficiary = getPayOSBeneficiaryConfig();
 
   try {
     const paymentLinkRes = await payOS.paymentRequests.create({
@@ -87,7 +93,11 @@ export async function createPayOSPaymentLink(
 
     // PayOS returns the VietQR string (e.g. 0002010102123857...). Convert to data URL image
     let qrImage = paymentLinkRes.qrCode;
-    if (paymentLinkRes.qrCode && !paymentLinkRes.qrCode.startsWith('http') && !paymentLinkRes.qrCode.startsWith('data:')) {
+    if (
+      paymentLinkRes.qrCode &&
+      !paymentLinkRes.qrCode.startsWith('http') &&
+      !paymentLinkRes.qrCode.startsWith('data:')
+    ) {
       qrImage = await QRCode.toDataURL(paymentLinkRes.qrCode, {
         margin: 1,
         width: 320,
@@ -101,34 +111,42 @@ export async function createPayOSPaymentLink(
       orderCode: paymentLinkRes.orderCode,
       amount: paymentLinkRes.amount,
       status: paymentLinkRes.status,
-      accountNumber: paymentLinkRes.accountNumber || BENEFICIARY_BANK.accountNumber,
-      accountName: paymentLinkRes.accountName || BENEFICIARY_BANK.accountName,
-      bin: paymentLinkRes.bin || BENEFICIARY_BANK.bankBin,
-      bankName: BENEFICIARY_BANK.bankName,
+      accountNumber: paymentLinkRes.accountNumber || beneficiary.accountNumber,
+      accountName: paymentLinkRes.accountName || beneficiary.accountName,
+      bin: paymentLinkRes.bin || beneficiary.bankBin,
+      bankName: beneficiary.bankName,
       description: paymentLinkRes.description || request.description,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('PayOS paymentRequests.create error:', error);
-    throw new Error(`Lỗi tạo cổng thanh toán PayOS: ${error.message || 'Không xác định'}`);
+    const message = error instanceof Error ? error.message : 'Không xác định';
+    throw new Error(`Lỗi tạo cổng thanh toán PayOS: ${message}`);
   }
 }
 
-export async function getPayOSPaymentLinkInformation(orderCode: number | string) {
-  if (!isPayOSConfigured) {
+export async function getPayOSPaymentLinkInformation(
+  orderCode: number | string,
+  configuredOverride: boolean = checkPayOSConfigured()
+) {
+  if (!configuredOverride) {
     return null;
   }
   try {
     const paymentLink = await payOS.paymentRequests.get(Number(orderCode));
     return paymentLink;
-  } catch (error: any) {
-    console.error('getPayOSPaymentLinkInformation error:', error?.message || error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : error;
+    console.error('getPayOSPaymentLinkInformation error:', message);
     return null;
   }
 }
 
-export async function verifyPayOSWebhookData(webhookBody: any) {
-  if (!isPayOSConfigured) {
-    return webhookBody?.data;
+export async function verifyPayOSWebhookData(
+  webhookBody: unknown,
+  configuredOverride: boolean = checkPayOSConfigured()
+): Promise<WebhookData> {
+  if (!configuredOverride) {
+    throw new Error('PayOS webhook chưa được cấu hình chữ ký xác thực.');
   }
-  return payOS.webhooks.verify(webhookBody);
+  return payOS.webhooks.verify(webhookBody as Webhook);
 }

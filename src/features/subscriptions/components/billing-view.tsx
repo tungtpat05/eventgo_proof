@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSubscriptionPaymentAction } from '@/features/subscriptions/actions/subscription-actions';
 import type { UserSubscriptionSummary } from '@/features/subscriptions/queries/billing-queries';
@@ -37,24 +37,12 @@ export function BillingView({
   const tBilling = useTranslations('billing');
   const tCommon = useTranslations('common');
 
-  const [summary, setSummary] = useState<UserSubscriptionSummary>(initialSummary);
-  const [planConfigs, setPlanConfigs] = useState<PlanConfig[]>(initialPlanConfigs);
-  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const summary = initialSummary;
+  const planConfigs = initialPlanConfigs;
+  const transactions = initialTransactions;
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isRefreshing, startRefreshTransition] = useTransition();
-
-  useEffect(() => {
-    setSummary(initialSummary);
-  }, [initialSummary]);
-
-  useEffect(() => {
-    setPlanConfigs(initialPlanConfigs);
-  }, [initialPlanConfigs]);
-
-  useEffect(() => {
-    setTransactions(initialTransactions);
-  }, [initialTransactions]);
 
   // Modal checkout state
   const [isModalOpen, setIsModalOpen] = useState(false);

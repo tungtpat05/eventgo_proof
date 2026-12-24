@@ -97,6 +97,10 @@ export function isPublicBypassRoute(pathname: string): boolean {
     pathname === '/sw.js' ||
     pathname.startsWith('/~offline') ||
     pathname.startsWith('/auth/callback') ||
+    pathname === '/auth/invite' ||
+    pathname.startsWith('/auth/invite/') ||
+    pathname === '/api/webhooks/payos' ||
+    pathname.startsWith('/api/webhooks/payos/') ||
     pathname.startsWith('/api/dev-login')
   );
 }

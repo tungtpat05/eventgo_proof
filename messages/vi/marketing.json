@@ -1,4 +1,8 @@
 {
+  "metadata": {
+    "title": "EventGo Proof — Nền tảng Nghiệm thu Gian hàng Sự kiện",
+    "description": "Nền tảng B2B SaaS quản lý chiến dịch kích hoạt thương hiệu, giám sát gian hàng và kiểm soát tuân thủ bằng chứng hiện trường chuyên nghiệp."
+  },
   "hero": {
     "badge": "Nền tảng B2B SaaS Nghiệm thu Hiện trường",
     "brandSubtitle": "Nghiệm Thu Gian Hàng",
@@ -61,15 +65,12 @@
     "b2bBadge": "Bảng giá Doanh nghiệp",
     "popularBadge": "Phổ biến nhất",
     "title": "Bảng giá minh bạch, linh hoạt theo quy mô",
-    "subtitle": "Bắt đầu hoàn toàn miễn phí, nâng cấp khi mở rộng số lượng chiến dịch và gian hàng.",
+    "subtitle": "Bắt đầu hoàn toàn miễn phí, nâng cấp khi mở rộng số lượng chiến dịch hoạt động.",
     "freePlan": "Gói Miễn Phí",
-    "freePrice": "0đ",
     "freeDesc": "Dành cho cá nhân hoặc thử nghiệm dự án đầu tiên",
     "starterPlan": "Gói Khởi Nghiệp",
-    "starterPrice": "499.000đ",
     "starterDesc": "Dành cho agency vừa và nhỏ vận hành các chiến dịch định kỳ",
     "proPlan": "Gói Chuyên Nghiệp",
-    "proPrice": "1.499.000đ",
     "proDesc": "Dành cho doanh nghiệp tổ chức quy mô lớn toàn quốc",
     "perMonth": "/tháng",
     "includedLabel": "Bao gồm:",
@@ -78,7 +79,6 @@
     "planStarterCta": "Chọn gói Khởi Nghiệp",
     "planProCta": "Chọn gói Chuyên Nghiệp",
     "featureCampaigns": "{count} chiến dịch hoạt động",
-    "featureBooths": "Tối đa {count} gian hàng",
     "featurePhotos": "Lưu trữ ảnh Cloudinary an toàn",
     "featureReports": "Xuất báo cáo Excel chuyên nghiệp",
     "featureSupport": "Hỗ trợ kỹ thuật 24/7"

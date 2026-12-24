@@ -4,9 +4,9 @@ import { notFound, redirect } from 'next/navigation';
 import { getCampaignDetailsUseCase } from '@/application/use-cases/campaigns/get-campaign-details';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
-import { SupabaseBoothRepository } from '@/infrastructure/repositories/supabase-booth-repository';
 import { SupabaseChecklistRepository } from '@/infrastructure/repositories/supabase-checklist-repository';
 import { SupabaseSubmissionRepository } from '@/infrastructure/repositories/supabase-submission-repository';
+import { ChecklistItem, Submission } from '@/domain/entities';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ArrowLeft, Tag, ScanEye, Store } from 'lucide-react';
@@ -87,19 +87,21 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
     submissionRepo.findByBooths(boothIds),
   ]);
 
-  const checklistsByBooth = new Map<string, any[]>();
+  const checklistsByBooth = new Map<string, ChecklistItem[]>();
   allChecklistItems.forEach((item) => {
     const list = checklistsByBooth.get(item.boothId) || [];
     list.push(item);
     checklistsByBooth.set(item.boothId, list);
   });
 
-  const submissionsByBooth = new Map<string, any[]>();
+  const submissionsByBooth = new Map<string, Submission[]>();
   allSubmissions.forEach((sub) => {
     const list = submissionsByBooth.get(sub.boothId) || [];
     list.push(sub);
     submissionsByBooth.set(sub.boothId, list);
   });
+
+  const supervisorName = session.user.fullName || session.user.email;
 
   // Map booths from the already joined query in memory (Zero extra database queries)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -179,6 +181,7 @@ export default async function SupervisionDetailPage({ params }: SupervisionDetai
                 checklistItems={item.checklistItems}
                 submissions={item.submissions}
                 campaignId={campaign.id}
+                supervisorName={supervisorName}
               />
             ))}
           </div>

@@ -1,10 +1,14 @@
 import { LoginForm } from '@/features/auth/components/login-form';
 import { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Đăng nhập — EventGo Proof',
-  description: 'Hệ thống quản lý và nghiệm thu chiến dịch gian hàng',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('auth');
+  return {
+    title: t('login.metaTitle'),
+    description: t('login.metaDescription'),
+  };
+}
 
 interface LoginPageProps {
   searchParams: Promise<{ error?: string }>;

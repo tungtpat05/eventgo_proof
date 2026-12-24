@@ -88,19 +88,26 @@ export function Step5Review({
 
   const getStepTargetForError = (err: string): { step: number; label: string } => {
     const lower = err.toLowerCase();
-    if (lower.includes('checklist') || lower.includes('tiêu chí')) {
+    if (lower.includes('checklist') || lower.includes('criteria') || lower.includes('ti\u00eau ch\u00ed')) {
       return { step: 3, label: t('fixStep3') };
     }
     if (
       lower.includes('supervisor') ||
       lower.includes('approver') ||
-      lower.includes('giám sát') ||
-      lower.includes('phê duyệt') ||
-      lower.includes('nhân sự')
+      lower.includes('staff') ||
+      lower.includes('personnel') ||
+      lower.includes('gi\u00e1m s\u00e1t') ||
+      lower.includes('ph\u00ea duy\u1ec7t') ||
+      lower.includes('nh\u00e2n s\u1ef1')
     ) {
       return { step: 4, label: t('fixStep4') };
     }
-    if (lower.includes('địa điểm') || lower.includes('gian hàng') || lower.includes('booth') || lower.includes('location')) {
+    if (
+      lower.includes('location') ||
+      lower.includes('booth') ||
+      lower.includes('\u0111\u1ecba \u0111i\u1ec3m') ||
+      lower.includes('gian h\u00e0ng')
+    ) {
       return { step: 2, label: t('fixStep2') };
     }
     return { step: 1, label: t('fixStep1') };

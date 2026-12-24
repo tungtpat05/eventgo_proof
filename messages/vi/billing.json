@@ -31,7 +31,6 @@
     "freeLabel": "Miễn phí",
     "featuresHeading": "Hạn mức & Tính năng:",
     "featureCampaigns": "Tối đa {count, plural, other{# chiến dịch}} chạy đồng thời",
-    "featureBooths": "Không giới hạn số gian hàng (booths)",
     "featureGps": "Nghiệm thu ảnh có tọa độ GPS & Timestamp",
     "featureReview": "Phê duyệt bằng chứng hiện trường 2 bước",
     "featureSupport": "Hỗ trợ kỹ thuật ưu tiên 24/7 & SLA 99.9%",
@@ -58,13 +57,12 @@
     "slotsRemaining": "Bạn còn {count, plural, other{# vị trí chiến dịch}} có thể chạy đồng thời.",
     "benefitsHeading": "Quyền lợi gói {name}:",
     "benefitMaxCampaigns": "• Tối đa {count, plural, other{# chiến dịch đồng thời}}",
-    "benefitUnlimitedBooths": "• Không giới hạn số booth",
     "benefitGps": "• Định vị GPS & Timestamp chuẩn",
     "benefitReport": "• Xuất báo cáo Excel / PDF"
   },
   "payosModal": {
     "title": "Thanh toán {plan}",
-    "subtitle": "Quét mã VietQR bằng app bất kỳ ngân hàng nào hoặc MB Bank",
+    "subtitle": "Quét mã VietQR bằng app ngân hàng bất kỳ",
     "successTitle": "Thanh toán thành công!",
     "successDesc": "Hệ thống đã xác nhận thanh toán thành công. Gói {plan} của bạn đã được kích hoạt trong 30 ngày.",
     "reloading": "Đang tải lại giao diện...",
@@ -89,7 +87,10 @@
     "listening": "Đang kết nối cổng PayOS và chờ nhận tiền...",
     "openPortal": "Mở cổng thanh toán PayOS",
     "hotline": "Hỗ trợ khẩn cấp: 0988.xxx.xxx",
-    "btnClose": "Đóng / Thanh toán sau"
+    "btnClose": "Đóng / Thanh toán sau",
+    "defaultPlanName": "Gói Dịch Vụ",
+    "errCheckStatus": "Lỗi kiểm tra trạng thái thanh toán.",
+    "currencyUnit": "đ"
   },
   "transactions": {
     "title": "Lịch sử Giao dịch",

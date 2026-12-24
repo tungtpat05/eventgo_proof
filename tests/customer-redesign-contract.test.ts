@@ -43,11 +43,8 @@ test('Customer interactive components replace native <select> and unstyled check
   const customerSelectFiles = [
     'src/components/shared/column-filter-inputs.tsx',
     'src/features/campaigns/components/workspace/campaign-workspace.tsx',
-    'src/features/campaigns/components/campaign-form.tsx',
     'src/features/campaigns/components/member-manager.tsx',
-    'src/features/locations/components/submission-approver-select.tsx',
     'src/features/submissions/components/supervisor-submit-form.tsx',
-    'src/features/locations/components/assignment-dialog.tsx',
     'src/features/locations/components/location-form.tsx',
     'src/features/booths/components/booth-assignment-dialog.tsx',
     'src/features/booths/components/booth-checklist-dialog.tsx',
@@ -57,6 +54,17 @@ test('Customer interactive components replace native <select> and unstyled check
   for (const relPath of customerSelectFiles) {
     const src = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
     assert.ok(!src.includes('<select'), `${relPath} must replace native <select> with SelectMenu`);
+  }
+
+  const removedOrphanFiles = [
+    'src/features/campaigns/components/campaign-form.tsx',
+    'src/features/campaigns/actions/campaign-actions.ts',
+    'src/features/booths/components/campaign-activation-button.tsx',
+    'src/features/locations/components/assignment-dialog.tsx',
+    'src/features/locations/components/submission-approver-select.tsx',
+  ];
+  for (const relPath of removedOrphanFiles) {
+    assert.ok(!fs.existsSync(path.resolve(process.cwd(), relPath)), `${relPath} must not exist`);
   }
 
   const step3Src = fs.readFileSync(

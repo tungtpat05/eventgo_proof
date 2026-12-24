@@ -7,14 +7,14 @@ import { createPayOSPaymentLink, getPayOSPaymentLinkInformation } from '@/infras
 import {
   SubscriptionPlanTier,
   SubscriptionStatus,
-  TransactionStatus,
   PaymentGatewayProvider,
 } from '@/domain/enums';
-import { PLAN_CONFIGS, type PlanConfig } from '@/domain/entities';
+import { PLAN_CONFIGS, type PlanConfig, type Transaction } from '@/domain/entities';
 import {
   buildUserSubscriptionSummary,
   type UserSubscriptionSummary,
 } from '@/features/subscriptions/queries/billing-queries';
+import { checkSubscriptionPaymentStatusWithDeps } from '@/features/subscriptions/lib/check-payment-status';
 import { revalidatePath } from 'next/cache';
 
 const subRepo = new SupabaseSubscriptionRepository();
@@ -99,40 +99,18 @@ export async function createSubscriptionPaymentAction(targetPlan: SubscriptionPl
   });
 
 
-  // Save transaction to DB with fallback
-  let transaction: any;
-  try {
-    transaction = await txnRepo.create({
-      transactionCode,
-      userId: user.id,
-      plan: targetPlan,
-      amount: planConfig.priceMonthlyVnd,
-      currency: 'VND',
-      provider: PaymentGatewayProvider.PAYOS_VIETQR,
-      paymentUrl: paymentLink.checkoutUrl,
-      qrCodeUrl: paymentLink.qrCode,
-      gatewayTransactionId: numericOrderCode.toString(),
-    });
-  } catch (err: any) {
-    console.warn('Could not save transaction to DB (migration pending):', err.message);
-    transaction = {
-      id: `local-demo-${numericOrderCode}`,
-      transactionCode,
-      userId: user.id,
-      plan: targetPlan,
-      amount: planConfig.priceMonthlyVnd,
-      currency: 'VND',
-      provider: PaymentGatewayProvider.PAYOS_VIETQR,
-      status: TransactionStatus.PENDING,
-      paymentUrl: paymentLink.checkoutUrl,
-      qrCodeUrl: paymentLink.qrCode,
-      gatewayTransactionId: numericOrderCode.toString(),
-      notes: 'PayOS VietQR transaction',
-      paidAt: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-  }
+  // Save transaction to DB
+  const transaction: Transaction = await txnRepo.create({
+    transactionCode,
+    userId: user.id,
+    plan: targetPlan,
+    amount: planConfig.priceMonthlyVnd,
+    currency: 'VND',
+    provider: PaymentGatewayProvider.PAYOS_VIETQR,
+    paymentUrl: paymentLink.checkoutUrl,
+    qrCodeUrl: paymentLink.qrCode,
+    gatewayTransactionId: numericOrderCode.toString(),
+  });
 
   return {
     transaction,
@@ -156,105 +134,31 @@ export async function checkSubscriptionPaymentStatusAction(
   if (!session?.user) {
     throw new Error('Yêu cầu đăng nhập.');
   }
-  const currentUserId = session.user.id;
 
-  // 1. Check in Database first (may have been updated by Webhook)
-  const txn = await txnRepo.getByCode(transactionCode).catch(() => null);
-  if (txn) {
-    if (txn.userId !== currentUserId) {
-      throw new Error('Bạn không có quyền kiểm tra trạng thái giao dịch này.');
+  const result = await checkSubscriptionPaymentStatusWithDeps(
+    { orderCode, transactionCode },
+    {
+      currentUserId: session.user.id,
+      txnRepo,
+      subRepo,
+      getPayOSInfo: getPayOSPaymentLinkInformation,
     }
-    if (txn.status === TransactionStatus.SUCCESS) {
-      return {
-        isPaid: true,
-        status: 'PAID',
-        message: 'Giao dịch đã hoàn tất và kích hoạt thành công!',
-      };
-    }
-  }
+  );
 
-  // 2. Query PayOS directly
-  const payosInfo = await getPayOSPaymentLinkInformation(orderCode);
-  if (!payosInfo) {
-    return { isPaid: false, status: 'PENDING' };
-  }
-
-  if (payosInfo.status === 'PAID') {
-    const targetPlan = txn?.plan || (transactionCode.includes('PRO')
-      ? SubscriptionPlanTier.PRO
-      : transactionCode.includes('STARTER')
-      ? SubscriptionPlanTier.STARTER
-      : SubscriptionPlanTier.FREE);
-
-    const targetUserId = txn?.userId || currentUserId;
-
-    // A. Update or Create transaction in DB
-    if (txn) {
-      await txnRepo.updateStatus(txn.id, TransactionStatus.SUCCESS, {
-        paidAt: new Date(),
-        notes: `PayOS VietQR: Đã chuyển khoản MB Bank thành công (Tự động đối soát)`,
-      }).catch((err) => console.error('Failed to update txn status in DB:', err));
-    } else {
-      try {
-        const createdTxn = await txnRepo.create({
-          transactionCode,
-          userId: targetUserId,
-          plan: targetPlan,
-          amount: payosInfo.amount || 2000,
-          currency: 'VND',
-          provider: PaymentGatewayProvider.PAYOS_VIETQR,
-          gatewayTransactionId: orderCode.toString(),
-          notes: 'PayOS VietQR: Đã chuyển khoản MB Bank thành công (Đối soát tự động)',
-        });
-        await txnRepo.updateStatus(createdTxn.id, TransactionStatus.SUCCESS, {
-          paidAt: new Date(),
-          notes: 'PayOS VietQR: Đã chuyển khoản MB Bank thành công (Đối soát tự động)',
-        });
-      } catch (err) {
-        console.error('Failed to create fallback txn in DB:', err);
-      }
-    }
-
-    // B. Calculate cumulative expiration (+30 days)
-    const currentSub = await subRepo.getByUserId(targetUserId).catch(() => null);
-    let newExpiresAt: Date;
-
-    if (
-      currentSub &&
-      currentSub.plan === targetPlan &&
-      currentSub.expiresAt &&
-      currentSub.expiresAt > new Date()
-    ) {
-      newExpiresAt = new Date(currentSub.expiresAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-    } else {
-      newExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    }
-
-    // C. Upsert subscription in DB
-    await subRepo.upsert({
-      userId: targetUserId,
-      plan: targetPlan,
-      status: SubscriptionStatus.ACTIVE,
-      expiresAt: newExpiresAt,
-    }).catch((err) => console.error('Failed to upsert subscription in DB:', err));
-
+  if (result.settledNow) {
     revalidatePath('/settings/billing');
     revalidatePath('/campaigns');
     revalidatePath('/campaigns/managed');
     revalidatePath('/admin/dashboard');
-
-    return {
-      isPaid: true,
-      status: 'PAID',
-      message: `Đã kích hoạt thành công ${PLAN_CONFIGS[targetPlan].name} đến ${newExpiresAt.toLocaleDateString('vi-VN')}!`,
-    };
+    revalidatePath('/admin/transactions');
+    revalidatePath('/admin/subscriptions');
   }
 
-  if (payosInfo.status === 'CANCELLED' || payosInfo.status === 'EXPIRED') {
-    return { isPaid: false, status: payosInfo.status };
-  }
-
-  return { isPaid: false, status: 'PENDING' };
+  return {
+    isPaid: result.isPaid,
+    status: result.status,
+    ...(result.message ? { message: result.message } : {}),
+  };
 }
 
 export async function getUserTransactionsAction() {

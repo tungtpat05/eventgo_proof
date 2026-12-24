@@ -1,5 +1,6 @@
 {
   "submissions": {
+    "metaTitle": "Nộp Bằng Chứng Nghiệm Thu — EventGo Proof",
     "title": "Nghiệm Thu Gian Hàng",
     "submitProof": "Nộp bằng chứng nghiệm thu",
     "capturePhoto": "Chụp hoặc tải ảnh hiện trường",
@@ -11,7 +12,33 @@
     "checklistTitle": "Danh mục kiểm tra nghiệm thu",
     "passCriteria": "Đạt yêu cầu",
     "failCriteria": "Chưa đạt",
-    "emptyEvidence": "Chưa có hình ảnh nào được tải lên."
+    "emptyEvidence": "Chưa có hình ảnh nào được tải lên.",
+    "backToLocation": "Quay lại chi tiết địa điểm",
+    "backToSupervision": "Quay lại danh sách giám sát chiến dịch",
+    "fieldBadge": "{city} — Hiện Trường",
+    "formDescription": "Chọn gian hàng, tiêu chí nghiệm thu và chụp ảnh thực tế để nộp duyệt.",
+    "boothLabel": "Gian hàng được phân công *",
+    "assignedBoothTag": "Gian hàng phụ trách",
+    "criteriaLabel": "Tiêu chí cần nộp bằng chứng *",
+    "standardRequirement": "Yêu cầu tiêu chuẩn:",
+    "evidencePhotosLabel": "Ảnh bằng chứng thực tế * (Tối đa 5 ảnh)",
+    "notesLabel": "Ghi chú của Giám sát (Tùy chọn)",
+    "unassignedTitle": "Bạn chưa được phân công gian hàng nào tại địa điểm này",
+    "unassignedDesc": "Vui lòng kiểm tra lại danh sách gian hàng phụ trách trong chiến dịch hoặc liên hệ Quản lý chiến dịch.",
+    "emptyBoothChecklist": "Gian hàng này chưa có tiêu chí nghiệm thu nào được cấu hình.",
+    "errSelectBoothAndItem": "Vui lòng chọn gian hàng và tiêu chí nghiệm thu hợp lệ.",
+    "errNeedPhoto": "Vui lòng đính kèm ít nhất 1 ảnh bằng chứng trước khi nộp.",
+    "errGpsRequired": "Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ.",
+    "submitSuccessRedirect": "Đã nộp bằng chứng thành công! Đang chuyển hướng...",
+    "savedOfflineNotice": "Chưa gửi (Lưu nháp Offline). Hệ thống sẽ tự động đồng bộ khi có mạng.",
+    "offlineBannerTitle": "Chưa gửi (Lưu nháp Offline) — {count, plural, other{# bài chờ đồng bộ}}",
+    "offlineBannerDesc": "Ảnh và ghi chú đã được lưu an toàn trên thiết bị. Nhấn Đồng bộ ngay hoặc chờ có kết nối mạng.",
+    "offlineStatusBadge": "Chưa gửi (Offline)",
+    "offlineSyncNow": "Đồng bộ ngay",
+    "offlineSyncing": "Đang đồng bộ...",
+    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}",
+    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại.",
+    "runningBadge": "Đang chạy"
   },
   "approvals": {
     "title": "Hàng Đợi Nghiệm Thu Chiến Dịch",
@@ -95,7 +122,9 @@
     "compareRevisionReason": "Lý do yêu cầu chụp lại:",
     "compareFieldNotes": "Ghi chú hiện trường:",
     "roundBadge": "Đợt {round}",
-    "historicalRoundWarning": "Đợt chụp này đã bị yêu cầu chụp lại."
+    "historicalRoundWarning": "Đợt chụp này đã bị yêu cầu chụp lại.",
+    "needReviewBadge": "Cần duyệt",
+    "emptyFilteredSubmissions": "Không tìm thấy bài nộp nào phù hợp."
   },
   "hierarchy": {
     "locationsTitle": "Danh sách Địa điểm & Gian hàng",
@@ -166,7 +195,22 @@
     "actionRejected": "Từ chối",
     "notesLabel": "Ghi chú hiện trường:",
     "errNeedAtLeastOnePhoto": "Vui lòng đính kèm ít nhất 1 ảnh bằng chứng thực tế.",
-    "errSubmitFailed": "Nộp bằng chứng thất bại."
+    "errSubmitFailed": "Nộp bằng chứng thất bại.",
+    "btnClose": "Đóng",
+    "lightboxImageAlt": "Bằng chứng hiện trường phóng to",
+    "roundLabel": "Đợt:",
+    "actualPhotosHeading": "Ảnh bằng chứng thực tế ({count} ảnh)",
+    "clickPhotoToZoomHint": "Bấm vào ảnh để phóng to chi tiết",
+    "clickToZoomTitle": "Bấm để phóng to",
+    "offlineBannerTitle": "Chưa gửi (Lưu nháp Offline) — {count, plural, other{# nháp chờ đồng bộ}}",
+    "offlineBannerDesc": "Dữ liệu được lưu an toàn trên trình duyệt. Hệ thống sẽ tự động gửi khi có mạng hoặc khi bạn nhấn Đồng bộ ngay.",
+    "offlineWaitingNetwork": "Đang ngoại tuyến — sẽ tự động đồng bộ khi có mạng.",
+    "offlineItemBadge": "Chưa gửi (Offline)",
+    "offlineSyncNow": "Đồng bộ ngay",
+    "offlineSyncing": "Đang đồng bộ...",
+    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}",
+    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại.",
+    "runningBadge": "Đang chạy"
   },
   "camera": {
     "optimizing": "Đang tối ưu ảnh...",
@@ -183,6 +227,8 @@
     "gpsDenied": "Trình duyệt chưa được cấp quyền vị trí. Vui lòng bật định vị và cho phép truy cập vị trí.",
     "gpsUnavailable": "Không nhận được tín hiệu định vị. Vui lòng bật GPS trên thiết bị của bạn.",
     "gpsTimeout": "Hết thời gian chờ nhận diện tọa độ. Vui lòng thử lại.",
-    "gpsMissingPhotosError": "Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ."
+    "gpsMissingPhotosError": "Tất cả ảnh bằng chứng bắt buộc phải có tọa độ GPS hợp lệ.",
+    "gpsUnknownWatermark": "Không xác định",
+    "compressError": "Lỗi nén và đóng dấu ảnh:"
   }
 }

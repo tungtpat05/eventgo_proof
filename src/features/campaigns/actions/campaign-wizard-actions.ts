@@ -6,16 +6,20 @@ import { requireCampaignManager } from '@/application/authorization/campaign-acc
 import { revalidatePath } from 'next/cache';
 import { duplicateBoothUseCase, batchApplyChecklistUseCase, cascadeLocationSupervisorUseCase } from '@/application/use-cases/booths/wizard-booth-operations';
 import { assignBoothPersonnelUseCase } from '@/application/use-cases/booths/manage-booth';
-import { CHECKLIST_TEMPLATE_PRESETS } from '@/domain/constants/checklist-templates';
-import { ChecklistCategory, CampaignStatus, CampaignRole, CampaignMemberStatus, SubscriptionPlanTier } from '@/domain/enums';
-import { validateCampaignActivationUseCase } from '@/application/use-cases/campaigns/validate-campaign-activation';
-import { PLAN_CONFIGS } from '@/domain/entities';
-import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
+import { CHECKLIST_TEMPLATE_PRESETS, type ChecklistTemplatePreset } from '@/domain/constants/checklist-templates';
+import { ChecklistCategory, CampaignStatus } from '@/domain/enums';
+import { activateCampaignUseCase } from '@/application/use-cases/campaigns/activate-campaign';
+import { formatActionError } from '@/lib/action-error';
+import type { Database } from '@/types/database.types';
 
-export interface WizardActionResult<T = any> {
+export interface WizardActionResult<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+function getActionErrorMessage(err: unknown, fallback = 'Lỗi hệ thống.'): string {
+  return err instanceof Error ? err.message : fallback;
 }
 
 // 1. Tạo chiến dịch nháp ban đầu từ Step 1
@@ -73,8 +77,8 @@ export async function createDraftCampaignAction(formData: FormData): Promise<Wiz
 
     revalidatePath('/campaigns');
     return { success: true, data: { id: campaignId } };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'Lỗi hệ thống.' };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -107,7 +111,7 @@ export async function saveCampaignStep1Action(
       return { success: false, error: 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.' };
     }
 
-    const updatePayload: any = {
+    const updatePayload: Database['public']['Tables']['campaigns']['Update'] = {
       title,
       company_name: companyName,
       brand_name: brandName,
@@ -136,8 +140,8 @@ export async function saveCampaignStep1Action(
     // a full server-side re-render of getCampaignWizardDataUseCase (12+ queries).
     revalidatePath('/campaigns/managed');
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -175,8 +179,8 @@ export async function addLocationInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true, data: { id: data.id } };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -201,8 +205,8 @@ export async function deleteLocationInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -241,8 +245,8 @@ export async function createBoothInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true, data: { id: data.id } };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -280,8 +284,8 @@ export async function updateBoothInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -301,8 +305,8 @@ export async function deleteBoothInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -325,8 +329,8 @@ export async function duplicateBoothInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true, data: { id: newBoothId } };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -374,8 +378,8 @@ export async function addChecklistItemInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -395,8 +399,8 @@ export async function deleteChecklistItemInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -413,7 +417,7 @@ export async function batchApplyChecklistInWizardAction(
   try {
     await requireCampaignManager(campaignId);
 
-    let templateItems: any[] | undefined = undefined;
+    let templateItems: ChecklistTemplatePreset['items'] | undefined = undefined;
 
     if (params.templateCode) {
       const preset = CHECKLIST_TEMPLATE_PRESETS.find((t) => t.code === params.templateCode);
@@ -427,8 +431,12 @@ export async function batchApplyChecklistInWizardAction(
           .or(`code.eq.${params.templateCode},id.eq.${params.templateCode}`)
           .maybeSingle();
 
-        if (dbTpl && (dbTpl as any).items) {
-          templateItems = (dbTpl as any).items.map((it: any) => ({
+        type DbChecklistTemplateRow = Database['public']['Tables']['checklist_templates']['Row'] & {
+          items?: Database['public']['Tables']['checklist_template_items']['Row'][] | null;
+        };
+        const typedDbTpl = dbTpl as DbChecklistTemplateRow | null;
+        if (typedDbTpl && typedDbTpl.items) {
+          templateItems = typedDbTpl.items.map((it) => ({
             title: it.title,
             description: it.description || '',
             category: it.category,
@@ -449,8 +457,8 @@ export async function batchApplyChecklistInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -471,8 +479,8 @@ export async function assignBoothPersonnelInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -494,8 +502,8 @@ export async function cascadeLocationSupervisorInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
@@ -521,19 +529,30 @@ export async function batchAssignLocationPersonnelInWizardAction(
 
     // Đọc phân công hiện tại để tránh xóa mất vai trò kia nếu người dùng chỉ chọn 1 vai trò
     const [{ data: existingSups }, { data: existingApps }] = await Promise.all([
-      (supabase.from('booth_supervisor_assignments') as any)
+      supabase
+        .from('booth_supervisor_assignments')
         .select('booth_id, supervisor_member_id, supervisor_invite_id')
         .in('booth_id', boothIds),
-      (supabase.from('booth_approver_assignments') as any)
+      supabase
+        .from('booth_approver_assignments')
         .select('booth_id, approver_member_id, approver_invite_id')
         .in('booth_id', boothIds),
     ]);
 
-    const supMap = new Map<string, any>();
-    (existingSups || []).forEach((s: any) => supMap.set(s.booth_id, s));
+    type SupAssignmentRow = Pick<
+      Database['public']['Tables']['booth_supervisor_assignments']['Row'],
+      'booth_id' | 'supervisor_member_id' | 'supervisor_invite_id'
+    >;
+    type AppAssignmentRow = Pick<
+      Database['public']['Tables']['booth_approver_assignments']['Row'],
+      'booth_id' | 'approver_member_id' | 'approver_invite_id'
+    >;
 
-    const appMap = new Map<string, any>();
-    (existingApps || []).forEach((a: any) => appMap.set(a.booth_id, a));
+    const supMap = new Map<string, SupAssignmentRow>();
+    (existingSups || []).forEach((s) => supMap.set(s.booth_id, s));
+
+    const appMap = new Map<string, AppAssignmentRow>();
+    (existingApps || []).forEach((a) => appMap.set(a.booth_id, a));
 
     for (const boothId of boothIds) {
       const currentSup = supMap.get(boothId);
@@ -577,74 +596,22 @@ export async function batchAssignLocationPersonnelInWizardAction(
 
     revalidatePath(`/campaigns/${campaignId}/wizard`);
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 
 // 14. Kích hoạt chiến dịch (Step 5)
 export async function activateCampaignInWizardAction(campaignId: string): Promise<WizardActionResult> {
   try {
-    await requireCampaignManager(campaignId);
-    const readiness = await validateCampaignActivationUseCase(campaignId);
-
-    if (!readiness.canActivate) {
-      return {
-        success: false,
-        error: `Chưa đủ điều kiện kích hoạt:\n- ${readiness.errors.join('\n- ')}`,
-      };
-    }
-
-    const supabase = await createServerSupabaseClient();
-
-    // Enforce subscription quota limit
-    const { data: campaignData } = await supabase
-      .from('campaigns')
-      .select('id, created_by, status')
-      .eq('id', campaignId)
-      .single();
-
-    if (campaignData && campaignData.status !== CampaignStatus.ACTIVE) {
-      const ownerId = campaignData.created_by;
-      if (ownerId) {
-        const subRepo = new SupabaseSubscriptionRepository();
-        const sub = await subRepo.getByUserId(ownerId);
-        const planTier = sub?.plan || SubscriptionPlanTier.FREE;
-        const planConfig = await subRepo.getPlanConfigByTier(planTier);
-
-        const adminClient = createAdminSupabaseClient();
-        const { count: activeCount } = await adminClient
-          .from('campaigns')
-          .select('*', { count: 'exact', head: true })
-          .eq('created_by', ownerId)
-          .eq('status', CampaignStatus.ACTIVE);
-
-        if ((activeCount || 0) >= planConfig.maxActiveCampaigns) {
-          return {
-            success: false,
-            error: `Tài khoản của bạn đã đạt giới hạn ${planConfig.maxActiveCampaigns} chiến dịch đang hoạt động của gói ${planConfig.name}. Vui lòng nâng cấp gói đăng ký hoặc chuyển các chiến dịch cũ sang trạng thái Hoàn thành trước khi kích hoạt.`,
-          };
-        }
-      }
-    }
-
-    const { error } = await supabase
-      .from('campaigns')
-      .update({
-        status: CampaignStatus.ACTIVE,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', campaignId);
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
+    await activateCampaignUseCase(campaignId);
 
     revalidatePath('/campaigns');
     revalidatePath(`/campaigns/${campaignId}`);
+    revalidatePath('/campaigns/managed');
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return formatActionError(err, 'Lỗi khi kích hoạt chiến dịch');
   }
 }
 
@@ -657,17 +624,20 @@ export async function updateWizardStepAction(
     await requireCampaignManager(campaignId);
     const supabase = await createServerSupabaseClient();
     try {
-      await (supabase.from('campaigns').update as any)({
-        wizard_step: step,
-        updated_at: new Date().toISOString(),
-      }).eq('id', campaignId);
+      await supabase
+        .from('campaigns')
+        .update({
+          wizard_step: step,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', campaignId);
     } catch {
       // Safe fallback if column wizard_step not yet applied in remote db
     }
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getActionErrorMessage(err) };
   }
 }
 

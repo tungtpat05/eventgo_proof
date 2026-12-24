@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import {
@@ -15,20 +16,20 @@ import { formatDateTime } from '@/lib/utils';
 import { Loader2, Send, Copy, Check } from 'lucide-react';
 
 function AdminAvatar({ fullName, avatarUrl }: { fullName: string; avatarUrl?: string | null }) {
-  const [imgError, setImgError] = useState(false);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [avatarUrl]);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imgError = Boolean(avatarUrl && failedUrl === avatarUrl);
 
   return (
     <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--ad-bg)] text-xs font-semibold text-[var(--ad-fg)] overflow-hidden">
       {avatarUrl && !imgError ? (
-        <img
+        <Image
           src={avatarUrl}
           alt={fullName || 'Admin avatar'}
+          width={36}
+          height={36}
+          unoptimized
           referrerPolicy="no-referrer"
-          onError={() => setImgError(true)}
+          onError={() => setFailedUrl(avatarUrl)}
           className="size-full object-cover"
         />
       ) : (
@@ -51,25 +52,32 @@ export function AdminMembersView({
   const locale = useLocale();
   const router = useRouter();
 
-  const [admins, setAdmins] = useState<UserProfile[]>(initialAdmins);
-  const [invites, setInvites] = useState<SystemAdminInvite[]>(initialInvites);
+  const [adminsOverride, setAdminsOverride] = useState<{
+    source: UserProfile[];
+    value: UserProfile[];
+  } | null>(null);
+  const [invitesOverride, setInvitesOverride] = useState<{
+    source: SystemAdminInvite[];
+    value: SystemAdminInvite[];
+  } | null>(null);
   const [emailInput, setEmailInput] = useState('');
   const [isPending, startTransition] = useTransition();
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
 
-  useEffect(() => {
-    setAdmins(initialAdmins);
-  }, [initialAdmins]);
-
-  useEffect(() => {
-    setInvites(initialInvites);
-  }, [initialInvites]);
+  const admins =
+    adminsOverride && adminsOverride.source === initialAdmins
+      ? adminsOverride.value
+      : initialAdmins;
+  const invites =
+    invitesOverride && invitesOverride.source === initialInvites
+      ? invitesOverride.value
+      : initialInvites;
 
   const loadData = async () => {
     try {
       const data = await getAdminsAction();
-      setAdmins(data.admins);
-      setInvites(data.invites);
+      setAdminsOverride({ source: initialAdmins, value: data.admins });
+      setInvitesOverride({ source: initialInvites, value: data.invites });
     } catch (err) {
       console.error(err);
     }
@@ -109,11 +117,7 @@ export function AdminMembersView({
           alert(
             t('alertInviteFallback', {
               email: res.email,
-              error:
-                res.emailError ||
-                (locale === 'en'
-                  ? 'Email could not be sent due to unconfigured SMTP'
-                  : 'Chưa gửi được email do thiếu cấu hình SMTP'),
+              error: res.emailError || t('smtpUnconfiguredError'),
             })
           );
         }

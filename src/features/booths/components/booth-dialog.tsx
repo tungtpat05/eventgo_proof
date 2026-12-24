@@ -14,6 +14,7 @@ import { PlusCircle, Edit3, Loader2 } from 'lucide-react';
 import { createBoothAction, updateBoothAction } from '@/features/booths/actions/booth-actions';
 import { useRouter } from 'next/navigation';
 import { Booth } from '@/domain/entities';
+import { useTranslations } from 'next-intl';
 
 interface BoothDialogProps {
   locationId: string;
@@ -31,6 +32,7 @@ export function BoothDialog({
   trigger,
 }: BoothDialogProps) {
   const router = useRouter();
+  const t = useTranslations('locations.boothDialog');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export function BoothDialog({
         setOpen(false);
         router.refresh();
       } else {
-        setError(res.error || 'Cập nhật thất bại.');
+        setError(res.error || t('errUpdate'));
       }
     } else {
       const res = await createBoothAction(null, formData);
@@ -76,7 +78,7 @@ export function BoothDialog({
         setOpen(false);
         router.refresh();
       } else {
-        setError(res.error || 'Tạo gian hàng thất bại.');
+        setError(res.error || t('errCreate'));
       }
     }
   };
@@ -92,7 +94,7 @@ export function BoothDialog({
       ) : (
         <Button size="sm" onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-xs">
           <PlusCircle className="h-3.5 w-3.5" />
-          Thêm gian hàng (Booth)
+          {t('triggerAdd')}
         </Button>
       )}
 
@@ -100,7 +102,7 @@ export function BoothDialog({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-slate-900">
-              {mode === 'edit' ? 'Chỉnh sửa Gian hàng (Booth)' : 'Thêm Gian hàng mới (Booth)'}
+              {mode === 'edit' ? t('titleEdit') : t('titleCreate')}
             </DialogTitle>
           </DialogHeader>
 
@@ -113,10 +115,10 @@ export function BoothDialog({
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700">
-                Tên gian hàng / vị trí <span className="text-red-500">*</span>
+                {t('fieldName')} <span className="text-red-500">*</span>
               </label>
               <Input
-                placeholder="VD: Gian hàng chính - Sảnh A, Quầy Sampling tầng 1"
+                placeholder={t('placeholderName')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -126,9 +128,9 @@ export function BoothDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Mã gian hàng (Code)</label>
+                <label className="text-xs font-semibold text-slate-700">{t('fieldCode')}</label>
                 <Input
-                  placeholder="VD: BOOTH-01"
+                  placeholder={t('placeholderCode')}
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   className="text-sm"
@@ -136,7 +138,7 @@ export function BoothDialog({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">Hạn nghiệm thu</label>
+                <label className="text-xs font-semibold text-slate-700">{t('fieldDeadline')}</label>
                 <Input
                   type="datetime-local"
                   value={deadline}
@@ -147,9 +149,9 @@ export function BoothDialog({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Mô tả vị trí & hạng mục</label>
+              <label className="text-xs font-semibold text-slate-700">{t('fieldDescription')}</label>
               <Input
-                placeholder="VD: Đặt gần cổng vào siêu thị, yêu cầu chụp góc rộng..."
+                placeholder={t('placeholderDescription')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="text-sm"
@@ -158,11 +160,11 @@ export function BoothDialog({
 
             <DialogFooter className="gap-2 sm:gap-0 pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-                Hủy
+                {t('btnCancel')}
               </Button>
               <Button type="submit" size="sm" disabled={loading}>
                 {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-                {mode === 'edit' ? 'Lưu thay đổi' : 'Tạo gian hàng'}
+                {mode === 'edit' ? t('btnSave') : t('btnCreate')}
               </Button>
             </DialogFooter>
           </form>

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
 import { hasSupabaseAuthCookie, verifyClaimsWithTimeout } from '@/infrastructure/supabase/auth-helpers';
 import { UserProfile } from '@/domain/entities';
+import { resolveEffectivePlanTier } from '@/application/use-cases/subscriptions/subscription-summary';
 import { SubscriptionPlanTier } from '@/domain/enums';
 import { env } from '@/config/env';
 import { Database } from '@/types/database.types';
@@ -10,6 +11,24 @@ import { Database } from '@/types/database.types';
 export interface CurrentUserSession {
   user: UserProfile;
   organizationName: string;
+}
+
+export function resolveEffectiveSubscriptionPlan(
+  subData: { plan: string | null; status: string | null; expires_at: string | null } | null,
+  nowMs: number = Date.now()
+): SubscriptionPlanTier {
+  if (!subData) {
+    return SubscriptionPlanTier.FREE;
+  }
+
+  return resolveEffectivePlanTier(
+    {
+      plan: subData.plan,
+      status: subData.status,
+      expiresAt: subData.expires_at,
+    },
+    nowMs
+  );
 }
 
 /**
@@ -51,13 +70,7 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
         const fallbackName = fullNameClaim || nameClaim || email?.split('@')[0] || 'Người dùng';
         const effectiveAvatar = profile?.avatar_url || fallbackAvatar;
 
-        let userPlan = SubscriptionPlanTier.FREE;
-        if (subData) {
-          const isExpired = subData.expires_at && new Date(subData.expires_at) < new Date();
-          if (!isExpired && subData.plan) {
-            userPlan = subData.plan as SubscriptionPlanTier;
-          }
-        }
+        const userPlan = resolveEffectiveSubscriptionPlan(subData);
 
         if (profile) {
           // If avatar was missing in DB profile but exists in OAuth metadata, asynchronously persist it
@@ -111,11 +124,18 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
       if (devUserId) {
         const dbClient = env.SUPABASE_SERVICE_ROLE_KEY ? createAdminSupabaseClient() : null;
         if (dbClient) {
-          const { data: profile } = await dbClient
-            .from('profiles')
-            .select('*')
-            .eq('id', devUserId)
-            .maybeSingle();
+          const [{ data: profile }, { data: subData }] = await Promise.all([
+            dbClient
+              .from('profiles')
+              .select('*')
+              .eq('id', devUserId)
+              .maybeSingle(),
+            dbClient
+              .from('subscriptions')
+              .select('plan, status, expires_at')
+              .eq('user_id', devUserId)
+              .maybeSingle(),
+          ]);
 
           if (profile) {
             return {
@@ -126,7 +146,7 @@ export const getCurrentUserSession = cache(async function getCurrentUserSession(
                 avatarUrl: profile.avatar_url,
                 phone: profile.phone,
                 isSystemAdmin: profile.is_system_admin ?? false,
-                plan: SubscriptionPlanTier.PRO,
+                plan: resolveEffectiveSubscriptionPlan(subData),
                 createdAt: new Date(profile.created_at),
                 updatedAt: new Date(profile.updated_at),
               },

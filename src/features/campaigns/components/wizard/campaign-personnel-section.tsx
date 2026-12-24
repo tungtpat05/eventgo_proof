@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { CampaignPersonnelItem } from '@/application/use-cases/campaigns/get-campaign-wizard-data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,6 @@ import {
   LayoutGrid,
   ChevronLeft,
   ChevronRight,
-  Filter,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { resendCampaignInviteEmailAction } from '@/features/campaigns/actions/member-actions';
@@ -36,8 +35,8 @@ function normalizeVietnamese(str: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/\u0111/g, 'd')
+    .replace(/\u0110/g, 'D')
     .trim();
 }
 
@@ -119,17 +118,28 @@ export function CampaignPersonnelSection({
     });
   }, [personnelList, statusFilter, roleFilter, searchQuery]);
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter, roleFilter, searchQuery, pageSize]);
-
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(filteredList.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedList = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safeCurrentPage - 1) * pageSize;
     return filteredList.slice(start, start + pageSize);
-  }, [filteredList, currentPage, pageSize]);
+  }, [filteredList, safeCurrentPage, pageSize]);
+
+  const handleStatusFilterChange = (nextStatus: 'ALL' | 'ACTIVE' | 'PENDING') => {
+    setStatusFilter(nextStatus);
+    setCurrentPage(1);
+  };
+
+  const handleRoleFilterChange = (nextRole: 'ALL' | CampaignRole) => {
+    setRoleFilter(nextRole);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
 
   // Handle Resend Invite
   const handleResend = async (p: CampaignPersonnelItem) => {
@@ -138,12 +148,12 @@ export function CampaignPersonnelSection({
     try {
       const res = await resendCampaignInviteEmailAction(campaignId, p.rawId);
       if (res.success) {
-        setStatusNotification(`Đã gửi lại email mời tới ${p.email}.`);
+        setStatusNotification(tPersonnel('resendSuccess', { email: p.email }));
       } else {
-        alert(res.error || 'Lỗi gửi lại email mời.');
+        alert(res.error || tPersonnel('resendError'));
       }
-    } catch (err: any) {
-      alert(err.message || 'Lỗi gửi lại email mời.');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : tPersonnel('resendError'));
     } finally {
       setResendingInviteId(null);
       setTimeout(() => setStatusNotification(null), 4000);
@@ -160,7 +170,7 @@ export function CampaignPersonnelSection({
         setTimeout(() => setCopiedInviteId(null), 2500);
       }
     } catch {
-      alert('Không thể sao chép liên kết mời.');
+      alert(tPersonnel('copyLinkError'));
     }
   };
 
@@ -277,7 +287,7 @@ export function CampaignPersonnelSection({
               <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 text-xs">
                 <button
                   type="button"
-                  onClick={() => setStatusFilter('ALL')}
+                  onClick={() => handleStatusFilterChange('ALL')}
                   className={cn(
                     'px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer',
                     statusFilter === 'ALL'
@@ -290,7 +300,7 @@ export function CampaignPersonnelSection({
 
                 <button
                   type="button"
-                  onClick={() => setStatusFilter('ACTIVE')}
+                  onClick={() => handleStatusFilterChange('ACTIVE')}
                   className={cn(
                     'px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer',
                     statusFilter === 'ACTIVE'
@@ -304,7 +314,7 @@ export function CampaignPersonnelSection({
 
                 <button
                   type="button"
-                  onClick={() => setStatusFilter('PENDING')}
+                  onClick={() => handleStatusFilterChange('PENDING')}
                   className={cn(
                     'px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 cursor-pointer',
                     statusFilter === 'PENDING'
@@ -321,7 +331,7 @@ export function CampaignPersonnelSection({
               <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 text-xs">
                 <button
                   type="button"
-                  onClick={() => setRoleFilter('ALL')}
+                  onClick={() => handleRoleFilterChange('ALL')}
                   className={cn(
                     'px-2 py-1 rounded-md font-medium transition-colors cursor-pointer text-[11px]',
                     roleFilter === 'ALL'
@@ -334,7 +344,7 @@ export function CampaignPersonnelSection({
 
                 <button
                   type="button"
-                  onClick={() => setRoleFilter(CampaignRole.SUPERVISOR)}
+                  onClick={() => handleRoleFilterChange(CampaignRole.SUPERVISOR)}
                   className={cn(
                     'px-2 py-1 rounded-md font-medium transition-colors cursor-pointer text-[11px]',
                     roleFilter === CampaignRole.SUPERVISOR
@@ -347,7 +357,7 @@ export function CampaignPersonnelSection({
 
                 <button
                   type="button"
-                  onClick={() => setRoleFilter(CampaignRole.APPROVER)}
+                  onClick={() => handleRoleFilterChange(CampaignRole.APPROVER)}
                   className={cn(
                     'px-2 py-1 rounded-md font-medium transition-colors cursor-pointer text-[11px]',
                     roleFilter === CampaignRole.APPROVER
@@ -360,7 +370,7 @@ export function CampaignPersonnelSection({
 
                 <button
                   type="button"
-                  onClick={() => setRoleFilter(CampaignRole.MANAGER)}
+                  onClick={() => handleRoleFilterChange(CampaignRole.MANAGER)}
                   className={cn(
                     'px-2 py-1 rounded-md font-medium transition-colors cursor-pointer text-[11px]',
                     roleFilter === CampaignRole.MANAGER
@@ -381,7 +391,7 @@ export function CampaignPersonnelSection({
                 <Input
                   placeholder={tPersonnel('searchPlaceholder')}
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-8 h-8 text-xs border-slate-200 focus-visible:ring-blue-600 bg-white"
                 />
               </div>
@@ -732,8 +742,8 @@ export function CampaignPersonnelSection({
               <div className="flex items-center gap-2 flex-wrap">
                 <span>
                   {tPersonnel('showingRange', {
-                    from: (currentPage - 1) * pageSize + 1,
-                    to: Math.min(currentPage * pageSize, filteredList.length),
+                    from: (safeCurrentPage - 1) * pageSize + 1,
+                    to: Math.min(safeCurrentPage * pageSize, filteredList.length),
                     total: filteredList.length,
                   })}
                 </span>
@@ -766,7 +776,7 @@ export function CampaignPersonnelSection({
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={currentPage <= 1}
+                  disabled={safeCurrentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="h-7 px-2.5 text-xs gap-1 text-slate-600 border-slate-200 cursor-pointer"
                 >
@@ -782,7 +792,7 @@ export function CampaignPersonnelSection({
                       onClick={() => setCurrentPage(pageNum)}
                       className={cn(
                         'min-w-[26px] h-7 px-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
-                        currentPage === pageNum
+                        safeCurrentPage === pageNum
                           ? 'bg-[#18181b] text-white font-semibold'
                           : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)]'
                       )}
@@ -796,7 +806,7 @@ export function CampaignPersonnelSection({
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={currentPage >= totalPages}
+                  disabled={safeCurrentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   className="h-7 px-2.5 text-xs gap-1 text-slate-600 border-slate-200 cursor-pointer"
                 >

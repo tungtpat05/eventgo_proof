@@ -21,8 +21,104 @@ export type BoothRow = {
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createServerSupabaseClient>>;
 
+interface EnrichedBoothQueryRow extends BoothRow {
+  booth_supervisor_assignments?: Array<{
+    supervisor_member_id: string | null;
+    campaign_members?: {
+      profiles?: { full_name: string | null } | null;
+    } | null;
+  }> | null;
+  booth_approver_assignments?: Array<{
+    approver_member_id: string | null;
+    campaign_members?: {
+      profiles?: { full_name: string | null } | null;
+    } | null;
+  }> | null;
+}
+
 function incrementCount(map: Map<string, number>, key: string): void {
   map.set(key, (map.get(key) ?? 0) + 1);
+}
+
+function mapBasicBooth(row: BoothRow): Booth {
+  return {
+    id: row.id,
+    locationId: row.location_id,
+    name: row.name,
+    code: row.code,
+    description: row.description,
+    deadline: row.deadline ? new Date(row.deadline) : null,
+    supervisorMemberId: null,
+    supervisorName: null,
+    isSupervisorPending: false,
+    approverMemberId: null,
+    approverName: null,
+    isApproverPending: false,
+    checklistCount: 0,
+    completedChecklistCount: 0,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+/**
+ * Fetches booth rows across arbitrarily many location IDs using chunked PostgREST `in()` queries.
+ */
+export async function fetchBoothRowsByLocationIds(
+  supabase: SupabaseServerClient,
+  locationIds: string[]
+): Promise<BoothRow[]> {
+  if (locationIds.length === 0) return [];
+
+  const rows: BoothRow[] = [];
+  for (const locChunk of chunkArray(locationIds, BATCH_CHUNK_SIZE)) {
+    const { data: chunkRows, error } = await supabase
+      .from('booths')
+      .select('*')
+      .in('location_id', locChunk)
+      .order('created_at', { ascending: true });
+
+    if (error) throw new Error(error.message);
+    if (chunkRows && chunkRows.length > 0) {
+      rows.push(...chunkRows);
+    }
+  }
+
+  rows.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  return rows;
+}
+
+/**
+ * Batch-inserts new booths in chunks of BATCH_CHUNK_SIZE without per-booth enrichment queries.
+ */
+export async function bulkInsertBooths(
+  supabase: SupabaseServerClient,
+  booths: BoothWriteInput[]
+): Promise<Booth[]> {
+  if (booths.length === 0) return [];
+
+  const insertedRows: BoothRow[] = [];
+  for (const chunk of chunkArray(booths, BATCH_CHUNK_SIZE)) {
+    const { data, error } = await supabase
+      .from('booths')
+      .insert(
+        chunk.map((booth) => ({
+          location_id: booth.locationId,
+          name: booth.name,
+          code: booth.code || null,
+          description: booth.description || null,
+          deadline: booth.deadline ? booth.deadline.toISOString() : null,
+        }))
+      )
+      .select('*');
+
+    if (error) throw new Error(error.message);
+    if (data && data.length > 0) {
+      insertedRows.push(...data);
+    }
+  }
+
+  return insertedRows.map(mapBasicBooth);
 }
 
 /**
@@ -189,7 +285,7 @@ export class SupabaseBoothRepository implements BoothRepository {
     }
 
     if (!row) return null;
-    return this.mapEnrichedBooth(row);
+    return this.mapEnrichedBooth(row as unknown as EnrichedBoothQueryRow);
   }
 
   async findByLocation(locationId: string): Promise<Booth[]> {
@@ -217,14 +313,8 @@ export class SupabaseBoothRepository implements BoothRepository {
     if (!locations || locations.length === 0) return [];
 
     const locIds = locations.map((l) => l.id);
-    const { data: rows, error } = await supabase
-      .from('booths')
-      .select('*')
-      .in('location_id', locIds)
-      .order('created_at', { ascending: true });
-
-    if (error) throw new Error(error.message);
-    if (!rows || rows.length === 0) return [];
+    const rows = await fetchBoothRowsByLocationIds(supabase, locIds);
+    if (rows.length === 0) return [];
 
     return enrichBoothsBatch(supabase, rows);
   }
@@ -267,6 +357,12 @@ export class SupabaseBoothRepository implements BoothRepository {
     return enriched;
   }
 
+  async bulkSave(booths: BoothWriteInput[]): Promise<Booth[]> {
+    if (booths.length === 0) return [];
+    const supabase = await createServerSupabaseClient();
+    return bulkInsertBooths(supabase, booths);
+  }
+
   async assignPersonnel(
     boothId: string,
     supervisorMemberId?: string | null,
@@ -282,7 +378,8 @@ export class SupabaseBoothRepository implements BoothRepository {
 
     // Nếu supervisorMemberId là undefined (không truyền), giữ nguyên phân công Supervisor hiện tại
     if (finalSupMemberId === undefined && finalSupInviteId === undefined) {
-      const { data: curSup } = await (supabase.from('booth_supervisor_assignments') as any)
+      const { data: curSup } = await supabase
+        .from('booth_supervisor_assignments')
         .select('supervisor_member_id, supervisor_invite_id')
         .eq('booth_id', boothId)
         .maybeSingle();
@@ -307,7 +404,8 @@ export class SupabaseBoothRepository implements BoothRepository {
 
     // Nếu approverMemberId là undefined (không truyền), giữ nguyên phân công Approver hiện tại
     if (finalAppMemberId === undefined && finalAppInviteId === undefined) {
-      const { data: curApp } = await (supabase.from('booth_approver_assignments') as any)
+      const { data: curApp } = await supabase
+        .from('booth_approver_assignments')
         .select('approver_member_id, approver_invite_id')
         .eq('booth_id', boothId)
         .maybeSingle();
@@ -334,7 +432,7 @@ export class SupabaseBoothRepository implements BoothRepository {
       p_deadline: deadline ? deadline.toISOString() : null,
       p_supervisor_invite_id: finalSupInviteId || null,
       p_approver_invite_id: finalAppInviteId || null,
-    } as any);
+    });
 
     if (error) {
       // Fallback nếu database chưa chạy migration bổ sung tham số invite_id
@@ -362,8 +460,7 @@ export class SupabaseBoothRepository implements BoothRepository {
     if (error) throw new Error(error.message);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private mapEnrichedBooth(row: any): Booth {
+  private mapEnrichedBooth(row: EnrichedBoothQueryRow): Booth {
     const sup = row.booth_supervisor_assignments?.[0];
     const app = row.booth_approver_assignments?.[0];
 

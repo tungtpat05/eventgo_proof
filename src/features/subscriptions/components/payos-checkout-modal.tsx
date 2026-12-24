@@ -11,7 +11,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SubscriptionPlanTier } from '@/domain/enums';
-import { PLAN_CONFIGS } from '@/domain/entities';
 import { checkSubscriptionPaymentStatusAction } from '../actions/subscription-actions';
 import {
   QrCode,
@@ -58,9 +57,9 @@ export function PayOSCheckoutModal({
   orderCode,
   amount,
   transactionCode,
-  accountNumber = '011120057777',
-  accountName = 'NGUYEN THANH TUNG',
-  bankName = 'MB Bank (Ngân hàng TMCP Quân Đội)',
+  accountNumber = '',
+  accountName = '',
+  bankName = '',
   checkoutUrl,
   description,
   onSuccess,
@@ -75,7 +74,7 @@ export function PayOSCheckoutModal({
   const [isCheckingManual, setIsCheckingManual] = useState(false);
   const [manualCheckMsg, setManualCheckMsg] = useState<string | null>(null);
 
-  const displayName = planName || (targetPlan ? tBilling(`tiers.${targetPlan}.name`) : 'Gói Dịch Vụ');
+  const displayName = planName || (targetPlan ? tBilling(`tiers.${targetPlan}.name`) : t('defaultPlanName'));
   const transferContent = description || `EVENTGO ${orderCode}`;
 
   // Countdown timer
@@ -133,8 +132,10 @@ export function PayOSCheckoutModal({
       } else {
         setManualCheckMsg(t('manualCheckMsg'));
       }
-    } catch (err: any) {
-      setManualCheckMsg(err.message || 'Lỗi kiểm tra trạng thái thanh toán.');
+    } catch (err: unknown) {
+      setManualCheckMsg(
+        err instanceof Error ? err.message : t('errCheckStatus')
+      );
     } finally {
       setIsCheckingManual(false);
     }
@@ -185,7 +186,7 @@ export function PayOSCheckoutModal({
                 </p>
                 <div className="flex items-center gap-2 mt-0.5">
                   <p className="text-2xl font-bold text-blue-700">
-                    {amount.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')} đ
+                    {amount.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')} {t('currencyUnit')}
                   </p>
                   <button
                     type="button"
@@ -239,7 +240,7 @@ export function PayOSCheckoutModal({
 
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">{t('bankLabel')}</span>
-                <span className="font-semibold text-slate-800">{bankName}</span>
+                <span className="font-semibold text-slate-800">{bankName || '—'}</span>
               </div>
 
               <div className="flex items-center justify-between">
@@ -247,7 +248,7 @@ export function PayOSCheckoutModal({
                   <User className="h-3.5 w-3.5 text-slate-400" />
                   {t('accountNameLabel')}
                 </span>
-                <span className="font-semibold text-slate-900">{accountName}</span>
+                <span className="font-semibold text-slate-900">{accountName || '—'}</span>
               </div>
 
               <div className="flex items-center justify-between">
@@ -257,21 +258,23 @@ export function PayOSCheckoutModal({
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono font-bold text-slate-900 text-sm">
-                    {accountNumber}
+                    {accountNumber || '—'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy('stk', accountNumber)}
-                    className="text-blue-600 hover:text-blue-700 flex items-center gap-0.5 font-medium cursor-pointer"
-                    title={t('copyAccTitle')}
-                  >
-                    {copiedKey === 'stk' ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>{copiedKey === 'stk' ? t('copied') : t('copy')}</span>
-                  </button>
+                  {accountNumber && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('stk', accountNumber)}
+                      className="text-blue-600 hover:text-blue-700 flex items-center gap-0.5 font-medium cursor-pointer"
+                      title={t('copyAccTitle')}
+                    >
+                      {copiedKey === 'stk' ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copiedKey === 'stk' ? t('copied') : t('copy')}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 

@@ -129,9 +129,8 @@ export function BillingQuotaCard({ summary }: BillingQuotaCardProps) {
             <span className="font-bold text-[var(--cust-fg,#18181b)] block text-xs mb-1">
               {t('benefitsHeading', { name: localizedPlanName })}
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[var(--cust-muted,#52525b)]">
+            <div className="grid grid-cols-1 gap-1.5 text-[var(--cust-muted,#52525b)]">
               <span>{t('benefitMaxCampaigns', { count: maxAllowed })}</span>
-              <span>{t('benefitUnlimitedBooths')}</span>
               <span>{t('benefitGps')}</span>
               <span>{t('benefitReport')}</span>
             </div>

@@ -65,7 +65,7 @@ export function Step2LocationsBooths({
   const [showAddLocationModal, setShowAddLocationModal] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationAddress, setNewLocationAddress] = useState('');
-  const [newLocationCity, setNewLocationCity] = useState('Hà Nội');
+  const [newLocationCity, setNewLocationCity] = useState(() => t('defaultCity'));
 
   const [addBoothForLocationId, setAddBoothForLocationId] = useState<string | null>(null);
   const [newBoothName, setNewBoothName] = useState('');
@@ -90,23 +90,38 @@ export function Step2LocationsBooths({
     }
   }
 
-  // Selected booth local edit state
-  const [boothFormData, setBoothFormData] = useState({
-    name: selectedBooth?.name || '',
-    code: selectedBooth?.code || '',
-    description: selectedBooth?.description || '',
-  });
+  // Selected booth local edit state (scoped per boothId)
+  const [boothEditDraft, setBoothEditDraft] = useState<{
+    boothId: string;
+    name: string;
+    code: string;
+    description: string;
+  } | null>(null);
 
-  // When selected booth changes, sync form data
-  React.useEffect(() => {
-    if (selectedBooth) {
-      setBoothFormData({
-        name: selectedBooth.name || '',
-        code: selectedBooth.code || '',
-        description: selectedBooth.description || '',
-      });
-    }
-  }, [selectedBoothId]);
+  const boothFormData =
+    selectedBooth && boothEditDraft?.boothId === selectedBooth.id
+      ? boothEditDraft
+      : {
+          name: selectedBooth?.name || '',
+          code: selectedBooth?.code || '',
+          description: selectedBooth?.description || '',
+        };
+
+  const updateBoothDraftField = (field: 'name' | 'code' | 'description', value: string) => {
+    if (!selectedBooth) return;
+    setBoothEditDraft({
+      boothId: selectedBooth.id,
+      name: boothFormData.name,
+      code: boothFormData.code,
+      description: boothFormData.description,
+      [field]: value,
+    });
+  };
+
+  const selectBooth = (boothId: string | null) => {
+    setBoothEditDraft(null);
+    setSelectedBoothId(boothId);
+  };
 
   const toggleLocationExpand = (locId: string) => {
     setExpandedLocations((prev) => ({ ...prev, [locId]: !prev[locId] }));
@@ -122,7 +137,7 @@ export function Step2LocationsBooths({
 
     const fd = new FormData();
     fd.append('name', newLocationName.trim());
-    fd.append('address', newLocationAddress.trim() || 'Chưa cập nhật địa chỉ');
+    fd.append('address', newLocationAddress.trim() || t('defaultAddressFallback'));
     fd.append('city', newLocationCity.trim());
 
     const res = await addLocationInWizardAction(campaign.id, fd);
@@ -140,7 +155,7 @@ export function Step2LocationsBooths({
   };
 
   // Delete location
-  const handleDeleteLocation = async (locId: string, locName: string) => {
+  const handleDeleteLocation = async (locId: string) => {
     if (!confirm(t('confirmDeleteLocation'))) return;
 
     setIsLoading(true);
@@ -150,7 +165,7 @@ export function Step2LocationsBooths({
     if (res.success) {
       router.refresh();
       if (selectedBoothLocation?.id === locId) {
-        setSelectedBoothId(null);
+        selectBooth(null);
       }
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -178,7 +193,7 @@ export function Step2LocationsBooths({
       setAddBoothForLocationId(null);
       setNewBoothName('');
       setNewBoothCode('');
-      setSelectedBoothId(createdId);
+      selectBooth(createdId);
       router.refresh();
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -188,7 +203,11 @@ export function Step2LocationsBooths({
 
   // Update booth form change & auto-blur save
   const handleBoothFormBlur = async () => {
-    if (!selectedBoothId || !boothFormData.name.trim()) return;
+    if (!selectedBoothId) return;
+    if (!boothFormData.name.trim()) {
+      setBoothEditDraft(null);
+      return;
+    }
 
     const fd = new FormData();
     fd.append('name', boothFormData.name.trim());
@@ -216,7 +235,7 @@ export function Step2LocationsBooths({
     setIsLoading(false);
 
     if (res.success && res.data) {
-      setSelectedBoothId(res.data.id);
+      selectBooth(res.data.id);
       router.refresh();
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -234,7 +253,7 @@ export function Step2LocationsBooths({
     setIsLoading(false);
 
     if (res.success) {
-      setSelectedBoothId(null);
+      selectBooth(null);
       router.refresh();
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -344,7 +363,7 @@ export function Step2LocationsBooths({
                           <button
                             type="button"
                             title={t('deleteLocationTooltip')}
-                            onClick={() => handleDeleteLocation(loc.id, loc.name)}
+                            onClick={() => handleDeleteLocation(loc.id)}
                             className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -367,7 +386,7 @@ export function Step2LocationsBooths({
                                 <button
                                   key={b.id}
                                   type="button"
-                                  onClick={() => setSelectedBoothId(b.id)}
+                                  onClick={() => selectBooth(b.id)}
                                   className={cn(
                                     'w-full flex items-center justify-between px-3 py-2 rounded-md text-xs transition-all text-left cursor-pointer',
                                     isSelected
@@ -476,9 +495,7 @@ export function Step2LocationsBooths({
                     </label>
                     <Input
                       value={boothFormData.name}
-                      onChange={(e) =>
-                        setBoothFormData((prev) => ({ ...prev, name: e.target.value }))
-                      }
+                      onChange={(e) => updateBoothDraftField('name', e.target.value)}
                       onBlur={handleBoothFormBlur}
                       placeholder={t('boothNamePlaceholder')}
                       className="h-9 text-xs border-slate-200 focus-visible:ring-blue-600"
@@ -492,9 +509,7 @@ export function Step2LocationsBooths({
                     </label>
                     <Input
                       value={boothFormData.code}
-                      onChange={(e) =>
-                        setBoothFormData((prev) => ({ ...prev, code: e.target.value }))
-                      }
+                      onChange={(e) => updateBoothDraftField('code', e.target.value)}
                       onBlur={handleBoothFormBlur}
                       placeholder={t('boothCodePlaceholder')}
                       className="h-9 text-xs border-slate-200 focus-visible:ring-blue-600"
@@ -508,9 +523,7 @@ export function Step2LocationsBooths({
                   <textarea
                     rows={4}
                     value={boothFormData.description}
-                    onChange={(e) =>
-                      setBoothFormData((prev) => ({ ...prev, description: e.target.value }))
-                    }
+                    onChange={(e) => updateBoothDraftField('description', e.target.value)}
                     onBlur={handleBoothFormBlur}
                     placeholder={t('boothDescPlaceholder')}
                     className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
@@ -589,7 +602,7 @@ export function Step2LocationsBooths({
                 <Input
                   value={newLocationCity}
                   onChange={(e) => setNewLocationCity(e.target.value)}
-                  placeholder="Hà Nội"
+                  placeholder={t('cityPlaceholder')}
                   className="h-9 text-xs"
                 />
               </div>

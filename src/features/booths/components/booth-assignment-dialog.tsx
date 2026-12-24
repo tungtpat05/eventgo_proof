@@ -14,6 +14,7 @@ import { UserCheck, Loader2 } from 'lucide-react';
 import { assignBoothPersonnelAction } from '@/features/booths/actions/booth-actions';
 import { useRouter } from 'next/navigation';
 import { CampaignMember } from '@/domain/entities';
+import { useTranslations } from 'next-intl';
 
 interface BoothAssignmentDialogProps {
   boothId: string;
@@ -37,6 +38,7 @@ export function BoothAssignmentDialog({
   trigger,
 }: BoothAssignmentDialogProps) {
   const router = useRouter();
+  const t = useTranslations('locations.boothAssignment');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function BoothAssignmentDialog({
       setOpen(false);
       router.refresh();
     } else {
-      setError(res.error || 'Phân công nhân sự thất bại.');
+      setError(res.error || t('errAssign'));
     }
   };
 
@@ -73,7 +75,7 @@ export function BoothAssignmentDialog({
       ) : (
         <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-7.5 text-xs gap-1">
           <UserCheck className="h-3.5 w-3.5" />
-          Phân công
+          {t('triggerAssign')}
         </Button>
       )}
 
@@ -81,7 +83,7 @@ export function BoothAssignmentDialog({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-[var(--cust-fg,#18181b)]">
-              Phân công nhân sự cho {boothName}
+              {t('title', { boothName })}
             </DialogTitle>
           </DialogHeader>
 
@@ -94,13 +96,13 @@ export function BoothAssignmentDialog({
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">
-                Giám sát viên hiện trường (Supervisor)
+                {t('supervisorLabel')}
               </label>
               <SelectMenu
                 value={supervisorId}
                 onValueChange={setSupervisorId}
                 options={[
-                  { value: '', label: '-- Chưa phân công --' },
+                  { value: '', label: t('unassignedOption') },
                   ...supervisors.map((s) => ({
                     value: s.id,
                     label: `${s.fullName || s.email} (${s.email})`,
@@ -108,19 +110,19 @@ export function BoothAssignmentDialog({
                 ]}
               />
               <p className="text-[11px] text-[var(--cust-muted,#52525b)]">
-                Supervisor sẽ chịu trách nhiệm chụp và nộp ảnh bằng chứng của gian hàng này.
+                {t('supervisorHint')}
               </p>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-[var(--cust-fg,#18181b)]">
-                Người phê duyệt (Approver)
+                {t('approverLabel')}
               </label>
               <SelectMenu
                 value={approverId}
                 onValueChange={setApproverId}
                 options={[
-                  { value: '', label: '-- Chưa phân công --' },
+                  { value: '', label: t('unassignedOption') },
                   ...approvers.map((a) => ({
                     value: a.id,
                     label: `${a.fullName || a.email} (${a.email})`,
@@ -128,17 +130,17 @@ export function BoothAssignmentDialog({
                 ]}
               />
               <p className="text-[11px] text-[var(--cust-muted,#52525b)]">
-                Approver sẽ nhận thông báo duyệt khi Supervisor hoàn tất nghiệm thu.
+                {t('approverHint')}
               </p>
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-                Hủy
+                {t('btnCancel')}
               </Button>
               <Button type="submit" size="sm" disabled={loading}>
                 {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-                Lưu phân công
+                {t('btnSave')}
               </Button>
             </DialogFooter>
           </form>

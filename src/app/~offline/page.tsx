@@ -1,12 +1,45 @@
 'use client';
 
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProductBrand } from '@/components/product-brand/product-brand';
+import viCommon from '../../../messages/vi/common.json';
+import enCommon from '../../../messages/en/common.json';
+
+type OfflineLocale = 'vi' | 'en';
+
+function subscribeLocaleHints(callback: () => void) {
+  window.addEventListener('languagechange', callback);
+  window.addEventListener('focus', callback);
+  return () => {
+    window.removeEventListener('languagechange', callback);
+    window.removeEventListener('focus', callback);
+  };
+}
+
+function getClientOfflineLocale(): OfflineLocale {
+  if (typeof document !== 'undefined') {
+    const cookieMatch = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=(vi|en)(?:;|$)/);
+    if (cookieMatch) {
+      return cookieMatch[1] as OfflineLocale;
+    }
+  }
+  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('en')) {
+    return 'en';
+  }
+  return 'vi';
+}
 
 export default function OfflinePage() {
+  const locale = useSyncExternalStore<OfflineLocale>(
+    subscribeLocaleHints,
+    getClientOfflineLocale,
+    () => 'vi'
+  );
+  const copy = locale === 'en' ? enCommon.offline : viCommon.offline;
+
   const handleRetry = () => {
     if (typeof window !== 'undefined') {
       window.location.reload();
@@ -31,20 +64,20 @@ export default function OfflinePage() {
 
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-[var(--cust-fg,#18181b)]">
-              Mất kết nối mạng
+              {copy.title}
             </h1>
             <p className="text-sm text-[var(--cust-muted,#52525b)] leading-relaxed">
-              Hiện tại thiết bị của bạn không có kết nối Internet hoặc tín hiệu mạng quá yếu. Vui lòng kiểm tra lại Wifi/4G để tiếp tục thao tác.
+              {copy.description}
             </p>
           </div>
 
           <Button type="button" onClick={handleRetry} className="w-full h-11 gap-2">
             <RefreshCw className="w-4 h-4" />
-            Thử kết nối lại
+            {copy.retryButton}
           </Button>
 
           <p className="text-xs text-[var(--cust-muted,#52525b)]">
-            EventGo Proof — Nền tảng Nghiệm thu Gian hàng Sự kiện
+            {copy.brandTagline}
           </p>
         </div>
       </main>

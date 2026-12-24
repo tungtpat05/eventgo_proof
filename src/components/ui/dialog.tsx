@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 interface DialogContextValue {
@@ -57,11 +58,15 @@ export function Dialog({
 export function DialogContent({
   children,
   className,
+  closeLabel,
 }: {
   children: React.ReactNode;
   className?: string;
+  closeLabel?: string;
 }) {
   const ctx = React.useContext(DialogContext);
+  const t = useTranslations('common');
+  const resolvedCloseLabel = closeLabel ?? t('actions.close');
   const containerRef = React.useRef<HTMLDivElement>(null);
   const previousActiveElementRef = React.useRef<HTMLElement | null>(null);
 
@@ -158,10 +163,10 @@ export function DialogContent({
           type="button"
           onClick={() => ctx.onOpenChange(false)}
           className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 cursor-pointer"
-          aria-label="Đóng"
+          aria-label={resolvedCloseLabel}
         >
           <X className="h-4 w-4" />
-          <span className="sr-only">Đóng</span>
+          <span className="sr-only">{resolvedCloseLabel}</span>
         </button>
         {children}
       </div>

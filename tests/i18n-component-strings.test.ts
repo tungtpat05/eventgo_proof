@@ -3,21 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-test('no hybrid bilingual strings exist in assignment dialog or workspace', () => {
+test('orphan assignment-dialog legacy component has been removed', () => {
   const assignmentDialogPath = path.resolve(
     process.cwd(),
     'src/features/locations/components/assignment-dialog.tsx'
   );
-  const content = fs.readFileSync(assignmentDialogPath, 'utf8');
-
-  assert.ok(
-    !content.includes('Giám sát hiện trường (Site Supervisor)'),
-    'Should not contain hardcoded hybrid "Giám sát hiện trường (Site Supervisor)"'
-  );
-  assert.ok(
-    !content.includes('Người kiểm duyệt (Approver)'),
-    'Should not contain hardcoded hybrid "Người kiểm duyệt (Approver)"'
-  );
+  assert.ok(!fs.existsSync(assignmentDialogPath), 'assignment-dialog.tsx must be removed');
 });
 
 test('campaign-workspace uses translated role options instead of raw english strings', () => {
@@ -379,5 +370,131 @@ test('phase 10 admin portal components and pages are fully localized', () => {
   const newTemplatePage = fs.readFileSync(newTemplatePagePath, 'utf8');
   assert.ok(newTemplatePage.includes("useTranslations('admin.templates')"));
   assert.ok(!newTemplatePage.includes('>Quay lại Thư viện mẫu<'));
+});
+
+test('phase 12 metadata, offline shell, shared UI, dashboard, booth, and remaining components are localized', () => {
+  const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+
+  const rootLayout = read('src/app/layout.tsx');
+  assert.ok(rootLayout.includes('generateMetadata'), 'RootLayout must export generateMetadata');
+  assert.ok(rootLayout.includes("getTranslations('common')"), 'RootLayout must use common namespace only');
+  assert.ok(!rootLayout.includes('EventGo Proof — Nền tảng Nghiệm thu Gian hàng Sự kiện'));
+
+  const homePage = read('src/app/page.tsx');
+  assert.ok(homePage.includes('generateMetadata'), 'HomePage must export generateMetadata');
+
+  const loginPage = read('src/app/(auth)/login/page.tsx');
+  assert.ok(loginPage.includes('generateMetadata'), 'LoginPage must export generateMetadata');
+  assert.ok(!loginPage.includes('Đăng nhập — EventGo Proof'));
+
+  const offlinePage = read('src/app/~offline/page.tsx');
+  assert.ok(offlinePage.includes('NEXT_LOCALE'), 'Offline page must inspect NEXT_LOCALE cookie');
+  assert.ok(offlinePage.includes('useSyncExternalStore'), 'Offline page must use useSyncExternalStore');
+  assert.ok(!offlinePage.includes('Mất kết nối mạng'), 'Offline page must source copy from i18n catalogs');
+
+  const pwaBanner = read('src/components/shared/pwa-install-banner.tsx');
+  assert.ok(pwaBanner.includes("useTranslations('common')"));
+  assert.ok(!pwaBanner.includes('Cài đặt EventGo Proof lên màn hình chính'));
+  assert.ok(!pwaBanner.includes('Cài đặt ngay'));
+
+  const langSwitcher = read('src/components/shared/language-switcher.tsx');
+  assert.ok(langSwitcher.includes("useTranslations('common')"));
+  assert.ok(!langSwitcher.includes('Chuyển sang Tiếng Việt'));
+
+  const dialog = read('src/components/ui/dialog.tsx');
+  assert.ok(dialog.includes("useTranslations('common')"));
+  assert.ok(!dialog.includes('aria-label="Đóng"'));
+
+  const selectMenu = read('src/components/ui/select-menu.tsx');
+  assert.ok(selectMenu.includes("useTranslations('common')"));
+  assert.ok(!selectMenu.includes("placeholder = 'Chọn...'"));
+
+  const accountPage = read('src/app/(dashboard)/account/page.tsx');
+  assert.ok(accountPage.includes('generateMetadata'));
+  assert.ok(!accountPage.includes('Tài khoản Google'));
+  assert.ok(!accountPage.includes('Đăng xuất'));
+
+  const managedPage = read('src/app/(dashboard)/campaigns/managed/page.tsx');
+  assert.ok(managedPage.includes('generateMetadata'));
+  assert.ok(!managedPage.includes('Theo dõi tiến độ thiết lập'));
+
+  const newCampaignPage = read('src/app/(dashboard)/campaigns/new/page.tsx');
+  assert.ok(newCampaignPage.includes('generateMetadata'));
+  assert.ok(!newCampaignPage.includes('Tạo Chiến Dịch Mới — EventGo Proof'));
+
+  const membersPage = read('src/app/(dashboard)/campaigns/[id]/members/page.tsx');
+  assert.ok(membersPage.includes('getTranslations'));
+  assert.ok(!membersPage.includes('← Quay lại'));
+  assert.ok(!membersPage.includes('Chưa có lịch sử thay đổi.'));
+
+  const wizardPage = read('src/app/(dashboard)/campaigns/[id]/wizard/page.tsx');
+  assert.ok(wizardPage.includes('generateMetadata'));
+  assert.ok(!wizardPage.includes('Thiết Lập Chiến Dịch — EventGo Proof'));
+
+  const dashboardPage = read('src/app/(dashboard)/dashboard/page.tsx');
+  assert.ok(!dashboardPage.includes('Hình ảnh bằng chứng hiện trường đang chờ bạn thẩm định và phê duyệt.'));
+  assert.ok(!dashboardPage.includes('Hoàn tất cấu hình checklist và phân công nhân sự để kích hoạt chiến dịch.'));
+
+  const submitPage = read('src/app/(dashboard)/locations/[id]/submit/page.tsx');
+  assert.ok(submitPage.includes('generateMetadata'));
+  assert.ok(!submitPage.includes('Nộp Bằng Chứng Nghiệm Thu — EventGo Proof'));
+
+  const hierarchyView = read('src/features/campaigns/components/campaign-hierarchy-view.tsx');
+  assert.ok(hierarchyView.includes('useTranslations'));
+  assert.ok(!hierarchyView.includes('Chưa có địa điểm nào'));
+  assert.ok(!hierarchyView.includes('Thêm địa điểm mới'));
+
+  const statsCards = read('src/features/campaigns/components/campaign-stats-cards.tsx');
+  assert.ok(statsCards.includes('useTranslations'));
+  assert.ok(!statsCards.includes('Tổng chiến dịch'));
+  assert.ok(!statsCards.includes('Tổng số booth'));
+
+  const memberManager = read('src/features/campaigns/components/member-manager.tsx');
+  assert.ok(memberManager.includes('useTranslations'));
+  assert.ok(!memberManager.includes('Thêm hoặc mời thành viên mới'));
+  assert.ok(!memberManager.includes('Gửi lại email'));
+
+  const approvalList = read('src/features/campaigns/components/approval-campaign-list.tsx');
+  assert.ok(!approvalList.includes('Cần duyệt'));
+
+  const supervisionList = read('src/features/campaigns/components/supervision-campaign-list.tsx');
+  assert.ok(!supervisionList.includes('Đang chạy'));
+
+  const approvalQueue = read('src/features/approvals/components/approval-detail-queue.tsx');
+  assert.ok(!approvalQueue.includes('Không tìm thấy bài nộp nào phù hợp.'));
+
+  const boothAssign = read('src/features/booths/components/booth-assignment-dialog.tsx');
+  assert.ok(boothAssign.includes('useTranslations'));
+  assert.ok(!boothAssign.includes('Giám sát viên hiện trường (Supervisor)'));
+  assert.ok(!boothAssign.includes('Lưu phân công'));
+
+  const boothChecklist = read('src/features/booths/components/booth-checklist-dialog.tsx');
+  assert.ok(boothChecklist.includes('useTranslations'));
+  assert.ok(!boothChecklist.includes('Đang tải tiêu chí...'));
+
+  const boothDialog = read('src/features/booths/components/booth-dialog.tsx');
+  assert.ok(boothDialog.includes('useTranslations'));
+  assert.ok(!boothDialog.includes('Thêm gian hàng (Booth)'));
+
+  const personnelSection = read('src/features/campaigns/components/wizard/campaign-personnel-section.tsx');
+  assert.ok(!personnelSection.includes('Lỗi gửi lại email mời.'));
+  assert.ok(!personnelSection.includes('Không thể sao chép liên kết mời.'));
+
+  const step2 = read('src/features/campaigns/components/wizard/step-2-locations-booths.tsx');
+  assert.ok(!step2.includes('Chưa cập nhật địa chỉ'));
+  assert.ok(!step2.includes('placeholder="Hà Nội"'));
+
+  const payosModal = read('src/features/subscriptions/components/payos-checkout-modal.tsx');
+  assert.ok(!payosModal.includes('Lỗi kiểm tra trạng thái thanh toán.'));
+  assert.ok(!payosModal.includes("'Gói Dịch Vụ'"));
+
+  const cameraUploader = read('src/features/evidence/components/camera-uploader.tsx');
+  assert.ok(!cameraUploader.includes('📍 GPS: Không xác định'));
+
+  const newTemplatePage = read('src/app/(admin)/admin/templates/new/page.tsx');
+  assert.ok(!newTemplatePage.includes('Ví dụ: Kiểm tra Activation Siêu Thị'));
+
+  const adminMembersView = read('src/features/admin/components/admin-members-view.tsx');
+  assert.ok(!adminMembersView.includes('Chưa gửi được email do thiếu cấu hình SMTP'));
 });
 

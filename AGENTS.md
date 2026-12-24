@@ -11,11 +11,11 @@
   - **Framework & Runtime:** Next.js 16 (App Router, React Server Components & Server Actions), React 19, TypeScript (Strict Mode).
   - **Styling & UI:** Tailwind CSS v4, Lucide Icons, Radix UI primitives.
   - **Database & Auth:** Supabase PostgreSQL, Supabase Auth SSR with Google OAuth.
-  - **Third-Party Integrations:** Cloudinary CDN (evidence images), payOS / SePay (VietQR payments), SheetJS (`xlsx`, spreadsheet reports), Nodemailer (transactional emails).
+  - **Third-Party Integrations:** Cloudinary CDN (evidence images), payOS (VietQR payments), SheetJS (`xlsx`, spreadsheet reports), Nodemailer (transactional emails).
   - **Deployment Target:** Vercel.
 - **Domain Entities & Boundary:** Event campaigns, locations, booths, team assignments, evidence submissions, reviews/approvals, reporting, subscription plans, and billing. **Do not invent workflows, roles, status values, or schema fields.**
 - **Access & Identity Model:** Google OAuth via Supabase Auth. Roles `MANAGER`, `SUPERVISOR`, and `APPROVER` are scoped strictly to **campaign memberships** (`campaign_members`), with booth/submission assignments controlling operational access. System administration is global and isolated (`profiles.is_system_admin`). Never introduce an organization-based tenancy model or treat campaign roles as global user roles.
-- **Billing & Quota Model:** User-level subscription entitlements (`subscriptions.user_id`). Quotas track active campaigns created by `campaigns.created_by`. Plan tiers: `FREE`, `STARTER`, and `PRO`. Inspect `subscription_plan_configs` and domain entities before modifying pricing or limits.
+- **Billing & Quota Model:** User-level subscription entitlements (`subscriptions.user_id`). Quotas track active campaigns created by `campaigns.created_by`. Plan tiers: `FREE` (`0đ`, 2 active campaigns), `STARTER` (`2.000đ`/month, 5 active campaigns), and `PRO` (`5.000đ`/month, 20 active campaigns); secondary booth/participant DB columns (`max_booths`, `max_participants`) remain `NULL`/unused. Inspect `subscription_plan_configs` and domain entities before modifying pricing or limits.
 
 ### Repository Map
 

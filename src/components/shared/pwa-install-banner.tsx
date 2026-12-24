@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, X, Share2, PlusSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,9 +11,9 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function PwaInstallBanner() {
+  const t = useTranslations('common');
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
 
@@ -21,7 +22,6 @@ export function PwaInstallBanner() {
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
-    setIsStandalone(isRunningStandalone);
     if (isRunningStandalone) return;
 
     const dismissedAt = localStorage.getItem('eventgo_pwa_dismissed_at');
@@ -34,7 +34,6 @@ export function PwaInstallBanner() {
 
     const ua = window.navigator.userAgent;
     const isIosDevice = /iPad|iPhone|iPod/.test(ua) && !('MSStream' in window);
-    setIsIos(isIosDevice);
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -44,11 +43,18 @@ export function PwaInstallBanner() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
-    if (isIosDevice && !isRunningStandalone) {
-      setIsVisible(true);
+    let iosTimer: number | undefined;
+    if (isIosDevice) {
+      iosTimer = window.setTimeout(() => {
+        setIsIos(true);
+        setIsVisible(true);
+      }, 0);
     }
 
     return () => {
+      if (iosTimer !== undefined) {
+        window.clearTimeout(iosTimer);
+      }
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
@@ -71,12 +77,12 @@ export function PwaInstallBanner() {
     localStorage.setItem('eventgo_pwa_dismissed_at', Date.now().toString());
   };
 
-  if (isStandalone || !isVisible) {
+  if (!isVisible) {
     return null;
   }
 
   return (
-    <div className="bg-[#18181b] text-white border-b border-white/10 px-4 py-2.5 relative z-40">
+    <div className="bg-[#18181b] text-white border-b border-white/10 px-4 py-2.5 relative z-40 print:hidden">
       <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
@@ -85,10 +91,10 @@ export function PwaInstallBanner() {
           </div>
           <div>
             <h4 className="text-sm font-semibold leading-tight text-white">
-              Cài đặt EventGo Proof lên màn hình chính
+              {t('pwa.bannerTitle')}
             </h4>
             <p className="text-xs text-zinc-300 mt-0.5">
-              Chụp ảnh nghiệm thu nhanh chóng, khởi chạy mượt mà không cần mở trình duyệt.
+              {t('pwa.bannerDesc')}
             </p>
           </div>
         </div>
@@ -102,14 +108,14 @@ export function PwaInstallBanner() {
             className="h-8 text-xs font-semibold gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            Cài đặt ngay
+            {t('pwa.installNow')}
           </Button>
 
           <button
             type="button"
             onClick={handleDismiss}
             className="text-zinc-400 hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer"
-            aria-label="Đóng thông báo"
+            aria-label={t('pwa.dismissAria')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -118,13 +124,13 @@ export function PwaInstallBanner() {
 
       {showIosGuide && (
         <div className="mt-2.5 pt-2.5 border-t border-white/10 text-xs text-zinc-300 max-w-[1440px] mx-auto flex flex-wrap items-center gap-2">
-          <span>Hướng dẫn iOS:</span>
+          <span>{t('pwa.iosBannerLabel')}</span>
           <span className="flex items-center gap-1 font-medium text-white">
-            1. Bấm nút Chia sẻ <Share2 className="w-3.5 h-3.5 inline text-[#e2f051]" /> trên Safari
+            {t('pwa.iosBannerStep1Prefix')} <Share2 className="w-3.5 h-3.5 inline text-[#e2f051]" /> {t('pwa.iosBannerStep1Suffix')}
           </span>
           <span>→</span>
           <span className="flex items-center gap-1 font-medium text-white">
-            2. Chọn <PlusSquare className="w-3.5 h-3.5 inline text-[#e2f051]" /> &quot;Thêm vào MH chính&quot;
+            {t('pwa.iosBannerStep2Prefix')} <PlusSquare className="w-3.5 h-3.5 inline text-[#e2f051]" /> {t('pwa.iosBannerStep2Suffix')}
           </span>
         </div>
       )}

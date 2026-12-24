@@ -58,6 +58,12 @@ test('isPublicBypassRoute matches static/public routes accurately', () => {
   assert.equal(isPublicBypassRoute('/sw.js'), true);
   assert.equal(isPublicBypassRoute('/~offline'), true);
   assert.equal(isPublicBypassRoute('/auth/callback'), true);
+  assert.equal(isPublicBypassRoute('/auth/invite'), true);
+  assert.equal(isPublicBypassRoute('/auth/invite/accept'), true);
+  assert.equal(isPublicBypassRoute('/auth/invite-extra'), false);
+  assert.equal(isPublicBypassRoute('/api/webhooks/payos'), true);
+  assert.equal(isPublicBypassRoute('/api/webhooks/payos/verify'), true);
+  assert.equal(isPublicBypassRoute('/api/webhooks/payos-fake'), false);
   assert.equal(isPublicBypassRoute('/api/dev-login'), true);
   assert.equal(isPublicBypassRoute('/login-extra'), false);
   assert.equal(isPublicBypassRoute('/dashboard'), false);
@@ -286,6 +292,80 @@ test('updateSession clears stale or corrupted auth cookies whenever verification
     else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
     if (prevAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+  }
+});
+
+test('updateSession bypasses PayOS webhook without redirect or cookie mutation even when Supabase env is missing or auth cookie exists', async () => {
+  const { NextRequest } = await import('next/server');
+  const { env } = await import('../src/config/env');
+  const { updateSession } = await import('../src/infrastructure/supabase/proxy-session');
+
+  const prevUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevAnon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  try {
+    env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-test-key';
+
+    const webhookWithCookie = new NextRequest('http://localhost:3000/api/webhooks/payos', {
+      method: 'POST',
+      headers: { cookie: 'sb-demo-auth-token=stale' },
+    });
+    const resWithCookie = await updateSession(webhookWithCookie);
+    assert.equal(resWithCookie.status, 200);
+    assert.equal(resWithCookie.headers.get('location'), null);
+    assert.equal(resWithCookie.headers.get('set-cookie'), null);
+
+    env.NEXT_PUBLIC_SUPABASE_URL = '';
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY = '';
+
+    const webhookWithoutEnv = new NextRequest('http://localhost:3000/api/webhooks/payos/verify', {
+      method: 'POST',
+    });
+    const resWithoutEnv = await updateSession(webhookWithoutEnv);
+    assert.equal(resWithoutEnv.status, 200);
+    assert.equal(resWithoutEnv.headers.get('location'), null);
+  } finally {
+    env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+  }
+});
+
+test('updateSession allows unauthenticated /auth/invite access and preserves claims verification for cookie-bearing invite requests', async () => {
+  const { NextRequest } = await import('next/server');
+  const { env } = await import('../src/config/env');
+  const { updateSession } = await import('../src/infrastructure/supabase/proxy-session');
+
+  const prevUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevAnon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  try {
+    env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-test-key';
+
+    const unauthInviteReq = new NextRequest(
+      'http://localhost:3000/auth/invite?email=a@b.com&type=campaign'
+    );
+    const unauthInviteRes = await updateSession(unauthInviteReq);
+    assert.equal(unauthInviteRes.status, 200);
+    assert.equal(unauthInviteRes.headers.get('location'), null);
+
+    const staleCookieInviteReq = new NextRequest(
+      'http://localhost:3000/auth/invite?email=a@b.com&type=campaign',
+      {
+        headers: { cookie: 'sb-example-auth-token.0=corrupt_stale_jwt_value' },
+      }
+    );
+    const staleCookieInviteRes = await updateSession(staleCookieInviteReq);
+    assert.equal(staleCookieInviteRes.status, 200);
+    assert.equal(staleCookieInviteRes.headers.get('location'), null);
+    assert.ok(
+      staleCookieInviteRes.headers.get('set-cookie')?.includes('sb-example-auth-token.0=;'),
+      'Public /auth/invite with stale cookie should still run cookie/claims verification and clear invalid auth cookie'
+    );
+  } finally {
+    env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
   }
 });
 

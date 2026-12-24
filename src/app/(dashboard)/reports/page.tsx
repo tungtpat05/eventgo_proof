@@ -1,8 +1,17 @@
 import React from 'react';
 import { getCampaignsUseCase } from '@/application/use-cases/campaigns/get-campaigns';
 import { Location } from '@/domain/entities';
-import { SubmissionStatus } from '@/domain/enums';
-import { ReportView, LocationAuditStat } from '@/features/reports/components/report-view';
+import { ApprovalAction, ChecklistCategory, SubmissionStatus } from '@/domain/enums';
+import { ReportView } from '@/features/reports/components/report-view';
+import {
+  buildReportDetails,
+  type ReportApprovalHistoryInput,
+  type ReportBoothApproverAssignmentInput,
+  type ReportBoothInput,
+  type ReportChecklistItemInput,
+  type ReportEvidenceInput,
+  type ReportSubmissionInput,
+} from '@/features/reports/lib/report-export';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
 import {
   BATCH_CHUNK_SIZE,
@@ -14,6 +23,80 @@ import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 type LocationRow = Database['public']['Tables']['locations']['Row'];
+
+interface BoothQueryRow {
+  id: string;
+  location_id: string;
+  name: string;
+  code: string | null;
+  deadline: string | null;
+}
+
+interface ChecklistItemQueryRow {
+  id: string;
+  booth_id: string;
+  title: string;
+  category: ChecklistCategory;
+  is_required: boolean;
+  order_index: number;
+}
+
+interface SubmissionQueryRow {
+  id: string;
+  booth_id: string;
+  checklist_item_id: string;
+  assigned_approver_member_id: string | null;
+  current_round: number;
+  status: SubmissionStatus;
+  notes: string | null;
+  submitted_at: string | null;
+  created_at: string;
+}
+
+interface BoothApproverQueryRow {
+  booth_id: string;
+  approver_member_id: string | null;
+}
+
+interface EvidenceQueryRow {
+  id: string;
+  submission_id: string;
+  round_number: number;
+  image_url: string;
+  thumbnail_url: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  captured_at: string | null;
+  created_at: string;
+}
+
+interface ApprovalHistoryQueryRow {
+  submission_id: string;
+  reviewer_id: string;
+  action: ApprovalAction;
+  created_at: string;
+}
+
+interface CampaignMemberProfileJoinRow {
+  id: string;
+  user_id: string;
+  profiles: { full_name: string | null } | Array<{ full_name: string | null }> | null;
+}
+
+interface ProfileNameQueryRow {
+  id: string;
+  full_name: string | null;
+}
+
+function extractJoinedFullName(
+  profiles: CampaignMemberProfileJoinRow['profiles']
+): string | null {
+  if (!profiles) return null;
+  if (Array.isArray(profiles)) {
+    return profiles[0]?.full_name ?? null;
+  }
+  return profiles.full_name ?? null;
+}
 
 function mapLocation(row: LocationRow): Location {
   return {
@@ -63,10 +146,12 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       .select('*')
       .eq('campaign_id', selectedCampaign.id)
       .order('name'),
-    fetchAllChunkRows<{ id: string; location_id: string }>('booths', (from, to) =>
+    fetchAllChunkRows<BoothQueryRow>('booths', (from, to) =>
       supabase
         .from('booths')
-        .select('id, location_id, locations!inner(campaign_id)', { count: 'exact' })
+        .select('id, location_id, name, code, deadline, locations!inner(campaign_id)', {
+          count: 'exact',
+        })
         .eq('locations.campaign_id', selectedCampaign.id)
         .order('id', { ascending: true })
         .range(from, to)
@@ -76,75 +161,236 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   if (locationsError) throw new Error(locationsError.message);
   const locations = (locationRows ?? []).map(mapLocation);
 
-  // Calculate real audit criteria and completion status for each location
-  const locationStats: Record<string, LocationAuditStat> = {};
+  const boothIds = boothRows.map((b) => b.id);
 
-  if (locations.length > 0) {
-    const boothList = boothRows.map((b) => ({ id: b.id, location_id: b.location_id }));
-    const boothIds = boothList.map((b) => b.id);
-    const boothToLocation = new Map(boothList.map((b) => [b.id, b.location_id]));
+  let checklistRows: ChecklistItemQueryRow[] = [];
+  let submissionRows: SubmissionQueryRow[] = [];
+  let approverAssignmentRows: BoothApproverQueryRow[] = [];
+  let evidenceRows: EvidenceQueryRow[] = [];
+  let approvalHistoryRows: ApprovalHistoryQueryRow[] = [];
 
-    const checklistCounts: Record<string, number> = {};
-    const approvedCounts: Record<string, number> = {};
-    const boothCounts: Record<string, number> = {};
+  if (locations.length > 0 && boothIds.length > 0) {
+    const boothChunks = chunkArray(boothIds, BATCH_CHUNK_SIZE);
 
-    for (const booth of boothList) {
-      boothCounts[booth.location_id] = (boothCounts[booth.location_id] || 0) + 1;
-    }
+    const [checklistChunks, submissionChunks, assignmentChunks] = await Promise.all([
+      Promise.all(
+        boothChunks.map((chunkIds) =>
+          fetchAllChunkRows<ChecklistItemQueryRow>('checklist_items', (from, to) =>
+            supabase
+              .from('checklist_items')
+              .select('id, booth_id, title, category, is_required, order_index', {
+                count: 'exact',
+              })
+              .in('booth_id', chunkIds)
+              .order('order_index', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to)
+          )
+        )
+      ),
+      Promise.all(
+        boothChunks.map((chunkIds) =>
+          fetchAllChunkRows<SubmissionQueryRow>('submissions', (from, to) =>
+            supabase
+              .from('submissions')
+              .select(
+                'id, booth_id, checklist_item_id, assigned_approver_member_id, current_round, status, notes, submitted_at, created_at',
+                { count: 'exact' }
+              )
+              .in('booth_id', chunkIds)
+              .order('id', { ascending: true })
+              .range(from, to)
+          )
+        )
+      ),
+      Promise.all(
+        boothChunks.map((chunkIds) =>
+          fetchAllChunkRows<BoothApproverQueryRow>('booth_approver_assignments', (from, to) =>
+            supabase
+              .from('booth_approver_assignments')
+              .select('booth_id, approver_member_id', { count: 'exact' })
+              .in('booth_id', chunkIds)
+              .order('booth_id', { ascending: true })
+              .range(from, to)
+          )
+        )
+      ),
+    ]);
 
-    if (boothIds.length > 0) {
-      const boothChunks = chunkArray(boothIds, BATCH_CHUNK_SIZE);
-      const [checklistChunks, approvedSubmissionChunks] = await Promise.all([
+    checklistRows = checklistChunks.flat();
+    submissionRows = submissionChunks.flat();
+    approverAssignmentRows = assignmentChunks.flat();
+
+    const submissionIds = submissionRows.map((s) => s.id);
+    if (submissionIds.length > 0) {
+      const submissionChunksIds = chunkArray(submissionIds, BATCH_CHUNK_SIZE);
+      const [evidenceChunks, historyChunks] = await Promise.all([
         Promise.all(
-          boothChunks.map((chunkIds) =>
-            fetchAllChunkRows<{ booth_id: string }>('checklist_items', (from, to) =>
+          submissionChunksIds.map((chunkIds) =>
+            fetchAllChunkRows<EvidenceQueryRow>('evidence', (from, to) =>
               supabase
-                .from('checklist_items')
-                .select('booth_id', { count: 'exact' })
-                .in('booth_id', chunkIds)
+                .from('evidence')
+                .select(
+                  'id, submission_id, round_number, image_url, thumbnail_url, latitude, longitude, captured_at, created_at',
+                  { count: 'exact' }
+                )
+                .in('submission_id', chunkIds)
                 .order('id', { ascending: true })
                 .range(from, to)
             )
           )
         ),
         Promise.all(
-          boothChunks.map((chunkIds) =>
-            fetchAllChunkRows<{ booth_id: string }>('submissions', (from, to) =>
+          submissionChunksIds.map((chunkIds) =>
+            fetchAllChunkRows<ApprovalHistoryQueryRow>('approval_history', (from, to) =>
               supabase
-                .from('submissions')
-                .select('booth_id', { count: 'exact' })
-                .in('booth_id', chunkIds)
-                .eq('status', SubmissionStatus.APPROVED)
-                .order('id', { ascending: true })
+                .from('approval_history')
+                .select('submission_id, reviewer_id, action, created_at', { count: 'exact' })
+                .in('submission_id', chunkIds)
+                .order('created_at', { ascending: false })
+                .order('id', { ascending: false })
                 .range(from, to)
             )
           )
         ),
       ]);
 
-      for (const c of checklistChunks.flat()) {
-        const locId = boothToLocation.get(c.booth_id);
-        if (locId) {
-          checklistCounts[locId] = (checklistCounts[locId] || 0) + 1;
-        }
-      }
-
-      for (const s of approvedSubmissionChunks.flat()) {
-        const locId = boothToLocation.get(s.booth_id);
-        if (locId) {
-          approvedCounts[locId] = (approvedCounts[locId] || 0) + 1;
-        }
-      }
-    }
-
-    for (const loc of locations) {
-      locationStats[loc.id] = {
-        totalChecklists: checklistCounts[loc.id] || 0,
-        approvedCount: approvedCounts[loc.id] || 0,
-        boothCount: boothCounts[loc.id] || 0,
-      };
+      evidenceRows = evidenceChunks.flat();
+      approvalHistoryRows = historyChunks.flat();
     }
   }
 
-  return <ReportView campaign={selectedCampaign} locations={locations} locationStats={locationStats} />;
+  const memberIds = new Set<string>();
+  for (const s of submissionRows) {
+    if (s.assigned_approver_member_id) memberIds.add(s.assigned_approver_member_id);
+  }
+  for (const a of approverAssignmentRows) {
+    if (a.approver_member_id) memberIds.add(a.approver_member_id);
+  }
+
+  const reviewerUserIds = new Set<string>();
+  for (const h of approvalHistoryRows) {
+    if (h.reviewer_id) reviewerUserIds.add(h.reviewer_id);
+  }
+
+  const memberProfileNames: Record<string, string> = {};
+  const reviewerProfileNames: Record<string, string> = {};
+
+  const [memberChunks, profileChunks] = await Promise.all([
+    memberIds.size > 0
+      ? Promise.all(
+          chunkArray(Array.from(memberIds), BATCH_CHUNK_SIZE).map(async (chunkIds) => {
+            const { data, error } = await supabase
+              .from('campaign_members')
+              .select('id, user_id, profiles!campaign_members_user_id_fkey(full_name)')
+              .in('id', chunkIds)
+              .returns<CampaignMemberProfileJoinRow[]>();
+            if (error) throw new Error(error.message);
+            return data ?? [];
+          })
+        )
+      : Promise.resolve<CampaignMemberProfileJoinRow[][]>([]),
+    reviewerUserIds.size > 0
+      ? Promise.all(
+          chunkArray(Array.from(reviewerUserIds), BATCH_CHUNK_SIZE).map(async (chunkIds) => {
+            const { data, error } = await supabase
+              .from('profiles')
+              .select('id, full_name')
+              .in('id', chunkIds)
+              .returns<ProfileNameQueryRow[]>();
+            if (error) throw new Error(error.message);
+            return data ?? [];
+          })
+        )
+      : Promise.resolve<ProfileNameQueryRow[][]>([]),
+  ]);
+
+  for (const member of memberChunks.flat()) {
+    const fullName = extractJoinedFullName(member.profiles);
+    if (fullName) {
+      memberProfileNames[member.id] = fullName;
+    }
+  }
+
+  for (const profile of profileChunks.flat()) {
+    if (profile.full_name) {
+      reviewerProfileNames[profile.id] = profile.full_name;
+    }
+  }
+
+  const mappedBooths: ReportBoothInput[] = boothRows.map((b) => ({
+    id: b.id,
+    locationId: b.location_id,
+    name: b.name,
+    code: b.code,
+    deadline: b.deadline,
+  }));
+
+  const mappedChecklists: ReportChecklistItemInput[] = checklistRows.map((c) => ({
+    id: c.id,
+    boothId: c.booth_id,
+    title: c.title,
+    category: c.category,
+    isRequired: c.is_required,
+    orderIndex: c.order_index,
+  }));
+
+  const mappedSubmissions: ReportSubmissionInput[] = submissionRows.map((s) => ({
+    id: s.id,
+    boothId: s.booth_id,
+    checklistItemId: s.checklist_item_id,
+    assignedApproverMemberId: s.assigned_approver_member_id,
+    currentRound: s.current_round,
+    status: s.status,
+    notes: s.notes,
+    submittedAt: s.submitted_at,
+    createdAt: s.created_at,
+  }));
+
+  const mappedEvidence: ReportEvidenceInput[] = evidenceRows.map((e) => ({
+    id: e.id,
+    submissionId: e.submission_id,
+    roundNumber: e.round_number,
+    imageUrl: e.image_url,
+    thumbnailUrl: e.thumbnail_url,
+    latitude: e.latitude,
+    longitude: e.longitude,
+    capturedAt: e.captured_at,
+    createdAt: e.created_at,
+  }));
+
+  const mappedHistory: ReportApprovalHistoryInput[] = approvalHistoryRows.map((h) => ({
+    submissionId: h.submission_id,
+    reviewerId: h.reviewer_id,
+    action: h.action,
+    createdAt: h.created_at,
+  }));
+
+  const mappedAssignments: ReportBoothApproverAssignmentInput[] = approverAssignmentRows.map(
+    (a) => ({
+      boothId: a.booth_id,
+      approverMemberId: a.approver_member_id,
+    })
+  );
+
+  const { detailRows, locationStats } = buildReportDetails({
+    locations,
+    booths: mappedBooths,
+    checklistItems: mappedChecklists,
+    submissions: mappedSubmissions,
+    evidence: mappedEvidence,
+    approvalHistory: mappedHistory,
+    boothApproverAssignments: mappedAssignments,
+    memberProfileNames,
+    reviewerProfileNames,
+  });
+
+  return (
+    <ReportView
+      campaign={selectedCampaign}
+      locations={locations}
+      locationStats={locationStats}
+      detailRows={detailRows}
+    />
+  );
 }

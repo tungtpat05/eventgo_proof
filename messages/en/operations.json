@@ -1,5 +1,6 @@
 {
   "submissions": {
+    "metaTitle": "Submit Acceptance Proof — EventGo Proof",
     "title": "Booth Acceptance Proof",
     "submitProof": "Submit Acceptance Proof",
     "capturePhoto": "Capture or Upload On-Site Photo",
@@ -11,7 +12,33 @@
     "checklistTitle": "Acceptance Checklist Items",
     "passCriteria": "Pass",
     "failCriteria": "Fail",
-    "emptyEvidence": "No photos uploaded yet."
+    "emptyEvidence": "No photos uploaded yet.",
+    "backToLocation": "Back to location details",
+    "backToSupervision": "Back to campaign supervision",
+    "fieldBadge": "{city} — On-Site",
+    "formDescription": "Select a booth, checklist item, and capture on-site photos for review.",
+    "boothLabel": "Assigned booth *",
+    "assignedBoothTag": "Assigned booth",
+    "criteriaLabel": "Checklist item *",
+    "standardRequirement": "Standard requirement:",
+    "evidencePhotosLabel": "On-site proof photos * (Max 5 photos)",
+    "notesLabel": "Supervisor notes (Optional)",
+    "unassignedTitle": "No booths assigned to you at this location",
+    "unassignedDesc": "Please check your assigned booths in the campaign supervision view or contact the Campaign Manager.",
+    "emptyBoothChecklist": "No checklist items have been configured for this booth yet.",
+    "errSelectBoothAndItem": "Please select a valid booth and checklist item.",
+    "errNeedPhoto": "Please attach at least 1 proof photo before submitting.",
+    "errGpsRequired": "All proof photos must include valid GPS coordinates.",
+    "submitSuccessRedirect": "Evidence submitted successfully! Redirecting...",
+    "savedOfflineNotice": "Not yet submitted (Saved offline). It will sync automatically when back online.",
+    "offlineBannerTitle": "Not yet submitted (Saved offline) — {count, plural, one{# draft pending sync} other{# drafts pending sync}}",
+    "offlineBannerDesc": "Photos and notes are safely stored on this device. Tap Sync now or wait until back online.",
+    "offlineStatusBadge": "Not yet submitted (Offline)",
+    "offlineSyncNow": "Sync now",
+    "offlineSyncing": "Syncing...",
+    "offlineSyncFailedReason": "Previous sync error: {reason}",
+    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again.",
+    "runningBadge": "Running"
   },
   "approvals": {
     "title": "Campaign Acceptance Queue",
@@ -95,7 +122,9 @@
     "compareRevisionReason": "Revision reason:",
     "compareFieldNotes": "Field notes:",
     "roundBadge": "Round {round}",
-    "historicalRoundWarning": "This attempt was flagged for revision."
+    "historicalRoundWarning": "This attempt was flagged for revision.",
+    "needReviewBadge": "Needs Review",
+    "emptyFilteredSubmissions": "No matching submissions found."
   },
   "hierarchy": {
     "locationsTitle": "Locations & Booths Structure",
@@ -166,7 +195,22 @@
     "actionRejected": "Rejected",
     "notesLabel": "Field notes:",
     "errNeedAtLeastOnePhoto": "Please attach at least 1 proof photo.",
-    "errSubmitFailed": "Failed to submit evidence."
+    "errSubmitFailed": "Failed to submit evidence.",
+    "btnClose": "Close",
+    "lightboxImageAlt": "Zoomed on-site proof photo",
+    "roundLabel": "Round:",
+    "actualPhotosHeading": "On-site proof photos ({count})",
+    "clickPhotoToZoomHint": "Click a photo to zoom in",
+    "clickToZoomTitle": "Click to zoom",
+    "offlineBannerTitle": "Not yet submitted (Saved offline) — {count, plural, one{# draft pending sync} other{# drafts pending sync}}",
+    "offlineBannerDesc": "Photos and notes are safely stored in your browser. They will auto-sync when online or when you tap Sync now.",
+    "offlineWaitingNetwork": "Currently offline — will auto-sync when reconnected.",
+    "offlineItemBadge": "Not yet submitted (Offline)",
+    "offlineSyncNow": "Sync now",
+    "offlineSyncing": "Syncing...",
+    "offlineSyncFailedReason": "Previous sync error: {reason}",
+    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again.",
+    "runningBadge": "Running"
   },
   "camera": {
     "optimizing": "Optimizing photo...",
@@ -183,6 +227,8 @@
     "gpsDenied": "Location permission denied. Please allow location access in your browser settings.",
     "gpsUnavailable": "Unable to retrieve GPS coordinates. Please turn on device location.",
     "gpsTimeout": "GPS acquisition timed out. Please try again.",
-    "gpsMissingPhotosError": "All evidence photos must have valid GPS coordinates."
+    "gpsMissingPhotosError": "All evidence photos must have valid GPS coordinates.",
+    "gpsUnknownWatermark": "Unavailable",
+    "compressError": "Failed to compress and watermark image:"
   }
 }

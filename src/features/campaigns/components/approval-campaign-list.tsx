@@ -124,7 +124,7 @@ export function ApprovalCampaignList({ campaigns }: ApprovalCampaignListProps) {
               {counts.totalPending > 0 && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
-                  Cần duyệt
+                  {t('needReviewBadge')}
                 </span>
               )}
             </div>

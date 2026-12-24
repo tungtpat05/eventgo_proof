@@ -46,7 +46,7 @@ export class ConflictError extends AppError {
 
 export class BusinessRuleError extends AppError {
   readonly statusCode = 422;
-  constructor(message: string) {
+  constructor(message: string, public readonly code?: string) {
     super(message);
   }
 }

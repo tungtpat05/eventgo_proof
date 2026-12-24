@@ -18,6 +18,7 @@ export interface BoothRepository {
   findByLocation(locationId: string): Promise<Booth[]>;
   findByCampaign(campaignId: string): Promise<Booth[]>;
   save(booth: BoothWriteInput): Promise<Booth>;
+  bulkSave(booths: BoothWriteInput[]): Promise<Booth[]>;
   assignPersonnel(
     boothId: string,
     supervisorMemberId?: string | null,

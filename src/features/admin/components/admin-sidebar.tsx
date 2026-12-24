@@ -39,13 +39,15 @@ export function AdminSidebar() {
   ];
 
   const isBillingActive = billingRoutes.some((item) => pathname.startsWith(item.href));
+  const [prevBillingActive, setPrevBillingActive] = useState(isBillingActive);
   const [isBillingOpen, setIsBillingOpen] = useState(true);
 
-  useEffect(() => {
+  if (prevBillingActive !== isBillingActive) {
+    setPrevBillingActive(isBillingActive);
     if (isBillingActive) {
       setIsBillingOpen(true);
     }
-  }, [isBillingActive]);
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

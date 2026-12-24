@@ -12,17 +12,23 @@ const AUTH_VERIFICATION_TIMEOUT_MS = 4000;
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const pathname = request.nextUrl.pathname;
+
+  // M2M payment webhooks authenticate via gateway HMAC signature, never browser sessions
+  if (pathname === '/api/webhooks/payos' || pathname.startsWith('/api/webhooks/payos/')) {
+    return response;
+  }
+
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    if (!request.nextUrl.pathname.startsWith('/login')) {
+    if (!pathname.startsWith('/login')) {
       return NextResponse.redirect(new URL('/login?error=Supabase chưa được cấu hình.', request.url));
     }
     return response;
   }
 
-  const pathname = request.nextUrl.pathname;
   const isPublicRoute = isPublicBypassRoute(pathname);
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = hasSupabaseAuthCookie(allCookies);

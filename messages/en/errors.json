@@ -23,6 +23,7 @@
   "ERR_INVALID_IMAGE_FORMAT": "Unsupported image format. Please select JPG, PNG, or WebP.",
   "ERR_FILE_REQUIRED": "Please select a valid Excel (.xlsx) or CSV file.",
   "ERR_FILE_PARSE_FAILED": "Could not read or parse the uploaded spreadsheet file.",
+  "ERR_IMPORT_ROW_LIMIT_EXCEEDED": "File exceeds the maximum limit of 2,000 rows per import.",
   "notFound": {
     "badge": "Error 404 • Not Found",
     "title": "Page Not Found",

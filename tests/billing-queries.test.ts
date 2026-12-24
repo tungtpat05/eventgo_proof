@@ -101,6 +101,90 @@ test('computeUserSubscriptionSummary marks expired subscription and clamps remai
   assert.equal(summary.canCreateCampaign, false);
 });
 
+test('computeUserSubscriptionSummary downgrades expired PRO plan to FREE limits', () => {
+  const sub = makeSubscription({
+    plan: SubscriptionPlanTier.PRO,
+    status: SubscriptionStatus.ACTIVE,
+    expiresAt: new Date(FIXED_NOW - 1000),
+  });
+  const planConfigs = makePlanConfigs({
+    [SubscriptionPlanTier.FREE]: { maxActiveCampaigns: 2 },
+    [SubscriptionPlanTier.PRO]: { maxActiveCampaigns: 15 },
+  });
+
+  const summary = computeUserSubscriptionSummary(sub, 2, planConfigs, FIXED_NOW);
+
+  assert.equal(summary.isExpired, true);
+  assert.equal(summary.isExpiringSoon, false);
+  assert.equal(summary.daysRemaining, 0);
+  assert.equal(summary.planConfig.tier, SubscriptionPlanTier.FREE);
+  assert.equal(summary.planConfig.maxActiveCampaigns, 2);
+  assert.equal(summary.remainingCampaignSlots, 0);
+  assert.equal(summary.canCreateCampaign, false);
+});
+
+test('computeUserSubscriptionSummary downgrades EXPIRED STARTER plan with null expiresAt to FREE limits', () => {
+  const sub = makeSubscription({
+    plan: SubscriptionPlanTier.STARTER,
+    status: SubscriptionStatus.EXPIRED,
+    expiresAt: null,
+  });
+  const planConfigs = makePlanConfigs({
+    [SubscriptionPlanTier.FREE]: { maxActiveCampaigns: 2 },
+    [SubscriptionPlanTier.STARTER]: { maxActiveCampaigns: 5 },
+  });
+
+  const summary = computeUserSubscriptionSummary(sub, 2, planConfigs, FIXED_NOW);
+
+  assert.equal(summary.isExpired, true);
+  assert.equal(summary.isExpiringSoon, false);
+  assert.equal(summary.daysRemaining, null);
+  assert.equal(summary.planConfig.tier, SubscriptionPlanTier.FREE);
+  assert.equal(summary.remainingCampaignSlots, 0);
+  assert.equal(summary.canCreateCampaign, false);
+});
+
+test('computeUserSubscriptionSummary sets daysRemaining to 0 when status is EXPIRED even with future expiresAt', () => {
+  const sub = makeSubscription({
+    plan: SubscriptionPlanTier.PRO,
+    status: SubscriptionStatus.EXPIRED,
+    expiresAt: new Date(FIXED_NOW + 5 * DAY_MS),
+  });
+  const planConfigs = makePlanConfigs({
+    [SubscriptionPlanTier.FREE]: { maxActiveCampaigns: 2 },
+    [SubscriptionPlanTier.PRO]: { maxActiveCampaigns: 15 },
+  });
+
+  const summary = computeUserSubscriptionSummary(sub, 2, planConfigs, FIXED_NOW);
+
+  assert.equal(summary.isExpired, true);
+  assert.equal(summary.isExpiringSoon, false);
+  assert.equal(summary.daysRemaining, 0);
+  assert.equal(summary.planConfig.tier, SubscriptionPlanTier.FREE);
+  assert.equal(summary.remainingCampaignSlots, 0);
+  assert.equal(summary.canCreateCampaign, false);
+});
+
+test('computeUserSubscriptionSummary keeps active PRO plan with null expiresAt', () => {
+  const sub = makeSubscription({
+    plan: SubscriptionPlanTier.PRO,
+    status: SubscriptionStatus.ACTIVE,
+    expiresAt: null,
+  });
+  const planConfigs = makePlanConfigs({
+    [SubscriptionPlanTier.FREE]: { maxActiveCampaigns: 2 },
+    [SubscriptionPlanTier.PRO]: { maxActiveCampaigns: 15 },
+  });
+
+  const summary = computeUserSubscriptionSummary(sub, 2, planConfigs, FIXED_NOW);
+
+  assert.equal(summary.isExpired, false);
+  assert.equal(summary.daysRemaining, null);
+  assert.equal(summary.planConfig.tier, SubscriptionPlanTier.PRO);
+  assert.equal(summary.remainingCampaignSlots, 13);
+  assert.equal(summary.canCreateCampaign, true);
+});
+
 test('computeUserSubscriptionSummary falls back to PLAN_CONFIGS when tier is absent from fetched list', () => {
   const sub = makeSubscription({
     plan: SubscriptionPlanTier.PRO,

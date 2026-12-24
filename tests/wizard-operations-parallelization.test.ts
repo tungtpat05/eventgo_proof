@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CampaignStatus, SubscriptionPlanTier } from '../src/domain/enums';
+import { CampaignStatus, SubscriptionPlanTier, SubscriptionStatus } from '../src/domain/enums';
 import {
   hasSupabaseAuthCookie,
   verifyClaimsWithTimeout,
@@ -20,7 +20,7 @@ function readProjectFile(relPath: string): string {
   return fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
 }
 
-test('LocationSubmitPage fetches campaign and checklistItems in parallel after location', () => {
+test('LocationSubmitPage fetches campaign and supervisor member in parallel after location, then batch-loads booth checklists', () => {
   const content = readProjectFile('src/app/(dashboard)/locations/[id]/submit/page.tsx');
   assert.ok(
     content.includes('location = await getLocationDetailsUseCase(id)'),
@@ -28,12 +28,16 @@ test('LocationSubmitPage fetches campaign and checklistItems in parallel after l
   );
   assert.ok(
     content.includes('Promise.all(['),
-    'LocationSubmitPage must parallelize campaign and checklist fetches'
+    'LocationSubmitPage must parallelize campaign and campaign_members fetches'
   );
   assert.ok(
     content.includes('getCampaignDetailsUseCase(location.campaignId)') &&
-      content.includes('getChecklistItemsUseCase(location.campaignId)'),
-    'LocationSubmitPage must fetch campaign and checklist items in parallel'
+      content.includes("from('campaign_members')"),
+    'LocationSubmitPage must fetch campaign and supervisor membership in parallel'
+  );
+  assert.ok(
+    content.includes('findByBooths('),
+    'LocationSubmitPage must batch-load booth checklists via findByBooths'
   );
   const catchIdx = content.indexOf('} catch {');
   const roleGuardIdx = content.indexOf('campaign.currentUserRole !== CampaignRole.SUPERVISOR');
@@ -194,6 +198,83 @@ test('buildQuotaWave2Result marks failed when activeCount query errors or return
       failed: false,
     }
   );
+});
+
+test('buildQuotaWave2Result downgrades expired PRO/STARTER subscriptions to FREE while preserving active ones', () => {
+  const nowMs = Date.parse('2026-12-10T00:00:00.000Z');
+
+  assert.deepEqual(
+    buildQuotaWave2Result(
+      {
+        plan: SubscriptionPlanTier.PRO,
+        status: SubscriptionStatus.EXPIRED,
+        expiresAt: new Date('2026-12-20T00:00:00.000Z'),
+      },
+      { count: 1, error: null },
+      nowMs
+    ),
+    {
+      planTier: SubscriptionPlanTier.FREE,
+      activeCount: 1,
+      failed: false,
+    }
+  );
+
+  assert.deepEqual(
+    buildQuotaWave2Result(
+      {
+        plan: SubscriptionPlanTier.STARTER,
+        status: SubscriptionStatus.ACTIVE,
+        expiresAt: new Date('2026-12-09T23:59:59.000Z'),
+      },
+      { count: 2, error: null },
+      nowMs
+    ),
+    {
+      planTier: SubscriptionPlanTier.FREE,
+      activeCount: 2,
+      failed: false,
+    }
+  );
+
+  assert.deepEqual(
+    buildQuotaWave2Result(
+      {
+        plan: SubscriptionPlanTier.PRO,
+        status: SubscriptionStatus.ACTIVE,
+        expiresAt: new Date('2026-12-20T00:00:00.000Z'),
+      },
+      { count: 1, error: null },
+      nowMs
+    ),
+    {
+      planTier: SubscriptionPlanTier.PRO,
+      activeCount: 1,
+      failed: false,
+    }
+  );
+
+  const expiredProQuota = computeSubscriptionQuota({
+    campaignStatus: CampaignStatus.DRAFT,
+    quotaWave2: buildQuotaWave2Result(
+      {
+        plan: SubscriptionPlanTier.PRO,
+        status: SubscriptionStatus.EXPIRED,
+        expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+      },
+      { count: 2, error: null },
+      nowMs
+    ),
+    planConfig: { name: 'Free', maxActiveCampaigns: 2 },
+  });
+  assert.deepEqual(expiredProQuota, {
+    tier: SubscriptionPlanTier.FREE,
+    planName: 'Free',
+    maxActiveCampaigns: 2,
+    activeCampaignCount: 2,
+    remainingSlots: 0,
+    isAtQuotaLimit: true,
+  });
 });
 
 test('computeSubscriptionQuota returns undefined on missing/failed quota data and computes valid quotas accurately', () => {

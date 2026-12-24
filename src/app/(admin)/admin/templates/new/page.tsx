@@ -3,7 +3,7 @@
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { createChecklistTemplateAction } from '@/features/admin/actions/admin-actions';
 import { ChecklistCategory } from '@/domain/enums';
 import { ArrowLeft, Plus, Trash2, Loader2, Check, ChevronDown } from 'lucide-react';
@@ -29,62 +29,35 @@ const CATEGORY_OPTIONS: ChecklistCategory[] = [
 export default function NewTemplatePage() {
   const router = useRouter();
   const t = useTranslations('admin.templates');
-  const locale = useLocale();
 
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ChecklistCategory>(ChecklistCategory.OTHER);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [items, setItems] = useState<FormItem[]>(() =>
-    locale === 'en'
-      ? [
-          {
-            id: '1',
-            title: 'Booth structure & display check',
-            description: 'Take photos of front and both sides of the booth',
-            category: ChecklistCategory.STRUCTURE,
-            isRequired: true,
-          },
-          {
-            id: '2',
-            title: 'Logo & POSM items check',
-            description: 'Close-up of brand logo, standees and gifts',
-            category: ChecklistCategory.BRANDING,
-            isRequired: true,
-          },
-          {
-            id: '3',
-            title: 'Staffing & uniform check',
-            description: 'Photo of on-duty PG/PB in proper uniform',
-            category: ChecklistCategory.STAFFING,
-            isRequired: true,
-          },
-        ]
-      : [
-          {
-            id: '1',
-            title: 'Kiểm tra quầy kệ & kết cấu gian hàng',
-            description: 'Chụp toàn cảnh mặt trước và 2 bên hông gian hàng',
-            category: ChecklistCategory.STRUCTURE,
-            isRequired: true,
-          },
-          {
-            id: '2',
-            title: 'Kiểm tra Logo & Vật phẩm POSM',
-            description: 'Chụp cận cảnh logo nhãn hàng, standee và quà tặng',
-            category: ChecklistCategory.BRANDING,
-            isRequired: true,
-          },
-          {
-            id: '3',
-            title: 'Kiểm tra Nhân sự PG & Đồng phục',
-            description: 'Chụp nhân viên PG/PB có mặt tại quầy đúng đồng phục',
-            category: ChecklistCategory.STAFFING,
-            isRequired: true,
-          },
-        ]
-  );
+  const [items, setItems] = useState<FormItem[]>(() => [
+    {
+      id: '1',
+      title: t('defaultItem1Title'),
+      description: t('defaultItem1Desc'),
+      category: ChecklistCategory.STRUCTURE,
+      isRequired: true,
+    },
+    {
+      id: '2',
+      title: t('defaultItem2Title'),
+      description: t('defaultItem2Desc'),
+      category: ChecklistCategory.BRANDING,
+      isRequired: true,
+    },
+    {
+      id: '3',
+      title: t('defaultItem3Title'),
+      description: t('defaultItem3Desc'),
+      category: ChecklistCategory.STAFFING,
+      isRequired: true,
+    },
+  ]);
   const [isPending, startTransition] = useTransition();
 
   const handleAddItem = () => {
@@ -226,11 +199,7 @@ export default function NewTemplatePage() {
               <input
                 type="text"
                 required
-                placeholder={
-                  locale === 'en'
-                    ? 'e.g. Supermarket Activation Inspection'
-                    : 'Ví dụ: Kiểm tra Activation Siêu Thị'
-                }
+                placeholder={t('namePlaceholder')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-10 w-full rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-3.5 text-sm text-[var(--ad-fg)] outline-hidden focus:border-[var(--ad-border-focus)] focus:ring-2 focus:ring-[var(--ad-ring-focus)]"
@@ -265,11 +234,7 @@ export default function NewTemplatePage() {
             </label>
             <textarea
               rows={2}
-              placeholder={
-                locale === 'en'
-                  ? 'Standard criteria for MT activation booths...'
-                  : 'Bộ tiêu chí áp dụng cho các booth activation...'
-              }
+              placeholder={t('descPlaceholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-xl border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] p-3 text-sm text-[var(--ad-fg)] outline-hidden focus:border-[var(--ad-border-focus)] focus:ring-2 focus:ring-[var(--ad-ring-focus)]"

@@ -90,7 +90,8 @@
     "paymentConfig": "Cấu Hình Nhận Tiền PayOS",
     "paymentConfigDesc": "Thông tin tài khoản ngân hàng & VietQR API",
     "statusSuccess": "Thành công",
-    "statusPending": "Chờ thanh toán"
+    "statusPending": "Chờ thanh toán",
+    "currencyUnit": "đ"
   },
   "profile": {
     "title": "Thông tin cá nhân",
@@ -116,13 +117,6 @@
     "groupUsageLimits": "Giới hạn sử dụng",
     "activeCampaigns": "Chiến dịch đang hoạt động",
     "campaignUnit": "{count} chiến dịch",
-    "storageQuota": "Dung lượng lưu trữ",
-    "storageNotApplied": "Chưa áp dụng",
-    "membersCount": "Thành viên tham gia",
-    "memberUnit": "{count} thành viên",
-    "locationsAndBooths": "Địa điểm và gian hàng",
-    "locationUnit": "{count} địa điểm",
-    "unlimited": "Không giới hạn",
     "groupAdvancedFeatures": "Tính năng nâng cao",
     "cloneCampaign": "Nhân bản chiến dịch",
     "presetTemplates": "Mẫu chiến dịch có sẵn",
@@ -141,14 +135,15 @@
     "fieldMaxCampaignsHelp": "Số chiến dịch song song",
     "fieldDescription": "Mô tả tóm tắt",
     "fieldFeatures": "Danh sách tính năng đặc quyền (Mỗi dòng một tính năng)",
-    "fieldFeaturesPlaceholder": "Ví dụ:\n5 Chiến dịch hoạt động cùng lúc\nKhông giới hạn Booths & Người tham gia\nThư viện mẫu Checklist chuẩn hóa",
+    "fieldFeaturesPlaceholder": "Ví dụ:\n5 Chiến dịch hoạt động cùng lúc\nThư viện mẫu Checklist chuẩn hóa",
     "fieldIsPopular": "Gắn nhãn \"Phổ biến nhất\" (Hiển thị nhãn trên bảng so sánh)",
     "fieldIsActive": "Kích hoạt mở bán (Cho phép khách hàng lựa chọn và thanh toán)",
     "cancel": "Hủy",
     "save": "Lưu Cấu Hình",
     "errNameRequired": "Vui lòng nhập tên hiển thị của gói.",
     "errPriceInvalid": "Giá niêm yết không hợp lệ (không được âm).",
-    "errMaxCampaignsMin": "Hạn mức chiến dịch tối thiểu là 1."
+    "errMaxCampaignsMin": "Hạn mức chiến dịch tối thiểu là 1.",
+    "currencyUnit": "đ"
   },
   "subscriptions": {
     "title": "Quản lý đăng ký",
@@ -225,6 +220,7 @@
     "colMethod": "Phương thức",
     "colStatus": "Trạng thái",
     "colTime": "Thời gian",
+    "colActions": "Thao tác",
     "paidAt": "Đã trả: {date}",
     "noTransactionsFound": "Không tìm thấy giao dịch nào phù hợp",
     "noTransactionsHelp": "Thử điều chỉnh hoặc xóa các tiêu chí tìm kiếm để xem thêm lịch sử giao dịch.",
@@ -232,8 +228,26 @@
     "itemName": "giao dịch",
     "statusSuccess": "Thành công",
     "statusPending": "Chờ thanh toán",
+    "statusFailed": "Thất bại",
     "statusCancelled": "Đã hủy",
     "statusRefunded": "Đã hoàn tiền",
+    "approveBtn": "Duyệt",
+    "rejectBtn": "Từ chối",
+    "approveDialogTitle": "Xác nhận duyệt giao dịch thủ công",
+    "approveDialogDesc": "Kích hoạt gói {plan} ({amount}) cho {customer} ({code}) sau khi đối soát sao kê.",
+    "rejectDialogTitle": "Từ chối giao dịch",
+    "rejectDialogDesc": "Đánh dấu giao dịch {code} của {customer} ({amount}) là thất bại.",
+    "auditNoteLabel": "Ghi chú đối soát (tùy chọn)",
+    "auditNotePlaceholder": "Ví dụ: Đã kiểm tra sao kê ngân hàng...",
+    "rejectReasonLabel": "Lý do từ chối",
+    "rejectReasonPlaceholder": "Nhập lý do từ chối (bắt buộc)...",
+    "rejectReasonRequired": "Vui lòng nhập lý do từ chối giao dịch.",
+    "cancelBtn": "Hủy",
+    "confirmApproveBtn": "Xác nhận duyệt",
+    "confirmRejectBtn": "Xác nhận từ chối",
+    "approveSuccessToast": "Đã duyệt giao dịch {code} và kích hoạt gói.",
+    "rejectSuccessToast": "Đã từ chối giao dịch {code}.",
+    "reviewErrorFallback": "Không thể xử lý giao dịch. Vui lòng thử lại.",
     "excelNoDataAlert": "Không có dữ liệu giao dịch để xuất Excel",
     "colSTT": "STT",
     "colExcelOrder": "Mã Đơn",
@@ -295,7 +309,15 @@
     "cancel": "Hủy",
     "saveTemplate": "Lưu Bộ Mẫu Vào Hệ Thống",
     "alertFillNameCode": "Vui lòng điền đầy đủ Tên và Mã mẫu",
-    "alertMinOneCriteria": "Vui lòng thêm ít nhất 1 tiêu chí hợp lệ"
+    "alertMinOneCriteria": "Vui lòng thêm ít nhất 1 tiêu chí hợp lệ",
+    "defaultItem1Title": "Kiểm tra quầy kệ & kết cấu gian hàng",
+    "defaultItem1Desc": "Chụp toàn cảnh mặt trước và 2 bên hông gian hàng",
+    "defaultItem2Title": "Kiểm tra Logo & Vật phẩm POSM",
+    "defaultItem2Desc": "Chụp cận cảnh logo nhãn hàng, standee và quà tặng",
+    "defaultItem3Title": "Kiểm tra Nhân sự PG & Đồng phục",
+    "defaultItem3Desc": "Chụp nhân viên PG/PB có mặt tại quầy đúng đồng phục",
+    "namePlaceholder": "Ví dụ: Kiểm tra Activation Siêu Thị",
+    "descPlaceholder": "Bộ tiêu chí áp dụng cho các booth activation..."
   },
   "admins": {
     "title": "Quản trị viên hệ thống",
@@ -321,6 +343,7 @@
     "cancelInvite": "Hủy",
     "alertResendSuccess": "Đã gửi lại email lời mời thành công!",
     "alertInviteSuccess": "Đã gửi email mời Quản trị viên thành công đến {email}!",
-    "alertInviteFallback": "Đã tạo lời mời cho {email} thành công!\n\n⚠️ Lưu ý: {error}.\nBạn có thể nhấn nút \"Chép link\" để gửi trực tiếp cho người nhận."
+    "alertInviteFallback": "Đã tạo lời mời cho {email} thành công!\n\n⚠️ Lưu ý: {error}.\nBạn có thể nhấn nút \"Chép link\" để gửi trực tiếp cho người nhận.",
+    "smtpUnconfiguredError": "Chưa gửi được email do thiếu cấu hình SMTP"
   }
 }

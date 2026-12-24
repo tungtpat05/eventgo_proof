@@ -59,6 +59,7 @@ export function BillingPlanGrid({
           const tierLevel = PLAN_TIER_LEVEL[tier];
           const isHigher = tierLevel > currentTierLevel;
           const isLower = isCurrentSubActive && tierLevel < currentTierLevel;
+          const isHighlighted = Boolean(config.isPopular);
           const isPro = tier === SubscriptionPlanTier.PRO;
           const localizedName = tBilling(`tiers.${tier}.name`);
           const localizedDesc = tBilling(`tiers.${tier}.description`);
@@ -68,13 +69,13 @@ export function BillingPlanGrid({
               key={tier}
               className={cn(
                 'relative flex flex-col justify-between rounded-2xl transition-colors',
-                isPro
+                isHighlighted
                   ? 'border border-[#18181b] bg-[#18181b] text-white shadow-[var(--cust-shadow-pop)]'
                   : 'border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] text-[var(--cust-fg,#18181b)] hover:border-[var(--cust-fg,#18181b)]/25',
-                isCurrent && !isPro && 'ring-2 ring-[var(--cust-fg,#18181b)]/15'
+                isCurrent && !isHighlighted && 'ring-2 ring-[var(--cust-fg,#18181b)]/15'
               )}
             >
-              {isPro && (
+              {isHighlighted && (
                 <div className="absolute -top-3 left-5">
                   <Badge variant="lime" className="font-semibold text-[10px] tracking-wider uppercase px-3 py-1">
                     {t('popularBadge')}
@@ -84,29 +85,29 @@ export function BillingPlanGrid({
 
               <CardHeader className="pb-4 pt-6">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className={cn('text-lg font-bold', isPro ? 'text-white' : 'text-[var(--cust-fg,#18181b)]')}>
+                  <CardTitle className={cn('text-lg font-bold', isHighlighted ? 'text-white' : 'text-[var(--cust-fg,#18181b)]')}>
                     {localizedName}
                   </CardTitle>
                   {isCurrent && (
                     <Badge
-                      variant={isPro ? 'lime' : 'outline'}
+                      variant={isHighlighted ? 'lime' : 'outline'}
                       className="text-[11px] font-semibold"
                     >
                       {t('currentPlan')}
                     </Badge>
                   )}
                 </div>
-                <CardDescription className={cn('text-xs min-h-[32px] mt-1', isPro ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
+                <CardDescription className={cn('text-xs min-h-[32px] mt-1', isHighlighted ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
                   {localizedDesc}
                 </CardDescription>
 
                 <div className="pt-3">
                   {config.priceMonthlyVnd > 0 ? (
                     <div className="flex items-baseline gap-1">
-                      <span className={cn('text-3xl font-bold tracking-tight tabular-nums', isPro ? 'text-white' : 'text-[var(--cust-fg,#18181b)]')}>
+                      <span className={cn('text-3xl font-bold tracking-tight tabular-nums', isHighlighted ? 'text-white' : 'text-[var(--cust-fg,#18181b)]')}>
                         {config.priceMonthlyVnd.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')}
                       </span>
-                      <span className={cn('text-xs font-medium', isPro ? 'text-zinc-400' : 'text-[var(--cust-muted,#52525b)]')}>
+                      <span className={cn('text-xs font-medium', isHighlighted ? 'text-zinc-400' : 'text-[var(--cust-muted,#52525b)]')}>
                         {t('perMonth')}
                       </span>
                     </div>
@@ -115,7 +116,7 @@ export function BillingPlanGrid({
                       <span className="text-3xl font-bold tracking-tight tabular-nums">
                         {t('freePrice')}
                       </span>
-                      <span className="text-xs font-medium text-[var(--cust-muted,#52525b)]">
+                      <span className={cn('text-xs font-medium', isHighlighted ? 'text-zinc-400' : 'text-[var(--cust-muted,#52525b)]')}>
                         {t('freeLabel')}
                       </span>
                     </div>
@@ -127,33 +128,36 @@ export function BillingPlanGrid({
                 <div
                   className={cn(
                     'pt-3 border-t text-xs font-semibold',
-                    isPro
+                    isHighlighted
                       ? 'border-white/15 text-zinc-200'
                       : 'border-[var(--cust-border,#e4e4e7)] text-[var(--cust-fg,#18181b)]'
                   )}
                 >
                   {t('featuresHeading')}
                 </div>
-                <ul className={cn('space-y-2.5 text-xs', isPro ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
+                <ul className={cn('space-y-2.5 text-xs', isHighlighted ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
                   <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                    <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureCampaigns', { count: config.maxActiveCampaigns })}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                    <span>{t('featureBooths')}</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                    <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureGps')}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isPro ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                    <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureReview')}</span>
                   </li>
                   {isPro && (
-                    <li className="flex items-center gap-2 text-[#e2f051] font-semibold">
-                      <Sparkles className="h-4 w-4 shrink-0" />
+                    <li
+                      className={cn(
+                        'flex items-center gap-2 font-semibold',
+                        isHighlighted ? 'text-[#e2f051]' : 'text-[var(--cust-fg,#18181b)]'
+                      )}
+                    >
+                      <Sparkles
+                        className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')}
+                      />
                       <span>{t('featureSupport')}</span>
                     </li>
                   )}
@@ -176,7 +180,7 @@ export function BillingPlanGrid({
                   </Button>
                 ) : isCurrent ? (
                   <Button
-                    variant={isPro ? 'brand' : 'default'}
+                    variant={isHighlighted ? 'brand' : 'default'}
                     onClick={() => onSelectPlan(tier, localizedName, config.priceMonthlyVnd)}
                     className="w-full h-10"
                   >
@@ -184,7 +188,7 @@ export function BillingPlanGrid({
                   </Button>
                 ) : (
                   <Button
-                    variant={isPro ? 'brand' : 'default'}
+                    variant={isHighlighted ? 'brand' : 'default'}
                     onClick={() => onSelectPlan(tier, localizedName, config.priceMonthlyVnd)}
                     className="w-full h-10 gap-1.5"
                   >

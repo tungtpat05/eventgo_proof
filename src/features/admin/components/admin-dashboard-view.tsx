@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import type { AdminOverviewData } from '@/features/admin/queries/admin-queries';
 import { TransactionStatus } from '@/domain/enums';
 import { Receipt } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 export interface AdminDashboardViewProps {
   initialData: AdminOverviewData;
@@ -48,11 +48,10 @@ function computeChartScale(amounts: number[]): { max: number; ticks: string[] } 
 
 export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
   const t = useTranslations('admin.dashboard');
-  const [data, setData] = useState<AdminOverviewData>(initialData);
-
-  useEffect(() => {
-    setData(initialData);
-  }, [initialData]);
+  const locale = useLocale();
+  const numberLocale = locale === 'en' ? 'en-US' : 'vi-VN';
+  const currencyUnit = t('currencyUnit');
+  const data = initialData;
 
   const conversionRate =
     data.totalUsers > 0 ? Math.round((data.paidSubscriptions / data.totalUsers) * 100) : 0;
@@ -64,7 +63,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
     {
       id: 'revenue',
       label: t('kpiTotalRevenue'),
-      value: `${data.totalRevenue.toLocaleString('vi-VN')}\u00A0đ`,
+      value: `${data.totalRevenue.toLocaleString(numberLocale)}\u00A0${currencyUnit}`,
       sub: t('vsPreviousMonth', { growth: growthText }),
     },
     {
@@ -157,7 +156,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
               </h2>
               <div className="mt-1 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
                 <p className="text-2xl font-semibold tabular-nums whitespace-nowrap text-[var(--ad-fg)]">
-                  {data.totalRevenue.toLocaleString('vi-VN')}&nbsp;đ
+                  {data.totalRevenue.toLocaleString(numberLocale)}&nbsp;{currencyUnit}
                 </p>
                 <span className="inline-flex items-center rounded-full bg-[var(--ad-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--ad-neutral-fg)] whitespace-nowrap">
                   {t('vsPreviousMonth', { growth: `${growthNum > 0 ? '+' : ''}${growthNum}%` })}
@@ -192,7 +191,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                     return (
                       <div
                         key={idx}
-                        title={`${item.fullMonthName}: ${item.amount.toLocaleString('vi-VN')} đ (${item.count})`}
+                        title={`${item.fullMonthName}: ${item.amount.toLocaleString(numberLocale)} ${currencyUnit} (${item.count})`}
                         className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
                       >
                         <span
@@ -304,7 +303,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                     </span>
                   </div>
                   <span className="shrink-0 text-sm font-semibold tabular-nums whitespace-nowrap text-[var(--ad-fg)]">
-                    {tx.amount.toLocaleString('vi-VN')}&nbsp;đ
+                    {tx.amount.toLocaleString(numberLocale)}&nbsp;{currencyUnit}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">

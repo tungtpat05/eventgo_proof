@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 export interface SelectMenuOption {
@@ -28,7 +29,7 @@ export function SelectMenu({
   value,
   onValueChange,
   options,
-  placeholder = 'Chọn...',
+  placeholder,
   disabled = false,
   id,
   'aria-label': ariaLabel,
@@ -37,6 +38,8 @@ export function SelectMenu({
   menuClassName,
   size = 'default',
 }: SelectMenuProps) {
+  const t = useTranslations('common');
+  const effectivePlaceholder = placeholder ?? t('actions.selectPlaceholder');
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const generatedId = useId();
@@ -87,7 +90,7 @@ export function SelectMenu({
         )}
       >
         <span className={cn('truncate', !selectedOption && 'text-[var(--cust-muted,#52525b)]')}>
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? selectedOption.label : effectivePlaceholder}
         </span>
         <ChevronDown
           className={cn(

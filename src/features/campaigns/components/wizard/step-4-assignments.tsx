@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Clock,
-  UserPlus,
   Search,
   Check,
   ChevronRight,
@@ -61,8 +60,6 @@ export function Step4Assignments({
 }: Step4AssignmentsProps) {
   const router = useRouter();
   const t = useTranslations('campaigns.assignments');
-  const tCommon = useTranslations('common');
-  const tRoles = useTranslations('roles');
 
   const [selectedLocationId, setSelectedLocationId] = useState<string>(
     locations[0]?.id || ''

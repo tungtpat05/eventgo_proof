@@ -1,4 +1,8 @@
 {
+  "metadata": {
+    "title": "EventGo Proof — Event Booth Proof & Acceptance Platform",
+    "description": "B2B SaaS platform for managing brand activation campaigns, supervising event booths, and enforcing field evidence compliance."
+  },
   "hero": {
     "badge": "Field Evidence B2B SaaS Platform",
     "brandSubtitle": "Event Booth Acceptance",
@@ -61,15 +65,12 @@
     "b2bBadge": "B2B Pricing",
     "popularBadge": "Most Popular",
     "title": "Transparent pricing that scales with you",
-    "subtitle": "Start completely free, upgrade as your campaigns and booth volume expand.",
+    "subtitle": "Start completely free, upgrade as your active campaigns grow.",
     "freePlan": "Free Plan",
-    "freePrice": "0₫",
     "freeDesc": "For individuals or first project validation",
     "starterPlan": "Starter Plan",
-    "starterPrice": "499,000₫",
     "starterDesc": "For small and medium agencies running recurring campaigns",
     "proPlan": "Professional Plan",
-    "proPrice": "1,499,000₫",
     "proDesc": "For enterprise brands operating nationwide activations",
     "perMonth": "/month",
     "includedLabel": "Includes:",
@@ -78,7 +79,6 @@
     "planStarterCta": "Choose Starter Plan",
     "planProCta": "Choose Professional Plan",
     "featureCampaigns": "{count} active campaigns",
-    "featureBooths": "Up to {count} booths",
     "featurePhotos": "Secure Cloudinary photo storage",
     "featureReports": "Professional Excel report export",
     "featureSupport": "24/7 technical support"

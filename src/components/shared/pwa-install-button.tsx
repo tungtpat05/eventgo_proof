@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { Download, X, Share2, PlusSquare, Smartphone, MoreVertical, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
@@ -13,19 +13,53 @@ interface BeforeInstallPromptEvent extends Event {
 
 // Module-level cache so if beforeinstallprompt fired earlier, any newly mounted button can access it
 let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
-const promptListeners = new Set<(prompt: BeforeInstallPromptEvent | null) => void>();
+const promptListeners = new Set<() => void>();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault();
     globalDeferredPrompt = e as BeforeInstallPromptEvent;
-    promptListeners.forEach((listener) => listener(globalDeferredPrompt));
+    promptListeners.forEach((listener) => listener());
   });
 
   window.addEventListener('appinstalled', () => {
     globalDeferredPrompt = null;
-    promptListeners.forEach((listener) => listener(null));
+    promptListeners.forEach((listener) => listener());
   });
+}
+
+const emptySubscribe = () => () => {};
+
+function subscribePrompt(listener: () => void) {
+  promptListeners.add(listener);
+  return () => {
+    promptListeners.delete(listener);
+  };
+}
+
+function getPromptSnapshot() {
+  return globalDeferredPrompt;
+}
+
+function subscribeStandalone(listener: () => void) {
+  const mql = window.matchMedia('(display-mode: standalone)');
+  mql.addEventListener('change', listener);
+  return () => mql.removeEventListener('change', listener);
+}
+
+function getStandaloneSnapshot() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+function getIsIosSnapshot() {
+  const ua = window.navigator.userAgent;
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)
+  );
 }
 
 export interface PwaInstallButtonProps {
@@ -46,35 +80,27 @@ export function PwaInstallButton({
   hideIfStandalone = true,
 }: PwaInstallButtonProps) {
   const t = useTranslations('common.pwa');
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(globalDeferredPrompt);
-  const [isIos, setIsIos] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const deferredPrompt = useSyncExternalStore(
+    subscribePrompt,
+    getPromptSnapshot,
+    () => null
+  );
+  const isStandalone = useSyncExternalStore(
+    subscribeStandalone,
+    getStandaloneSnapshot,
+    () => false
+  );
+  const isIos = useSyncExternalStore(
+    emptySubscribe,
+    getIsIosSnapshot,
+    () => false
+  );
   const [showModal, setShowModal] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-
-    const checkStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsStandalone(checkStandalone);
-
-    const ua = window.navigator.userAgent;
-    const isIosDevice =
-      /iPad|iPhone|iPod/.test(ua) ||
-      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
-    setIsIos(isIosDevice);
-
-    const updatePrompt = (prompt: BeforeInstallPromptEvent | null) => {
-      setDeferredPrompt(prompt);
-    };
-
-    promptListeners.add(updatePrompt);
-    return () => {
-      promptListeners.delete(updatePrompt);
-    };
-  }, []);
 
   if (!isMounted) return null;
   if (hideIfStandalone && isStandalone) return null;
@@ -86,7 +112,7 @@ export function PwaInstallButton({
         const choice = await deferredPrompt.userChoice;
         if (choice.outcome === 'accepted') {
           globalDeferredPrompt = null;
-          setDeferredPrompt(null);
+          promptListeners.forEach((listener) => listener());
         }
       } catch {
         setShowModal(true);
