@@ -37,4 +37,9 @@ export interface TransactionRepository {
     status: TransactionStatus,
     extra?: { paidAt?: Date; gatewayTransactionId?: string; notes?: string }
   ): Promise<Transaction>;
+  claimPendingTransaction(
+    id: string,
+    status: TransactionStatus,
+    extra?: { paidAt?: Date; gatewayTransactionId?: string; notes?: string }
+  ): Promise<Transaction | null>;
 }

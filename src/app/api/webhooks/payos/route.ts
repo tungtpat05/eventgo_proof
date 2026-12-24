@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyPayOSWebhookData } from '@/infrastructure/payos/payos-client';
 import { SupabaseTransactionRepository } from '@/infrastructure/repositories/supabase-transaction-repository';
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
-import { TransactionStatus, SubscriptionStatus } from '@/domain/enums';
+import { TransactionStatus } from '@/domain/enums';
+import { settlePaidTransaction } from '@/application/use-cases/subscriptions/settle-paid-transaction';
 
 const txnRepo = new SupabaseTransactionRepository();
 const subRepo = new SupabaseSubscriptionRepository();
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
     let verifiedData;
     try {
       verifiedData = await verifyPayOSWebhookData(body);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('PayOS Webhook Signature Verification Failed:', err);
       return NextResponse.json({ error: 'Chữ ký không hợp lệ' }, { status: 400 });
     }
@@ -55,41 +56,23 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 1. Mark transaction as SUCCESS
-      await txnRepo.updateStatus(matchingTxn.id, TransactionStatus.SUCCESS, {
-        paidAt: new Date(),
-        notes: `PayOS Webhook: ${desc || 'Thanh toán thành công'}`,
-      });
+      const settlement = await settlePaidTransaction(
+        matchingTxn,
+        { txnRepo, subRepo },
+        `PayOS Webhook: ${desc || 'Thanh toán thành công'}`
+      );
 
-      // 2. Cumulative subscription extension
-      const currentSub = await subRepo.getByUserId(matchingTxn.userId);
-      let newExpiresAt: Date;
-
-      if (
-        currentSub &&
-        currentSub.plan === matchingTxn.plan &&
-        currentSub.expiresAt &&
-        currentSub.expiresAt > new Date()
-      ) {
-        newExpiresAt = new Date(currentSub.expiresAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-      } else {
-        newExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      if (settlement.alreadyProcessed) {
+        return NextResponse.json({ success: true, message: 'Giao dịch đã được xử lý thành công trước đó.' });
       }
-
-      // 3. Upsert subscription
-      await subRepo.upsert({
-        userId: matchingTxn.userId,
-        plan: matchingTxn.plan,
-        status: SubscriptionStatus.ACTIVE,
-        expiresAt: newExpiresAt,
-      });
 
       console.log(`[PayOS Webhook] Activated ${matchingTxn.plan} for user ${matchingTxn.userId}`);
     }
 
     return NextResponse.json({ success: true, message: 'Webhook đã xử lý thành công' });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Lỗi xử lý webhook';
     console.error('PayOS Webhook Handler Error:', error);
-    return NextResponse.json({ error: error.message || 'Lỗi xử lý webhook' }, { status: 500 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

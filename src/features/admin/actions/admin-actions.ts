@@ -2,7 +2,12 @@
 
 import { SupabaseSystemAdminRepository } from '@/infrastructure/repositories/supabase-system-admin-repository';
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
+import { SupabaseTransactionRepository } from '@/infrastructure/repositories/supabase-transaction-repository';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
+import {
+  reviewManualTransactionWithDeps,
+  type ManualTransactionDecision,
+} from '../lib/manual-transaction-review';
 import {
   SubscriptionPlanTier,
   SubscriptionStatus,
@@ -30,6 +35,7 @@ import {
 
 const adminRepo = new SupabaseSystemAdminRepository();
 const subRepo = new SupabaseSubscriptionRepository();
+const txnRepo = new SupabaseTransactionRepository();
 
 // 1. Dashboard Overview
 export async function getAdminOverviewAction(): Promise<AdminOverviewData> {
@@ -64,9 +70,12 @@ export async function inviteAdminAction(email: string) {
     } else {
       emailError = 'Chưa cấu hình SMTP_USER và SMTP_PASSWORD trong file .env.local';
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Lỗi gửi email mời admin:', err);
-    emailError = err.message || 'Không thể kết nối đến máy chủ gửi email Google SMTP.';
+    emailError =
+      err instanceof Error
+        ? err.message
+        : 'Không thể kết nối đến máy chủ gửi email Google SMTP.';
   }
 
   revalidatePath('/admin/admins');
@@ -174,6 +183,30 @@ export async function getAdminTransactionsAction(): Promise<ExtendedTransaction[
   return fetchAdminTransactionsData();
 }
 
+export async function reviewManualTransactionAction(
+  transactionId: string,
+  decision: ManualTransactionDecision,
+  notes?: string
+) {
+  const result = await reviewManualTransactionWithDeps(
+    { transactionId, decision, notes },
+    {
+      assertAdmin: assertSystemAdmin,
+      txnRepo,
+      subRepo,
+    }
+  );
+
+  revalidatePath('/admin/transactions');
+  revalidatePath('/admin/subscriptions');
+  revalidatePath('/admin/dashboard');
+  revalidatePath('/settings/billing');
+  revalidatePath('/campaigns');
+  revalidatePath('/campaigns/managed');
+
+  return result;
+}
+
 // 5. Checklist Templates
 export async function getChecklistTemplatesAction(): Promise<ChecklistTemplateWithItems[]> {
   return fetchAdminChecklistTemplatesData();
@@ -264,6 +297,7 @@ export async function updateAdminPlanConfigAction(
 
   const updated = await subRepo.updatePlanConfig(tier, data);
 
+  revalidatePath('/');
   revalidatePath('/admin/subscriptions');
   revalidatePath('/admin/plans');
   revalidatePath('/settings/billing');

@@ -185,12 +185,10 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     };
   }
 
-  async updateStatus(
-    id: string,
+  private buildStatusUpdatePayload(
     status: TransactionStatus,
     extra?: { paidAt?: Date; gatewayTransactionId?: string; notes?: string }
-  ): Promise<Transaction> {
-    const supabase = await this.getClient();
+  ): Database['public']['Tables']['transactions']['Update'] {
     const updates: Database['public']['Tables']['transactions']['Update'] = {
       status,
       updated_at: new Date().toISOString(),
@@ -199,6 +197,17 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     if (extra?.paidAt) updates.paid_at = extra.paidAt.toISOString();
     if (extra?.gatewayTransactionId) updates.gateway_transaction_id = extra.gatewayTransactionId;
     if (extra?.notes !== undefined) updates.notes = extra.notes;
+
+    return updates;
+  }
+
+  async updateStatus(
+    id: string,
+    status: TransactionStatus,
+    extra?: { paidAt?: Date; gatewayTransactionId?: string; notes?: string }
+  ): Promise<Transaction> {
+    const supabase = await this.getClient();
+    const updates = this.buildStatusUpdatePayload(status, extra);
 
     const { data, error } = await supabase
       .from('transactions')
@@ -209,5 +218,25 @@ export class SupabaseTransactionRepository implements TransactionRepository {
 
     if (error) throw new Error(error.message);
     return mapTransaction(data);
+  }
+
+  async claimPendingTransaction(
+    id: string,
+    status: TransactionStatus,
+    extra?: { paidAt?: Date; gatewayTransactionId?: string; notes?: string }
+  ): Promise<Transaction | null> {
+    const supabase = await this.getClient();
+    const updates = this.buildStatusUpdatePayload(status, extra);
+
+    const { data, error } = await supabase
+      .from('transactions')
+      .update(updates)
+      .eq('id', id)
+      .eq('status', TransactionStatus.PENDING)
+      .select('*')
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    return data ? mapTransaction(data) : null;
   }
 }

@@ -15,6 +15,7 @@ import {
   buildUserSubscriptionSummary,
   type UserSubscriptionSummary,
 } from '@/features/subscriptions/queries/billing-queries';
+import { settlePaidTransaction } from '@/application/use-cases/subscriptions/settle-paid-transaction';
 import { revalidatePath } from 'next/cache';
 
 const subRepo = new SupabaseSubscriptionRepository();
@@ -158,73 +159,35 @@ export async function checkSubscriptionPaymentStatusAction(
   }
 
   if (payosInfo.status === 'PAID') {
-    const targetPlan = txn?.plan || (transactionCode.includes('PRO')
-      ? SubscriptionPlanTier.PRO
-      : transactionCode.includes('STARTER')
-      ? SubscriptionPlanTier.STARTER
-      : SubscriptionPlanTier.FREE);
-
-    const targetUserId = txn?.userId || currentUserId;
-
-    // A. Update or Create transaction in DB
-    if (txn) {
-      await txnRepo.updateStatus(txn.id, TransactionStatus.SUCCESS, {
-        paidAt: new Date(),
-        notes: `PayOS VietQR: Đã chuyển khoản MB Bank thành công (Tự động đối soát)`,
-      }).catch((err) => console.error('Failed to update txn status in DB:', err));
-    } else {
-      try {
-        const createdTxn = await txnRepo.create({
-          transactionCode,
-          userId: targetUserId,
-          plan: targetPlan,
-          amount: payosInfo.amount || 2000,
-          currency: 'VND',
-          provider: PaymentGatewayProvider.PAYOS_VIETQR,
-          gatewayTransactionId: orderCode.toString(),
-          notes: 'PayOS VietQR: Đã chuyển khoản MB Bank thành công (Đối soát tự động)',
-        });
-        await txnRepo.updateStatus(createdTxn.id, TransactionStatus.SUCCESS, {
-          paidAt: new Date(),
-          notes: 'PayOS VietQR: Đã chuyển khoản MB Bank thành công (Đối soát tự động)',
-        });
-      } catch (err) {
-        console.error('Failed to create fallback txn in DB:', err);
-      }
+    if (!txn) {
+      throw new Error('Không tìm thấy giao dịch hợp lệ để đối soát.');
     }
 
-    // B. Calculate cumulative expiration (+30 days)
-    const currentSub = await subRepo.getByUserId(targetUserId).catch(() => null);
-    let newExpiresAt: Date;
-
-    if (
-      currentSub &&
-      currentSub.plan === targetPlan &&
-      currentSub.expiresAt &&
-      currentSub.expiresAt > new Date()
-    ) {
-      newExpiresAt = new Date(currentSub.expiresAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-    } else {
-      newExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    if ((payosInfo.amount ?? 0) < txn.amount) {
+      throw new Error(
+        `Số tiền thanh toán (${payosInfo.amount ?? 0}) không đủ cho gói (${txn.amount}).`
+      );
     }
 
-    // C. Upsert subscription in DB
-    await subRepo.upsert({
-      userId: targetUserId,
-      plan: targetPlan,
-      status: SubscriptionStatus.ACTIVE,
-      expiresAt: newExpiresAt,
-    }).catch((err) => console.error('Failed to upsert subscription in DB:', err));
+    const settlement = await settlePaidTransaction(
+      txn,
+      { txnRepo, subRepo },
+      'PayOS VietQR: Thanh toán thành công (Đối soát tự động)'
+    );
 
     revalidatePath('/settings/billing');
     revalidatePath('/campaigns');
     revalidatePath('/campaigns/managed');
     revalidatePath('/admin/dashboard');
+    revalidatePath('/admin/transactions');
+    revalidatePath('/admin/subscriptions');
 
     return {
       isPaid: true,
       status: 'PAID',
-      message: `Đã kích hoạt thành công ${PLAN_CONFIGS[targetPlan].name} đến ${newExpiresAt.toLocaleDateString('vi-VN')}!`,
+      message: settlement.alreadyProcessed || !settlement.newExpiresAt
+        ? 'Giao dịch đã hoàn tất và kích hoạt thành công!'
+        : `Đã kích hoạt thành công ${PLAN_CONFIGS[txn.plan].name} đến ${settlement.newExpiresAt.toLocaleDateString('vi-VN')}!`,
     };
   }
 
