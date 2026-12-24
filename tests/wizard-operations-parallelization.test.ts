@@ -20,7 +20,7 @@ function readProjectFile(relPath: string): string {
   return fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
 }
 
-test('LocationSubmitPage fetches campaign and checklistItems in parallel after location', () => {
+test('LocationSubmitPage fetches campaign and supervisor member in parallel after location, then batch-loads booth checklists', () => {
   const content = readProjectFile('src/app/(dashboard)/locations/[id]/submit/page.tsx');
   assert.ok(
     content.includes('location = await getLocationDetailsUseCase(id)'),
@@ -28,12 +28,16 @@ test('LocationSubmitPage fetches campaign and checklistItems in parallel after l
   );
   assert.ok(
     content.includes('Promise.all(['),
-    'LocationSubmitPage must parallelize campaign and checklist fetches'
+    'LocationSubmitPage must parallelize campaign and campaign_members fetches'
   );
   assert.ok(
     content.includes('getCampaignDetailsUseCase(location.campaignId)') &&
-      content.includes('getChecklistItemsUseCase(location.campaignId)'),
-    'LocationSubmitPage must fetch campaign and checklist items in parallel'
+      content.includes("from('campaign_members')"),
+    'LocationSubmitPage must fetch campaign and supervisor membership in parallel'
+  );
+  assert.ok(
+    content.includes('findByBooths('),
+    'LocationSubmitPage must batch-load booth checklists via findByBooths'
   );
   const catchIdx = content.indexOf('} catch {');
   const roleGuardIdx = content.indexOf('campaign.currentUserRole !== CampaignRole.SUPERVISOR');
