@@ -23,6 +23,7 @@
   "ERR_INVALID_IMAGE_FORMAT": "Định dạng ảnh không được hỗ trợ. Vui lòng chọn ảnh JPG, PNG hoặc WebP.",
   "ERR_FILE_REQUIRED": "Vui lòng chọn một file Excel (.xlsx) hoặc CSV hợp lệ.",
   "ERR_FILE_PARSE_FAILED": "Không thể đọc hoặc xử lý file bảng tính tải lên.",
+  "ERR_IMPORT_ROW_LIMIT_EXCEEDED": "File vượt quá giới hạn tối đa 2.000 dòng cho mỗi lần import.",
   "notFound": {
     "badge": "Lỗi 404 • Not Found",
     "title": "Không tìm thấy trang",

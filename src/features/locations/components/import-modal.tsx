@@ -2,14 +2,31 @@
 
 import React, { useState, useActionState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
 import { parseExcelFileAction, confirmImportAction } from '../actions/location-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { UploadCloud, CheckCircle2, AlertTriangle, FileSpreadsheet, Loader2, FileCheck2 } from 'lucide-react';
+import {
+  UploadCloud,
+  CheckCircle2,
+  AlertTriangle,
+  FileSpreadsheet,
+  Loader2,
+  FileCheck2,
+  Download,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface ImportModalProps {
   campaignId: string;
+}
+
+interface ImportSuccessSummary {
+  count: number;
+  createdLocations: number;
+  reusedLocations: number;
+  createdBooths: number;
+  skippedBooths: number;
 }
 
 export function LocationImportView({ campaignId }: ImportModalProps) {
@@ -19,16 +36,40 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
   const [previewState, formAction, isParsing] = useActionState(parseExcelFileAction, null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState<number | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<ImportSuccessSummary | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const handleDownloadTemplate = () => {
+    const sampleRows = [
+      {
+        [t('thName')]: t('sampleLocName'),
+        [t('thAddress')]: t('sampleAddress'),
+        [t('thCity')]: t('sampleCity'),
+        [t('thBooth')]: t('sampleBooth1'),
+        [t('thDeadline')]: t('sampleDeadline1'),
+      },
+      {
+        [t('thName')]: t('sampleLocName'),
+        [t('thAddress')]: t('sampleAddress'),
+        [t('thCity')]: t('sampleCity'),
+        [t('thBooth')]: t('sampleBooth2'),
+        [t('thDeadline')]: t('sampleDeadline2'),
+      },
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(sampleRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, t('templateSheetName'));
+    XLSX.writeFile(workbook, t('templateFileName'));
+  };
+
   const handleConfirmImport = async () => {
-    if (!previewState?.previewRows) return;
+    if (!previewState?.validRows || previewState.validRows.length === 0) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
-    const res = await confirmImportAction(campaignId, JSON.stringify(previewState.previewRows));
+    const res = await confirmImportAction(campaignId, JSON.stringify(previewState.validRows));
     setIsSubmitting(false);
 
     if (res.error) {
@@ -40,7 +81,13 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
         setSubmitError(res.error);
       }
     } else {
-      setSubmitSuccess(res.count || 0);
+      setSubmitSuccess({
+        count: res.count ?? 0,
+        createdLocations: res.createdLocations ?? 0,
+        reusedLocations: res.reusedLocations ?? 0,
+        createdBooths: res.createdBooths ?? 0,
+        skippedBooths: res.skippedBooths ?? 0,
+      });
       setTimeout(() => {
         router.push(`/locations?campaignId=${campaignId}`);
       }, 1500);
@@ -48,21 +95,33 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       <Card className="border-[var(--cust-border,#e4e4e7)] shadow-[var(--cust-shadow-card)]">
         <CardHeader className="border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/45">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] shrink-0">
-              <FileSpreadsheet className="h-5 w-5" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] shrink-0">
+                <FileSpreadsheet className="h-5 w-5" />
+              </div>
+              <div>
+                <CardTitle className="text-xl font-bold text-[var(--cust-fg,#18181b)]">
+                  {t('importTitle')}
+                </CardTitle>
+                <CardDescription className="text-xs text-[var(--cust-muted,#52525b)]">
+                  {t('importDesc')}
+                </CardDescription>
+              </div>
             </div>
-            <div>
-              <CardTitle className="text-xl font-bold text-[var(--cust-fg,#18181b)]">
-                {t('importTitle')}
-              </CardTitle>
-              <CardDescription className="text-xs text-[var(--cust-muted,#52525b)]">
-                {t('importDesc')}
-              </CardDescription>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadTemplate}
+              className="shrink-0"
+            >
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              {t('downloadTemplate')}
+            </Button>
           </div>
         </CardHeader>
 
@@ -72,8 +131,14 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
               <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-700" />
               <h4 className="text-base font-bold text-emerald-950">{t('successTitle')}</h4>
               <p className="text-sm text-emerald-800">
-                {t('successDesc', { count: submitSuccess })}
+                {t('successBreakdown', {
+                  createdLocations: submitSuccess.createdLocations,
+                  reusedLocations: submitSuccess.reusedLocations,
+                  createdBooths: submitSuccess.createdBooths,
+                  skippedBooths: submitSuccess.skippedBooths,
+                })}
               </p>
+              <p className="text-xs text-emerald-700">{t('redirecting')}</p>
             </div>
           ) : (
             <>
@@ -155,26 +220,61 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
                   {previewState.errorDetails && previewState.errorDetails.length > 0 && (
                     <div className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800 border border-rose-200 space-y-1 max-h-40 overflow-y-auto">
                       <p className="font-bold">{t('errorDetailsTitle')}</p>
-                      {previewState.errorDetails.map((err, i) => (
-                        <div key={i}>
-                          {t('errorRowItem', { row: err.row, message: err.message })}
-                        </div>
-                      ))}
+                      {previewState.errorDetails.map((err, i) => {
+                        let errorMessage = err.message;
+                        if (err.code === 'INVALID_DEADLINE') {
+                          errorMessage = t('errorInvalidDeadline', { value: err.value ?? '' });
+                        } else if (err.code === 'EMPTY_WORKBOOK') {
+                          errorMessage = t('errorEmptyWorkbook');
+                        } else if (err.code === 'EMPTY_SHEET') {
+                          errorMessage = t('errorEmptySheet');
+                        } else if (err.code === 'MISSING_REQUIRED_FIELDS' && err.fields?.length) {
+                          const fieldLabelMap = {
+                            name: t('thName'),
+                            address: t('thAddress'),
+                            city: t('thCity'),
+                          };
+                          errorMessage = t('errorMissingFields', {
+                            fields: err.fields.map((field) => fieldLabelMap[field]).join(', '),
+                          });
+                        }
+
+                        return (
+                          <div key={i}>
+                            {t('errorRowItem', {
+                              row: err.row,
+                              message: errorMessage,
+                            })}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
                   {previewState.previewRows && previewState.previewRows.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
-                        {t('previewHeading', { count: previewState.previewRows.length })}
-                      </p>
-                      <div className="rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-hidden text-xs">
+                      <div className="space-y-0.5">
+                        <p className="text-xs font-semibold uppercase text-[var(--cust-muted,#52525b)]">
+                          {t('previewHeading', { count: previewState.previewRows.length })}
+                        </p>
+                        {previewState.validCount > previewState.previewRows.length && (
+                          <p className="text-xs text-[var(--cust-muted,#52525b)]">
+                            {t('previewLimitNote', {
+                              shown: previewState.previewRows.length,
+                              total: previewState.validCount,
+                            })}
+                          </p>
+                        )}
+                      </div>
+                      <div className="rounded-xl border border-[var(--cust-border,#e4e4e7)] overflow-x-auto text-xs">
                         <table className="w-full text-left border-collapse">
                           <thead className="bg-[var(--cust-surface-2,#f1f1f3)] border-b border-[var(--cust-border,#e4e4e7)] text-[var(--cust-fg,#18181b)]">
                             <tr>
-                              <th className="p-2.5 font-semibold">{t('thName')}</th>
-                              <th className="p-2.5 font-semibold">{t('thAddress')}</th>
-                              <th className="p-2.5 font-semibold">{t('thCity')}</th>
+                              <th className="p-2.5 font-semibold whitespace-nowrap">{t('thName')}</th>
+                              <th className="p-2.5 font-semibold whitespace-nowrap">{t('thAddress')}</th>
+                              <th className="p-2.5 font-semibold whitespace-nowrap">{t('thCity')}</th>
+                              <th className="p-2.5 font-semibold whitespace-nowrap">{t('thBooth')}</th>
+                              <th className="p-2.5 font-semibold whitespace-nowrap">{t('thDeadline')}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[var(--cust-border,#e4e4e7)]">
@@ -183,6 +283,8 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
                                 <td className="p-2.5 font-medium text-[var(--cust-fg,#18181b)]">{r.name}</td>
                                 <td className="p-2.5 text-[var(--cust-muted,#52525b)]">{r.address}</td>
                                 <td className="p-2.5 text-[var(--cust-muted,#52525b)]">{r.city}</td>
+                                <td className="p-2.5 text-[var(--cust-muted,#52525b)]">{r.boothName || '—'}</td>
+                                <td className="p-2.5 text-[var(--cust-muted,#52525b)] whitespace-nowrap">{r.deadline || '—'}</td>
                               </tr>
                             ))}
                           </tbody>

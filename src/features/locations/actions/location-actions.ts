@@ -2,7 +2,12 @@
 
 import { createLocationUseCase } from '@/application/use-cases/locations/create-location';
 import { bulkImportLocationsUseCase } from '@/application/use-cases/locations/bulk-import-locations';
-import { ExcelImportService } from '@/infrastructure/excel/excel-import-service';
+import {
+  ExcelImportService,
+  ImportError,
+  MAX_IMPORT_ROWS,
+  ParsedLocationRow,
+} from '@/infrastructure/excel/excel-import-service';
 import { SupabaseLocationRepository } from '@/infrastructure/repositories/supabase-location-repository';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -52,8 +57,9 @@ export interface ImportPreviewState {
   errorCode?: string;
   validCount?: number;
   errorCount?: number;
-  previewRows?: Array<{ name: string; address: string; city: string }>;
-  errorDetails?: Array<{ row: number; message: string }>;
+  previewRows?: ParsedLocationRow[];
+  validRows?: ParsedLocationRow[];
+  errorDetails?: ImportError[];
 }
 
 export async function parseExcelFileAction(
@@ -72,11 +78,20 @@ export async function parseExcelFileAction(
     }
     const buffer = await file.arrayBuffer();
     const result = ExcelImportService.parseLocations(buffer);
+    const totalDataRows = result.validRows.length + result.errors.filter((e) => e.row > 0).length;
+
+    if (totalDataRows > MAX_IMPORT_ROWS) {
+      return {
+        error: `Import exceeds maximum limit of ${MAX_IMPORT_ROWS} rows.`,
+        errorCode: 'ERR_IMPORT_ROW_LIMIT_EXCEEDED',
+      };
+    }
 
     return {
       validCount: result.validRows.length,
       errorCount: result.errors.length,
       previewRows: result.validRows.slice(0, 10), // Show first 10 for preview
+      validRows: result.validRows,
       errorDetails: result.errors,
     };
   } catch (err: unknown) {
@@ -88,13 +103,29 @@ export async function parseExcelFileAction(
 export async function confirmImportAction(
   campaignId: string,
   rowsJson: string
-): Promise<{ error?: string; errorCode?: string; success?: boolean; count?: number }> {
+): Promise<{
+  error?: string;
+  errorCode?: string;
+  success?: boolean;
+  count?: number;
+  createdLocations?: number;
+  reusedLocations?: number;
+  createdBooths?: number;
+  skippedBooths?: number;
+}> {
   try {
     const rows = JSON.parse(rowsJson);
     const result = await bulkImportLocationsUseCase(campaignId, rows);
     revalidatePath('/locations');
     revalidatePath(`/campaigns/${campaignId}`);
-    return { success: true, count: result.count };
+    return {
+      success: true,
+      count: result.count,
+      createdLocations: result.createdLocations,
+      reusedLocations: result.reusedLocations,
+      createdBooths: result.createdBooths,
+      skippedBooths: result.skippedBooths,
+    };
   } catch (err: unknown) {
     const formatted = formatActionError(err, 'Lỗi khi lưu dữ liệu import.');
     return { error: formatted.error, errorCode: formatted.errorCode };
