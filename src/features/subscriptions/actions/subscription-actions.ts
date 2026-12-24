@@ -7,7 +7,6 @@ import { createPayOSPaymentLink, getPayOSPaymentLinkInformation } from '@/infras
 import {
   SubscriptionPlanTier,
   SubscriptionStatus,
-  TransactionStatus,
   PaymentGatewayProvider,
 } from '@/domain/enums';
 import { PLAN_CONFIGS, type PlanConfig, type Transaction } from '@/domain/entities';
@@ -15,7 +14,7 @@ import {
   buildUserSubscriptionSummary,
   type UserSubscriptionSummary,
 } from '@/features/subscriptions/queries/billing-queries';
-import { settlePaidTransaction } from '@/application/use-cases/subscriptions/settle-paid-transaction';
+import { checkSubscriptionPaymentStatusWithDeps } from '@/features/subscriptions/lib/check-payment-status';
 import { revalidatePath } from 'next/cache';
 
 const subRepo = new SupabaseSubscriptionRepository();
@@ -135,67 +134,31 @@ export async function checkSubscriptionPaymentStatusAction(
   if (!session?.user) {
     throw new Error('Yêu cầu đăng nhập.');
   }
-  const currentUserId = session.user.id;
 
-  // 1. Check in Database first (may have been updated by Webhook)
-  const txn = await txnRepo.getByCode(transactionCode).catch(() => null);
-  if (txn) {
-    if (txn.userId !== currentUserId) {
-      throw new Error('Bạn không có quyền kiểm tra trạng thái giao dịch này.');
+  const result = await checkSubscriptionPaymentStatusWithDeps(
+    { orderCode, transactionCode },
+    {
+      currentUserId: session.user.id,
+      txnRepo,
+      subRepo,
+      getPayOSInfo: getPayOSPaymentLinkInformation,
     }
-    if (txn.status === TransactionStatus.SUCCESS) {
-      return {
-        isPaid: true,
-        status: 'PAID',
-        message: 'Giao dịch đã hoàn tất và kích hoạt thành công!',
-      };
-    }
-  }
+  );
 
-  // 2. Query PayOS directly
-  const payosInfo = await getPayOSPaymentLinkInformation(orderCode);
-  if (!payosInfo) {
-    return { isPaid: false, status: 'PENDING' };
-  }
-
-  if (payosInfo.status === 'PAID') {
-    if (!txn) {
-      throw new Error('Không tìm thấy giao dịch hợp lệ để đối soát.');
-    }
-
-    if ((payosInfo.amount ?? 0) < txn.amount) {
-      throw new Error(
-        `Số tiền thanh toán (${payosInfo.amount ?? 0}) không đủ cho gói (${txn.amount}).`
-      );
-    }
-
-    const settlement = await settlePaidTransaction(
-      txn,
-      { txnRepo, subRepo },
-      'PayOS VietQR: Thanh toán thành công (Đối soát tự động)'
-    );
-
+  if (result.settledNow) {
     revalidatePath('/settings/billing');
     revalidatePath('/campaigns');
     revalidatePath('/campaigns/managed');
     revalidatePath('/admin/dashboard');
     revalidatePath('/admin/transactions');
     revalidatePath('/admin/subscriptions');
-
-    return {
-      isPaid: true,
-      status: 'PAID',
-      message: settlement.alreadyProcessed || !settlement.newExpiresAt
-        ? 'Giao dịch đã hoàn tất và kích hoạt thành công!'
-        : `Đã kích hoạt thành công ${PLAN_CONFIGS[txn.plan].name} đến ${settlement.newExpiresAt.toLocaleDateString('vi-VN')}!`,
-    };
   }
 
-  if (payosInfo.status === 'CANCELLED' || payosInfo.status === 'EXPIRED') {
-    return { isPaid: false, status: payosInfo.status };
-  }
-
-  return { isPaid: false, status: 'PENDING' };
+  return {
+    isPaid: result.isPaid,
+    status: result.status,
+    ...(result.message ? { message: result.message } : {}),
+  };
 }
 
 export async function getUserTransactionsAction() {

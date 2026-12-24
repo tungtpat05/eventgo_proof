@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ExtendedTransaction } from '@/features/admin/queries/admin-queries';
 import { reviewManualTransactionAction } from '@/features/admin/actions/admin-actions';
@@ -60,6 +60,14 @@ export function AdminTransactionsView({ initialTransactions }: AdminTransactions
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const showToast = (msg: string) => {
     if (toastTimerRef.current) {

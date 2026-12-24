@@ -10,7 +10,12 @@ import type { Subscription, Transaction, UserProfile } from '../src/domain/entit
 import { BusinessRuleError, NotFoundError, ValidationError } from '../src/domain/errors';
 import { SupabaseTransactionRepository } from '../src/infrastructure/repositories/supabase-transaction-repository';
 import { settlePaidTransaction } from '../src/application/use-cases/subscriptions/settle-paid-transaction';
-import { reviewManualTransactionWithDeps } from '../src/features/admin/lib/manual-transaction-review';
+import {
+  reviewManualTransactionWithDeps,
+  type ManualTransactionDecision,
+} from '../src/features/admin/lib/manual-transaction-review';
+import { checkSubscriptionPaymentStatusWithDeps } from '../src/features/subscriptions/lib/check-payment-status';
+import { handlePayOSWebhookWithDeps } from '../src/features/subscriptions/lib/handle-payos-webhook';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -544,6 +549,316 @@ describe('reviewManualTransactionWithDeps', () => {
     assert.equal(upsertedPlan, SubscriptionPlanTier.STARTER);
     assert.ok(claimedNotes?.includes('finance@eventgo.vn'));
     assert.ok(claimedNotes?.includes('Đã đối soát sao kê MB'));
+  });
+
+  test('rejects invalid decision payload with ValidationError before reading transaction', async () => {
+    let getByIdCalled = false;
+
+    await assert.rejects(
+      () =>
+        reviewManualTransactionWithDeps(
+          {
+            transactionId: 'txn-1',
+            decision: 'INVALID' as unknown as ManualTransactionDecision,
+          },
+          {
+            async assertAdmin() {
+              return makeAdmin();
+            },
+            txnRepo: {
+              async getById() {
+                getByIdCalled = true;
+                return null;
+              },
+              async claimPendingTransaction() {
+                return null;
+              },
+            },
+            subRepo: {
+              async getByUserId() {
+                return null;
+              },
+              async upsert() {
+                throw new Error('should not upsert');
+              },
+            },
+          }
+        ),
+      (err: unknown) => err instanceof ValidationError
+    );
+
+    assert.equal(getByIdCalled, false);
+  });
+});
+
+describe('checkSubscriptionPaymentStatusWithDeps', () => {
+  test('returns NOT_FOUND when transaction does not exist without calling PayOS', async () => {
+    let payosCalled = false;
+
+    const result = await checkSubscriptionPaymentStatusWithDeps(
+      { orderCode: 999999, transactionCode: 'TXN_MISSING' },
+      {
+        currentUserId: 'user-1',
+        txnRepo: {
+          async getByCode() {
+            return null;
+          },
+          async claimPendingTransaction() {
+            throw new Error('should not claim');
+          },
+          async getById() {
+            return null;
+          },
+        },
+        subRepo: {
+          async getByUserId() {
+            return null;
+          },
+          async upsert() {
+            throw new Error('should not upsert');
+          },
+        },
+        async getPayOSInfo() {
+          payosCalled = true;
+          return { status: 'PAID', amount: 299000, orderCode: 999999 };
+        },
+      }
+    );
+
+    assert.equal(payosCalled, false);
+    assert.equal(result.isPaid, false);
+    assert.equal(result.status, 'NOT_FOUND');
+  });
+
+  test('rejects cross-order replay when client orderCode does not match txn.gatewayTransactionId', async () => {
+    let payosCalled = false;
+    let claimCalled = false;
+    let upsertCalled = false;
+
+    const pendingTxn = makeTransaction({
+      userId: 'user-1',
+      status: TransactionStatus.PENDING,
+      gatewayTransactionId: '111111',
+      transactionCode: 'TXN_PRO_111111',
+      amount: 299000,
+    });
+
+    await assert.rejects(
+      () =>
+        checkSubscriptionPaymentStatusWithDeps(
+          { orderCode: 222222, transactionCode: 'TXN_PRO_111111' },
+          {
+            currentUserId: 'user-1',
+            txnRepo: {
+              async getByCode() {
+                return pendingTxn;
+              },
+              async claimPendingTransaction() {
+                claimCalled = true;
+                return null;
+              },
+              async getById() {
+                return pendingTxn;
+              },
+            },
+            subRepo: {
+              async getByUserId() {
+                return null;
+              },
+              async upsert() {
+                upsertCalled = true;
+                throw new Error('should not upsert');
+              },
+            },
+            async getPayOSInfo() {
+              payosCalled = true;
+              return { status: 'PAID', amount: 299000, orderCode: 222222 };
+            },
+          }
+        ),
+      (err: unknown) => {
+        assert.ok(err instanceof BusinessRuleError);
+        assert.equal(err.code, 'ERR_ORDER_CODE_MISMATCH');
+        return true;
+      }
+    );
+
+    assert.equal(payosCalled, false);
+    assert.equal(claimCalled, false);
+    assert.equal(upsertCalled, false);
+  });
+
+  test('rejects when PayOS response orderCode mismatches txn.gatewayTransactionId', async () => {
+    let claimCalled = false;
+    let upsertCalled = false;
+
+    const pendingTxn = makeTransaction({
+      userId: 'user-1',
+      status: TransactionStatus.PENDING,
+      gatewayTransactionId: '111111',
+      transactionCode: 'TXN_PRO_111111',
+      amount: 299000,
+    });
+
+    await assert.rejects(
+      () =>
+        checkSubscriptionPaymentStatusWithDeps(
+          { orderCode: 111111, transactionCode: 'TXN_PRO_111111' },
+          {
+            currentUserId: 'user-1',
+            txnRepo: {
+              async getByCode() {
+                return pendingTxn;
+              },
+              async claimPendingTransaction() {
+                claimCalled = true;
+                return null;
+              },
+              async getById() {
+                return pendingTxn;
+              },
+            },
+            subRepo: {
+              async getByUserId() {
+                return null;
+              },
+              async upsert() {
+                upsertCalled = true;
+                throw new Error('should not upsert');
+              },
+            },
+            async getPayOSInfo(queriedOrderCode) {
+              assert.equal(queriedOrderCode, 111111);
+              return { status: 'PAID', amount: 299000, orderCode: 999999 };
+            },
+          }
+        ),
+      (err: unknown) => {
+        assert.ok(err instanceof BusinessRuleError);
+        assert.equal(err.code, 'ERR_ORDER_CODE_MISMATCH');
+        return true;
+      }
+    );
+
+    assert.equal(claimCalled, false);
+    assert.equal(upsertCalled, false);
+  });
+
+  test('settles matching PAID transaction using txn.gatewayTransactionId', async () => {
+    const fixedNow = new Date('2026-12-10T00:00:00.000Z');
+    const pendingTxn = makeTransaction({
+      userId: 'user-1',
+      status: TransactionStatus.PENDING,
+      gatewayTransactionId: '111111',
+      transactionCode: 'TXN_PRO_111111',
+      amount: 299000,
+      plan: SubscriptionPlanTier.PRO,
+    });
+
+    let queriedCode: number | undefined;
+    let upserted = false;
+
+    const result = await checkSubscriptionPaymentStatusWithDeps(
+      { orderCode: 111111, transactionCode: 'TXN_PRO_111111' },
+      {
+        currentUserId: 'user-1',
+        now: () => fixedNow,
+        txnRepo: {
+          async getByCode() {
+            return pendingTxn;
+          },
+          async claimPendingTransaction(id, status, extra) {
+            return makeTransaction({
+              ...pendingTxn,
+              id,
+              status,
+              paidAt: extra?.paidAt ?? null,
+              notes: extra?.notes ?? null,
+            });
+          },
+          async getById() {
+            return pendingTxn;
+          },
+        },
+        subRepo: {
+          async getByUserId() {
+            return null;
+          },
+          async upsert(params) {
+            upserted = true;
+            return {
+              id: 'sub-1',
+              userId: params.userId,
+              plan: params.plan,
+              status: params.status,
+              startedAt: fixedNow,
+              expiresAt: params.expiresAt ?? null,
+              createdAt: fixedNow,
+              updatedAt: fixedNow,
+            };
+          },
+        },
+        async getPayOSInfo(code) {
+          queriedCode = code;
+          return { status: 'PAID', amount: 299000, orderCode: 111111 };
+        },
+      }
+    );
+
+    assert.equal(queriedCode, 111111);
+    assert.equal(upserted, true);
+    assert.equal(result.isPaid, true);
+    assert.equal(result.status, 'PAID');
+    assert.equal(result.settledNow, true);
+  });
+});
+
+describe('handlePayOSWebhookWithDeps conflict handling', () => {
+  test('returns HTTP 409 when delayed webhook hits a non-pending (FAILED/CANCELLED) transaction', async () => {
+    const txn = makeTransaction({
+      status: TransactionStatus.PENDING,
+      gatewayTransactionId: '123456',
+      amount: 299000,
+    });
+
+    const response = await handlePayOSWebhookWithDeps(
+      { code: '00', data: { orderCode: 123456, amount: 299000 } },
+      {
+        async verifyWebhook() {
+          return {
+            orderCode: 123456,
+            amount: 299000,
+            code: '00',
+            desc: 'Thanh toán thành công',
+          };
+        },
+        txnRepo: {
+          async getByGatewayTransactionId() {
+            return txn;
+          },
+          async getByCode() {
+            return null;
+          },
+          async claimPendingTransaction() {
+            return null;
+          },
+          async getById() {
+            return makeTransaction({ ...txn, status: TransactionStatus.FAILED });
+          },
+        },
+        subRepo: {
+          async getByUserId() {
+            return null;
+          },
+          async upsert() {
+            throw new Error('should not upsert');
+          },
+        },
+      }
+    );
+
+    assert.equal(response.status, 409);
+    assert.equal(typeof response.body.error, 'string');
   });
 });
 

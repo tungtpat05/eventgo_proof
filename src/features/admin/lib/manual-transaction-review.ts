@@ -39,6 +39,10 @@ export async function reviewManualTransactionWithDeps(
     throw new ValidationError('Mã giao dịch không hợp lệ.');
   }
 
+  if (params.decision !== 'APPROVE' && params.decision !== 'REJECT') {
+    throw new ValidationError('Quyết định xử lý giao dịch không hợp lệ.');
+  }
+
   const trimmedNotes = params.notes?.trim() ?? '';
   if (params.decision === 'REJECT' && !trimmedNotes) {
     throw new ValidationError('Vui lòng nhập lý do từ chối giao dịch.');
@@ -78,24 +82,28 @@ export async function reviewManualTransactionWithDeps(
     };
   }
 
-  const approveNote = trimmedNotes
-    ? `Admin duyệt thủ công (${actorLabel}): ${trimmedNotes}`
-    : `Admin duyệt thủ công (${actorLabel})`;
+  if (params.decision === 'APPROVE') {
+    const approveNote = trimmedNotes
+      ? `Admin duyệt thủ công (${actorLabel}): ${trimmedNotes}`
+      : `Admin duyệt thủ công (${actorLabel})`;
 
-  const settlement = await settlePaidTransaction(
-    txn,
-    {
-      txnRepo: deps.txnRepo,
-      subRepo: deps.subRepo,
-      now: deps.now,
-    },
-    approveNote
-  );
+    const settlement = await settlePaidTransaction(
+      txn,
+      {
+        txnRepo: deps.txnRepo,
+        subRepo: deps.subRepo,
+        now: deps.now,
+      },
+      approveNote
+    );
 
-  return {
-    transactionId: txn.id,
-    status: TransactionStatus.SUCCESS,
-    alreadyProcessed: settlement.alreadyProcessed,
-    newExpiresAt: settlement.newExpiresAt,
-  };
+    return {
+      transactionId: txn.id,
+      status: TransactionStatus.SUCCESS,
+      alreadyProcessed: settlement.alreadyProcessed,
+      newExpiresAt: settlement.newExpiresAt,
+    };
+  }
+
+  throw new ValidationError('Quyết định xử lý giao dịch không hợp lệ.');
 }
