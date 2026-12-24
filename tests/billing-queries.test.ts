@@ -144,6 +144,27 @@ test('computeUserSubscriptionSummary downgrades EXPIRED STARTER plan with null e
   assert.equal(summary.canCreateCampaign, false);
 });
 
+test('computeUserSubscriptionSummary sets daysRemaining to 0 when status is EXPIRED even with future expiresAt', () => {
+  const sub = makeSubscription({
+    plan: SubscriptionPlanTier.PRO,
+    status: SubscriptionStatus.EXPIRED,
+    expiresAt: new Date(FIXED_NOW + 5 * DAY_MS),
+  });
+  const planConfigs = makePlanConfigs({
+    [SubscriptionPlanTier.FREE]: { maxActiveCampaigns: 2 },
+    [SubscriptionPlanTier.PRO]: { maxActiveCampaigns: 15 },
+  });
+
+  const summary = computeUserSubscriptionSummary(sub, 2, planConfigs, FIXED_NOW);
+
+  assert.equal(summary.isExpired, true);
+  assert.equal(summary.isExpiringSoon, false);
+  assert.equal(summary.daysRemaining, 0);
+  assert.equal(summary.planConfig.tier, SubscriptionPlanTier.FREE);
+  assert.equal(summary.remainingCampaignSlots, 0);
+  assert.equal(summary.canCreateCampaign, false);
+});
+
 test('computeUserSubscriptionSummary keeps active PRO plan with null expiresAt', () => {
   const sub = makeSubscription({
     plan: SubscriptionPlanTier.PRO,

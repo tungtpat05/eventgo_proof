@@ -3,7 +3,8 @@ import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
 import { hasSupabaseAuthCookie, verifyClaimsWithTimeout } from '@/infrastructure/supabase/auth-helpers';
 import { UserProfile } from '@/domain/entities';
-import { SubscriptionPlanTier, SubscriptionStatus } from '@/domain/enums';
+import { resolveEffectivePlanTier } from '@/application/use-cases/subscriptions/subscription-summary';
+import { SubscriptionPlanTier } from '@/domain/enums';
 import { env } from '@/config/env';
 import { Database } from '@/types/database.types';
 
@@ -16,15 +17,18 @@ export function resolveEffectiveSubscriptionPlan(
   subData: { plan: string | null; status: string | null; expires_at: string | null } | null,
   nowMs: number = Date.now()
 ): SubscriptionPlanTier {
-  if (!subData?.plan) {
+  if (!subData) {
     return SubscriptionPlanTier.FREE;
   }
 
-  const isExpired =
-    subData.status === SubscriptionStatus.EXPIRED ||
-    Boolean(subData.expires_at && new Date(subData.expires_at).getTime() <= nowMs);
-
-  return isExpired ? SubscriptionPlanTier.FREE : (subData.plan as SubscriptionPlanTier);
+  return resolveEffectivePlanTier(
+    {
+      plan: subData.plan,
+      status: subData.status,
+      expiresAt: subData.expires_at,
+    },
+    nowMs
+  );
 }
 
 /**

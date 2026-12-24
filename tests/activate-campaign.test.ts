@@ -195,7 +195,10 @@ test('activateCampaignUseCase rejects when readiness fails and skips status upda
 
   await assert.rejects(
     () => activateCampaignUseCase('camp-not-ready', deps),
-    (err: unknown) => err instanceof Error && err.message.includes('Thiếu checklist')
+    (err: unknown) =>
+      err instanceof BusinessRuleError &&
+      err.code === undefined &&
+      err.message.includes('Thiếu checklist')
   );
   assert.ok(!calls.includes('activate:camp-not-ready'));
 });

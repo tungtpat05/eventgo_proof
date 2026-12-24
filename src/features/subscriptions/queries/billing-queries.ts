@@ -1,67 +1,24 @@
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
+import {
+  computeUserSubscriptionSummary,
+  type UserSubscriptionSummary,
+} from '@/application/use-cases/subscriptions/subscription-summary';
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
 import { SupabaseTransactionRepository } from '@/infrastructure/repositories/supabase-transaction-repository';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
-import { CampaignStatus, SubscriptionPlanTier, SubscriptionStatus } from '@/domain/enums';
-import { PLAN_CONFIGS, type PlanConfig, type Subscription, type Transaction } from '@/domain/entities';
+import { CampaignStatus } from '@/domain/enums';
+import type { PlanConfig, Transaction } from '@/domain/entities';
+
+export { computeUserSubscriptionSummary };
+export type { UserSubscriptionSummary };
 
 const subRepo = new SupabaseSubscriptionRepository();
 const txnRepo = new SupabaseTransactionRepository();
-
-export interface UserSubscriptionSummary {
-  subscription: Subscription | null;
-  planConfig: PlanConfig;
-  activeCampaignCount: number;
-  remainingCampaignSlots: number;
-  daysRemaining: number | null;
-  isExpiringSoon: boolean;
-  isExpired: boolean;
-  canCreateCampaign: boolean;
-}
 
 export interface BillingPageData {
   summary: UserSubscriptionSummary;
   planConfigs: PlanConfig[];
   transactions: Transaction[];
-}
-
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
-
-export function computeUserSubscriptionSummary(
-  sub: Subscription | null,
-  activeCampaignCount: number,
-  planConfigs: PlanConfig[],
-  nowMs: number = Date.now()
-): UserSubscriptionSummary {
-  let daysRemaining: number | null = null;
-  let isExpiringSoon = false;
-  let isExpired = sub?.status === SubscriptionStatus.EXPIRED;
-
-  if (sub?.expiresAt) {
-    const diffMs = sub.expiresAt.getTime() - nowMs;
-    daysRemaining = Math.max(0, Math.ceil(diffMs / MS_PER_DAY));
-    isExpired = isExpired || diffMs <= 0;
-    isExpiringSoon = !isExpired && daysRemaining <= 3 && daysRemaining > 0;
-  }
-
-  const effectiveTier = !sub || isExpired ? SubscriptionPlanTier.FREE : sub.plan;
-  const planConfig =
-    planConfigs.find((config) => config.tier === effectiveTier) ?? PLAN_CONFIGS[effectiveTier];
-  const remainingCampaignSlots = Math.max(0, planConfig.maxActiveCampaigns - activeCampaignCount);
-
-  // Soft-lock rule: Can only create/activate new campaign if active count < plan quota
-  const canCreateCampaign = activeCampaignCount < planConfig.maxActiveCampaigns;
-
-  return {
-    subscription: sub,
-    planConfig,
-    activeCampaignCount,
-    remainingCampaignSlots,
-    daysRemaining,
-    isExpiringSoon,
-    isExpired,
-    canCreateCampaign,
-  };
 }
 
 async function countActiveCampaigns(userId: string): Promise<number> {

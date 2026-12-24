@@ -2,7 +2,7 @@ import { CampaignStatus } from '@/domain/enums';
 import { BusinessRuleError, NotFoundError } from '@/domain/errors';
 import type { PlanConfig, Subscription } from '@/domain/entities';
 import { requireCampaignManager } from '@/application/authorization/campaign-access';
-import { computeUserSubscriptionSummary } from '@/features/subscriptions/queries/billing-queries';
+import { computeUserSubscriptionSummary } from '@/application/use-cases/subscriptions/subscription-summary';
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/infrastructure/supabase/server';
 import {
