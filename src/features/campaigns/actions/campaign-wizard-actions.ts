@@ -7,10 +7,9 @@ import { revalidatePath } from 'next/cache';
 import { duplicateBoothUseCase, batchApplyChecklistUseCase, cascadeLocationSupervisorUseCase } from '@/application/use-cases/booths/wizard-booth-operations';
 import { assignBoothPersonnelUseCase } from '@/application/use-cases/booths/manage-booth';
 import { CHECKLIST_TEMPLATE_PRESETS } from '@/domain/constants/checklist-templates';
-import { ChecklistCategory, CampaignStatus, CampaignRole, CampaignMemberStatus, SubscriptionPlanTier } from '@/domain/enums';
-import { validateCampaignActivationUseCase } from '@/application/use-cases/campaigns/validate-campaign-activation';
-import { PLAN_CONFIGS } from '@/domain/entities';
-import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
+import { ChecklistCategory, CampaignStatus, CampaignRole, CampaignMemberStatus } from '@/domain/enums';
+import { activateCampaignUseCase } from '@/application/use-cases/campaigns/activate-campaign';
+import { formatActionError } from '@/lib/action-error';
 
 export interface WizardActionResult<T = any> {
   success: boolean;
@@ -585,66 +584,14 @@ export async function batchAssignLocationPersonnelInWizardAction(
 // 14. Kích hoạt chiến dịch (Step 5)
 export async function activateCampaignInWizardAction(campaignId: string): Promise<WizardActionResult> {
   try {
-    await requireCampaignManager(campaignId);
-    const readiness = await validateCampaignActivationUseCase(campaignId);
-
-    if (!readiness.canActivate) {
-      return {
-        success: false,
-        error: `Chưa đủ điều kiện kích hoạt:\n- ${readiness.errors.join('\n- ')}`,
-      };
-    }
-
-    const supabase = await createServerSupabaseClient();
-
-    // Enforce subscription quota limit
-    const { data: campaignData } = await supabase
-      .from('campaigns')
-      .select('id, created_by, status')
-      .eq('id', campaignId)
-      .single();
-
-    if (campaignData && campaignData.status !== CampaignStatus.ACTIVE) {
-      const ownerId = campaignData.created_by;
-      if (ownerId) {
-        const subRepo = new SupabaseSubscriptionRepository();
-        const sub = await subRepo.getByUserId(ownerId);
-        const planTier = sub?.plan || SubscriptionPlanTier.FREE;
-        const planConfig = await subRepo.getPlanConfigByTier(planTier);
-
-        const adminClient = createAdminSupabaseClient();
-        const { count: activeCount } = await adminClient
-          .from('campaigns')
-          .select('*', { count: 'exact', head: true })
-          .eq('created_by', ownerId)
-          .eq('status', CampaignStatus.ACTIVE);
-
-        if ((activeCount || 0) >= planConfig.maxActiveCampaigns) {
-          return {
-            success: false,
-            error: `Tài khoản của bạn đã đạt giới hạn ${planConfig.maxActiveCampaigns} chiến dịch đang hoạt động của gói ${planConfig.name}. Vui lòng nâng cấp gói đăng ký hoặc chuyển các chiến dịch cũ sang trạng thái Hoàn thành trước khi kích hoạt.`,
-          };
-        }
-      }
-    }
-
-    const { error } = await supabase
-      .from('campaigns')
-      .update({
-        status: CampaignStatus.ACTIVE,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', campaignId);
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
+    await activateCampaignUseCase(campaignId);
 
     revalidatePath('/campaigns');
     revalidatePath(`/campaigns/${campaignId}`);
+    revalidatePath('/campaigns/managed');
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return formatActionError(err, 'Lỗi khi kích hoạt chiến dịch');
   }
 }
 

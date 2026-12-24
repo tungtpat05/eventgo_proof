@@ -1,5 +1,5 @@
 import { ZodError } from 'zod';
-import { AppError, ValidationError } from '@/domain/errors';
+import { AppError, BusinessRuleError, ValidationError } from '@/domain/errors';
 
 export interface ActionErrorResult {
   success: false;
@@ -59,15 +59,18 @@ export function formatActionError(
 
   // App-specific domain errors (AuthorizationError, NotFoundError, etc.)
   if (err instanceof AppError) {
-    let errorCode = 'ERR_UNKNOWN';
-    if (
-      err.name === 'AuthorizationError' ||
-      err.message.toLowerCase().includes('quyền') ||
-      err.message.toLowerCase().includes('unauthorized')
-    ) {
-      errorCode = 'ERR_FORBIDDEN';
-    } else if (err.name === 'NotFoundError' || err.message.toLowerCase().includes('không tìm thấy')) {
-      errorCode = 'ERR_NOT_FOUND';
+    let errorCode =
+      err instanceof BusinessRuleError && err.code ? err.code : 'ERR_UNKNOWN';
+    if (errorCode === 'ERR_UNKNOWN') {
+      if (
+        err.name === 'AuthorizationError' ||
+        err.message.toLowerCase().includes('quyền') ||
+        err.message.toLowerCase().includes('unauthorized')
+      ) {
+        errorCode = 'ERR_FORBIDDEN';
+      } else if (err.name === 'NotFoundError' || err.message.toLowerCase().includes('không tìm thấy')) {
+        errorCode = 'ERR_NOT_FOUND';
+      }
     }
     return {
       success: false,

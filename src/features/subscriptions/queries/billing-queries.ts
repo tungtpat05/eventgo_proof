@@ -2,7 +2,7 @@ import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
 import { SupabaseTransactionRepository } from '@/infrastructure/repositories/supabase-transaction-repository';
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
-import { CampaignStatus, SubscriptionPlanTier } from '@/domain/enums';
+import { CampaignStatus, SubscriptionPlanTier, SubscriptionStatus } from '@/domain/enums';
 import { PLAN_CONFIGS, type PlanConfig, type Subscription, type Transaction } from '@/domain/entities';
 
 const subRepo = new SupabaseSubscriptionRepository();
@@ -33,21 +33,21 @@ export function computeUserSubscriptionSummary(
   planConfigs: PlanConfig[],
   nowMs: number = Date.now()
 ): UserSubscriptionSummary {
-  const planTier = sub?.plan || SubscriptionPlanTier.FREE;
-  const planConfig =
-    planConfigs.find((config) => config.tier === planTier) ?? PLAN_CONFIGS[planTier];
-  const remainingCampaignSlots = Math.max(0, planConfig.maxActiveCampaigns - activeCampaignCount);
-
   let daysRemaining: number | null = null;
   let isExpiringSoon = false;
-  let isExpired = false;
+  let isExpired = sub?.status === SubscriptionStatus.EXPIRED;
 
   if (sub?.expiresAt) {
     const diffMs = sub.expiresAt.getTime() - nowMs;
     daysRemaining = Math.max(0, Math.ceil(diffMs / MS_PER_DAY));
-    isExpiringSoon = daysRemaining <= 3 && daysRemaining > 0;
-    isExpired = diffMs <= 0;
+    isExpired = isExpired || diffMs <= 0;
+    isExpiringSoon = !isExpired && daysRemaining <= 3 && daysRemaining > 0;
   }
+
+  const effectiveTier = !sub || isExpired ? SubscriptionPlanTier.FREE : sub.plan;
+  const planConfig =
+    planConfigs.find((config) => config.tier === effectiveTier) ?? PLAN_CONFIGS[effectiveTier];
+  const remainingCampaignSlots = Math.max(0, planConfig.maxActiveCampaigns - activeCampaignCount);
 
   // Soft-lock rule: Can only create/activate new campaign if active count < plan quota
   const canCreateCampaign = activeCampaignCount < planConfig.maxActiveCampaigns;
