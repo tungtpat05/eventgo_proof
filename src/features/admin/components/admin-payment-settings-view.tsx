@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import type { PaymentGatewayConfigData } from '@/features/admin/queries/admin-queries';
 import { useTranslations } from 'next-intl';
@@ -11,12 +11,7 @@ export interface AdminPaymentSettingsViewProps {
 
 export function AdminPaymentSettingsView({ initialData }: AdminPaymentSettingsViewProps) {
   const t = useTranslations('admin.paymentSettings');
-  const [data, setData] = useState<PaymentGatewayConfigData>(initialData);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    setData(initialData);
-  }, [initialData]);
 
   const handleCopy = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -24,8 +19,8 @@ export function AdminPaymentSettingsView({ initialData }: AdminPaymentSettingsVi
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const bank = data.beneficiaryBank;
-  const payos = data.payos;
+  const bank = initialData.beneficiaryBank;
+  const payos = initialData.payos;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -50,24 +45,26 @@ export function AdminPaymentSettingsView({ initialData }: AdminPaymentSettingsVi
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">
             <dt className="text-[var(--ad-muted)]">{t('accountNumber')}</dt>
             <dd className="flex items-center gap-2">
-              <span className="font-mono font-semibold text-[var(--ad-fg)]">{bank.accountNumber}</span>
-              <button
-                type="button"
-                onClick={() => handleCopy(bank.accountNumber, 'acc')}
-                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-2.5 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)]"
-              >
-                {copiedKey === 'acc' ? (
-                  <>
-                    <Check className="size-3.5" aria-hidden="true" />
-                    <span>{t('copied')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3.5" aria-hidden="true" />
-                    <span>{t('copy')}</span>
-                  </>
-                )}
-              </button>
+              <span className="font-mono font-semibold text-[var(--ad-fg)]">{bank.accountNumber || '—'}</span>
+              {bank.accountNumber && bank.accountNumber !== '—' && (
+                <button
+                  type="button"
+                  onClick={() => handleCopy(bank.accountNumber, 'acc')}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--ad-border-strong)] bg-[var(--ad-surface)] px-2.5 text-xs font-medium text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-btn-hover)]"
+                >
+                  {copiedKey === 'acc' ? (
+                    <>
+                      <Check className="size-3.5" aria-hidden="true" />
+                      <span>{t('copied')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-3.5" aria-hidden="true" />
+                      <span>{t('copy')}</span>
+                    </>
+                  )}
+                </button>
+              )}
             </dd>
           </div>
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between px-5 py-3.5">

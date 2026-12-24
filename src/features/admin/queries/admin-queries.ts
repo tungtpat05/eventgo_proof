@@ -331,7 +331,11 @@ export async function fetchAdminPlanConfigsData(): Promise<PlanConfig[]> {
 
 export async function fetchPaymentGatewayConfigData(): Promise<PaymentGatewayConfigData> {
   await assertSystemAdmin();
-  const { BENEFICIARY_BANK, isPayOSConfigured } = await import('@/infrastructure/payos/payos-client');
+  const { getPayOSBeneficiaryConfig, checkPayOSConfigured } = await import(
+    '@/infrastructure/payos/payos-client'
+  );
+  const beneficiary = getPayOSBeneficiaryConfig();
+  const isConfigured = checkPayOSConfigured();
 
   const clientId = process.env.PAYOS_CLIENT_ID || '';
   const maskedClientId =
@@ -343,15 +347,15 @@ export async function fetchPaymentGatewayConfigData(): Promise<PaymentGatewayCon
 
   return {
     beneficiaryBank: {
-      bankName: BENEFICIARY_BANK.bankName,
-      bankBin: BENEFICIARY_BANK.bankBin,
-      accountNumber: BENEFICIARY_BANK.accountNumber,
-      accountName: BENEFICIARY_BANK.accountName,
+      bankName: beneficiary.bankName || '—',
+      bankBin: beneficiary.bankBin || '—',
+      accountNumber: beneficiary.accountNumber || '—',
+      accountName: beneficiary.accountName || '—',
       transferSyntaxPrefix: 'EVENTGO',
-      branch: 'Hội sở chính MB Bank - Toàn quốc',
+      branch: beneficiary.bankName || '—',
     },
     payos: {
-      isConfigured: isPayOSConfigured,
+      isConfigured,
       maskedClientId,
       hasApiKey: Boolean(process.env.PAYOS_API_KEY),
       hasChecksumKey: Boolean(process.env.PAYOS_CHECKSUM_KEY),

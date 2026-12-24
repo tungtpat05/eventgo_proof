@@ -10,7 +10,7 @@ import {
   TransactionStatus,
   PaymentGatewayProvider,
 } from '@/domain/enums';
-import { PLAN_CONFIGS, type PlanConfig } from '@/domain/entities';
+import { PLAN_CONFIGS, type PlanConfig, type Transaction } from '@/domain/entities';
 import {
   buildUserSubscriptionSummary,
   type UserSubscriptionSummary,
@@ -99,40 +99,18 @@ export async function createSubscriptionPaymentAction(targetPlan: SubscriptionPl
   });
 
 
-  // Save transaction to DB with fallback
-  let transaction: any;
-  try {
-    transaction = await txnRepo.create({
-      transactionCode,
-      userId: user.id,
-      plan: targetPlan,
-      amount: planConfig.priceMonthlyVnd,
-      currency: 'VND',
-      provider: PaymentGatewayProvider.PAYOS_VIETQR,
-      paymentUrl: paymentLink.checkoutUrl,
-      qrCodeUrl: paymentLink.qrCode,
-      gatewayTransactionId: numericOrderCode.toString(),
-    });
-  } catch (err: any) {
-    console.warn('Could not save transaction to DB (migration pending):', err.message);
-    transaction = {
-      id: `local-demo-${numericOrderCode}`,
-      transactionCode,
-      userId: user.id,
-      plan: targetPlan,
-      amount: planConfig.priceMonthlyVnd,
-      currency: 'VND',
-      provider: PaymentGatewayProvider.PAYOS_VIETQR,
-      status: TransactionStatus.PENDING,
-      paymentUrl: paymentLink.checkoutUrl,
-      qrCodeUrl: paymentLink.qrCode,
-      gatewayTransactionId: numericOrderCode.toString(),
-      notes: 'PayOS VietQR transaction',
-      paidAt: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-  }
+  // Save transaction to DB
+  const transaction: Transaction = await txnRepo.create({
+    transactionCode,
+    userId: user.id,
+    plan: targetPlan,
+    amount: planConfig.priceMonthlyVnd,
+    currency: 'VND',
+    provider: PaymentGatewayProvider.PAYOS_VIETQR,
+    paymentUrl: paymentLink.checkoutUrl,
+    qrCodeUrl: paymentLink.qrCode,
+    gatewayTransactionId: numericOrderCode.toString(),
+  });
 
   return {
     transaction,
