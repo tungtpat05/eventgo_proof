@@ -94,6 +94,7 @@ export function BoothSupervisionCard({
   );
   const [offlineDrafts, setOfflineDrafts] = useState<QueuedEvidenceDraft[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncErrorMessage, setSyncErrorMessage] = useState<string | null>(null);
   const isSyncingRef = useRef(false);
 
   const [viewSubmission, setViewSubmission] = useState<Submission | null>(null);
@@ -104,22 +105,29 @@ export function BoothSupervisionCard({
   useEffect(() => {
     let cancelled = false;
     async function loadDrafts() {
-      const drafts = await listOfflineDraftsByBooth(booth.id);
-      if (!cancelled) {
-        setOfflineDrafts(drafts);
+      try {
+        const drafts = await listOfflineDraftsByBooth(booth.id);
+        if (!cancelled) {
+          setOfflineDrafts(drafts);
+        }
+      } catch {
+        if (!cancelled) {
+          setSyncErrorMessage(t('errSaveOfflineFailed'));
+        }
       }
     }
     void loadDrafts();
     return () => {
       cancelled = true;
     };
-  }, [booth.id]);
+  }, [booth.id, t]);
 
   const syncBoothDrafts = useCallback(async () => {
     if (isSyncingRef.current) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     isSyncingRef.current = true;
     setIsSyncing(true);
+    setSyncErrorMessage(null);
     try {
       const res = await flushBoothDrafts(booth.id, (draft) =>
         submitEvidenceAction(
@@ -134,11 +142,13 @@ export function BoothSupervisionCard({
       if (res.syncedCount > 0) {
         router.refresh();
       }
+    } catch (err) {
+      setSyncErrorMessage(err instanceof Error && err.message ? err.message : t('errSaveOfflineFailed'));
     } finally {
       isSyncingRef.current = false;
       setIsSyncing(false);
     }
-  }, [booth.id, router]);
+  }, [booth.id, router, t]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -196,24 +206,29 @@ export function BoothSupervisionCard({
         ? crypto.randomUUID()
         : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    await saveOfflineDraft({
-      id: draftId,
-      campaignId,
-      boothId: booth.id,
-      checklistItemId: item.id,
-      checklistTitle: item.title,
-      notes,
-      photos,
-      createdAt: new Date().toISOString(),
-      status: 'PENDING_SYNC',
-    });
+    try {
+      await saveOfflineDraft({
+        id: draftId,
+        campaignId,
+        boothId: booth.id,
+        checklistItemId: item.id,
+        checklistTitle: item.title,
+        notes,
+        photos,
+        createdAt: new Date().toISOString(),
+        status: 'PENDING_SYNC',
+      });
 
-    const updated = await listOfflineDraftsByBooth(booth.id);
-    setOfflineDrafts(updated);
-    setActiveItem(null);
-    setPhotos([]);
-    setNotes('');
-    setErrorMessage(null);
+      const updated = await listOfflineDraftsByBooth(booth.id);
+      setOfflineDrafts(updated);
+      setActiveItem(null);
+      setPhotos([]);
+      setNotes('');
+      setErrorMessage(null);
+      setSyncErrorMessage(null);
+    } catch {
+      setErrorMessage(t('errSaveOfflineFailed'));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -231,17 +246,15 @@ export function BoothSupervisionCard({
       return;
     }
 
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setIsSubmitting(true);
-      await enqueueActiveDraft(activeItem);
-      setIsSubmitting(false);
-      return;
-    }
-
     setIsSubmitting(true);
     setErrorMessage(null);
 
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueueActiveDraft(activeItem);
+        return;
+      }
+
       const res = await submitEvidenceAction(
         booth.id,
         activeItem.id,
@@ -249,8 +262,6 @@ export function BoothSupervisionCard({
         JSON.stringify(photos),
         campaignId
       );
-
-      setIsSubmitting(false);
 
       if (res.success) {
         setActiveItem(null);
@@ -263,12 +274,13 @@ export function BoothSupervisionCard({
         setErrorMessage(res.error || t('errSubmitFailed'));
       }
     } catch (err) {
-      setIsSubmitting(false);
       if (isNetworkSubmitFailure(err)) {
         await enqueueActiveDraft(activeItem);
       } else {
         setErrorMessage(err instanceof Error ? err.message : t('errSubmitFailed'));
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -349,6 +361,13 @@ export function BoothSupervisionCard({
 
       {/* Checklist Items */}
       <CardContent className="p-4 sm:p-5 space-y-3">
+        {syncErrorMessage && (
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>{syncErrorMessage}</span>
+          </div>
+        )}
+
         {offlineDrafts.length > 0 && (
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

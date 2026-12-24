@@ -67,6 +67,11 @@ export function SupervisorSubmitForm({
   const selectedBooth =
     assignedBooths.find((b) => b.id === selectedBoothId) || assignedBooths[0];
   const effectiveBoothId = selectedBooth?.id || '';
+  const activeBoothIdRef = useRef(effectiveBoothId);
+  useEffect(() => {
+    activeBoothIdRef.current = effectiveBoothId;
+  }, [effectiveBoothId]);
+
   const boothChecklistItems = effectiveBoothId
     ? checklistsByBooth[effectiveBoothId] || []
     : [];
@@ -78,29 +83,37 @@ export function SupervisorSubmitForm({
 
   useEffect(() => {
     let cancelled = false;
+    const targetBoothId = effectiveBoothId;
     async function loadDrafts() {
-      if (!effectiveBoothId) {
+      if (!targetBoothId) {
         if (!cancelled) setOfflineDrafts([]);
         return;
       }
-      const drafts = await listOfflineDraftsByBooth(effectiveBoothId);
-      if (!cancelled) {
-        setOfflineDrafts(drafts);
+      try {
+        const drafts = await listOfflineDraftsByBooth(targetBoothId);
+        if (!cancelled && activeBoothIdRef.current === targetBoothId) {
+          setOfflineDrafts(drafts);
+        }
+      } catch {
+        if (!cancelled && activeBoothIdRef.current === targetBoothId) {
+          setMessage({ text: tOps('submissions.errSaveOfflineFailed'), isError: true });
+        }
       }
     }
     void loadDrafts();
     return () => {
       cancelled = true;
     };
-  }, [effectiveBoothId]);
+  }, [effectiveBoothId, tOps]);
 
   const syncBoothDrafts = useCallback(async () => {
-    if (!effectiveBoothId || isSyncingRef.current) return;
+    const targetBoothId = effectiveBoothId;
+    if (!targetBoothId || isSyncingRef.current) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     isSyncingRef.current = true;
     setIsSyncing(true);
     try {
-      const res = await flushBoothDrafts(effectiveBoothId, (draft) =>
+      const res = await flushBoothDrafts(targetBoothId, (draft) =>
         submitEvidenceAction(
           draft.boothId,
           draft.checklistItemId,
@@ -109,15 +122,21 @@ export function SupervisorSubmitForm({
           draft.campaignId
         )
       );
-      setOfflineDrafts(res.remainingDrafts);
+      if (activeBoothIdRef.current === targetBoothId) {
+        setOfflineDrafts(res.remainingDrafts);
+      }
       if (res.syncedCount > 0) {
         router.refresh();
+      }
+    } catch {
+      if (activeBoothIdRef.current === targetBoothId) {
+        setMessage({ text: tOps('submissions.errSaveOfflineFailed'), isError: true });
       }
     } finally {
       isSyncingRef.current = false;
       setIsSyncing(false);
     }
-  }, [effectiveBoothId, router]);
+  }, [effectiveBoothId, router, tOps]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -130,6 +149,7 @@ export function SupervisorSubmitForm({
   }, [syncBoothDrafts]);
 
   const handleBoothChange = (nextBoothId: string) => {
+    activeBoothIdRef.current = nextBoothId;
     setSelectedBoothId(nextBoothId);
     const nextItems = checklistsByBooth[nextBoothId] || [];
     setSelectedItemId(nextItems[0]?.id || '');
@@ -138,45 +158,65 @@ export function SupervisorSubmitForm({
     setMessage(null);
   };
 
-  const enqueueCurrentDraft = async () => {
+  const enqueueCurrentDraft = async (target: {
+    boothId: string;
+    checklistItemId: string;
+    checklistTitle: string;
+    notes: string;
+    photos: CapturedPhoto[];
+  }) => {
     const draftId =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    await saveOfflineDraft({
-      id: draftId,
-      campaignId: location.campaignId,
-      boothId: effectiveBoothId,
-      checklistItemId: effectiveItemId,
-      checklistTitle: selectedItem?.title || effectiveItemId,
-      notes,
-      photos,
-      createdAt: new Date().toISOString(),
-      status: 'PENDING_SYNC',
-    });
+    try {
+      await saveOfflineDraft({
+        id: draftId,
+        campaignId: location.campaignId,
+        boothId: target.boothId,
+        checklistItemId: target.checklistItemId,
+        checklistTitle: target.checklistTitle,
+        notes: target.notes,
+        photos: target.photos,
+        createdAt: new Date().toISOString(),
+        status: 'PENDING_SYNC',
+      });
 
-    const updated = await listOfflineDraftsByBooth(effectiveBoothId);
-    setOfflineDrafts(updated);
-    setPhotos([]);
-    setNotes('');
-    setMessage({ text: tOps('submissions.savedOfflineNotice') });
+      const updated = await listOfflineDraftsByBooth(target.boothId);
+      if (activeBoothIdRef.current === target.boothId) {
+        setOfflineDrafts(updated);
+        setPhotos([]);
+        setNotes('');
+        setMessage({ text: tOps('submissions.savedOfflineNotice') });
+      }
+    } catch {
+      if (activeBoothIdRef.current === target.boothId) {
+        setMessage({ text: tOps('submissions.errSaveOfflineFailed'), isError: true });
+      }
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!effectiveBoothId || !effectiveItemId) {
+    const targetBoothId = effectiveBoothId;
+    const targetItemId = effectiveItemId;
+    const targetItemTitle = selectedItem?.title || targetItemId;
+    const targetNotes = notes;
+    const targetPhotos = photos;
+
+    if (!targetBoothId || !targetItemId) {
       setMessage({ text: tOps('submissions.errSelectBoothAndItem'), isError: true });
       return;
     }
 
-    if (photos.length === 0) {
+    if (targetPhotos.length === 0) {
       setMessage({ text: tOps('submissions.errNeedPhoto'), isError: true });
       return;
     }
 
     if (
-      photos.some(
+      targetPhotos.some(
         (p) =>
           p.latitude === null ||
           p.latitude === undefined ||
@@ -188,25 +228,29 @@ export function SupervisorSubmitForm({
       return;
     }
 
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setIsSubmitting(true);
-      await enqueueCurrentDraft();
-      setIsSubmitting(false);
-      return;
-    }
-
     setIsSubmitting(true);
     setMessage(null);
 
-    const payload = buildSubmitEvidencePayload({
-      boothId: effectiveBoothId,
-      checklistItemId: effectiveItemId,
-      notes,
-      photos,
-      campaignId: location.campaignId,
-    });
-
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueueCurrentDraft({
+          boothId: targetBoothId,
+          checklistItemId: targetItemId,
+          checklistTitle: targetItemTitle,
+          notes: targetNotes,
+          photos: targetPhotos,
+        });
+        return;
+      }
+
+      const payload = buildSubmitEvidencePayload({
+        boothId: targetBoothId,
+        checklistItemId: targetItemId,
+        notes: targetNotes,
+        photos: targetPhotos,
+        campaignId: location.campaignId,
+      });
+
       const res = await submitEvidenceAction(
         payload.boothId,
         payload.checklistItemId,
@@ -215,31 +259,44 @@ export function SupervisorSubmitForm({
         payload.campaignId
       );
 
-      setIsSubmitting(false);
-
       if (res.success) {
-        setMessage({ text: tOps('submissions.submitSuccessRedirect') });
-        setTimeout(() => {
-          router.push(`/locations/${location.id}`);
-        }, 1200);
+        if (activeBoothIdRef.current === targetBoothId) {
+          setMessage({ text: tOps('submissions.submitSuccessRedirect') });
+          setTimeout(() => {
+            router.push(`/locations/${location.id}`);
+          }, 1200);
+        }
       } else if (isNetworkSubmitFailure(res)) {
-        await enqueueCurrentDraft();
-      } else {
+        await enqueueCurrentDraft({
+          boothId: targetBoothId,
+          checklistItemId: targetItemId,
+          checklistTitle: targetItemTitle,
+          notes: targetNotes,
+          photos: targetPhotos,
+        });
+      } else if (activeBoothIdRef.current === targetBoothId) {
         setMessage({
           text: res.error || tOps('supervision.errSubmitFailed'),
           isError: true,
         });
       }
     } catch (err) {
-      setIsSubmitting(false);
       if (isNetworkSubmitFailure(err)) {
-        await enqueueCurrentDraft();
-      } else {
+        await enqueueCurrentDraft({
+          boothId: targetBoothId,
+          checklistItemId: targetItemId,
+          checklistTitle: targetItemTitle,
+          notes: targetNotes,
+          photos: targetPhotos,
+        });
+      } else if (activeBoothIdRef.current === targetBoothId) {
         setMessage({
           text: err instanceof Error ? err.message : tOps('supervision.errSubmitFailed'),
           isError: true,
         });
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

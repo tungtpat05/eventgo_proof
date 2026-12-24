@@ -236,3 +236,112 @@ test('flushBoothDrafts processes drafts sequentially, sets SYNCING before submit
   assert.equal(retryResult.failedCount, 0);
   assert.deepEqual(retryResult.remainingDrafts, []);
 });
+
+test('storage errors (e.g. QuotaExceededError) propagate cleanly from saveOfflineDraft and flushBoothDrafts', async () => {
+  const quotaErr = new Error('QuotaExceededError: storage limit exceeded');
+  const failingStorage: EvidenceDraftStorage = {
+    async save() {
+      throw quotaErr;
+    },
+    async listByBooth() {
+      throw new Error('IndexedDB unavailable');
+    },
+    async getById() {
+      return undefined;
+    },
+    async remove() {},
+    async updateStatus() {
+      throw new Error('IndexedDB write aborted');
+    },
+  };
+
+  await assert.rejects(
+    () => saveOfflineDraft(makeDraft({ id: 'quota-1' }), failingStorage),
+    /QuotaExceededError/
+  );
+  await assert.rejects(
+    () => flushBoothDrafts('booth-1', async () => ({ success: true }), failingStorage),
+    /IndexedDB unavailable/
+  );
+});
+
+test('default IndexedDB storage rejects cleanly when listByBooth or updateStatus transaction aborts', async () => {
+  const origIndexedDb = (globalThis as { indexedDB?: unknown }).indexedDB;
+
+  const createFakeIndexedDb = () => {
+    const fakeDb = {
+      objectStoreNames: { contains: () => true },
+      transaction: () => {
+        const tx: Record<string, unknown> = {
+          error: new Error('Transaction aborted by browser'),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          objectStore: () => ({
+            indexNames: { contains: () => false },
+            getAll: () => {
+              const req: Record<string, unknown> = { onsuccess: null, onerror: null };
+              queueMicrotask(() => {
+                if (typeof tx.onabort === 'function') (tx.onabort as () => void)();
+              });
+              return req;
+            },
+            get: () => {
+              const req: Record<string, unknown> = { onsuccess: null, onerror: null };
+              queueMicrotask(() => {
+                if (typeof tx.onabort === 'function') (tx.onabort as () => void)();
+              });
+              return req;
+            },
+          }),
+        };
+        return tx;
+      },
+      close: () => {},
+    };
+
+    return {
+      open: () => {
+        const openReq: Record<string, unknown> = {
+          result: fakeDb,
+          onupgradeneeded: null,
+          onsuccess: null,
+          onerror: null,
+        };
+        queueMicrotask(() => {
+          if (typeof openReq.onsuccess === 'function') (openReq.onsuccess as () => void)();
+        });
+        return openReq;
+      },
+    };
+  };
+
+  try {
+    Object.defineProperty(globalThis, 'indexedDB', {
+      value: createFakeIndexedDb(),
+      configurable: true,
+    });
+
+    const withTimeout = <T>(promise: Promise<T>, label: string): Promise<T> =>
+      Promise.race([
+        promise,
+        new Promise<T>((_, reject) =>
+          setTimeout(() => reject(new Error(`Timed out waiting for ${label}`)), 200)
+        ),
+      ]);
+
+    await assert.rejects(
+      () => withTimeout(listOfflineDraftsByBooth('booth-abort'), 'listByBooth onabort'),
+      /Transaction aborted by browser|IndexedDB read transaction aborted/i
+    );
+    await assert.rejects(
+      () => withTimeout(updateOfflineDraftStatus('draft-abort', 'FAILED', 'err'), 'updateStatus onabort'),
+      /Transaction aborted by browser|IndexedDB update transaction aborted/i
+    );
+  } finally {
+    Object.defineProperty(globalThis, 'indexedDB', {
+      value: origIndexedDb,
+      configurable: true,
+    });
+  }
+});

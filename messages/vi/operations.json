@@ -35,7 +35,8 @@
     "offlineStatusBadge": "Chưa gửi (Offline)",
     "offlineSyncNow": "Đồng bộ ngay",
     "offlineSyncing": "Đang đồng bộ...",
-    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}"
+    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}",
+    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại."
   },
   "approvals": {
     "title": "Hàng Đợi Nghiệm Thu Chiến Dịch",
@@ -203,7 +204,8 @@
     "offlineItemBadge": "Chưa gửi (Offline)",
     "offlineSyncNow": "Đồng bộ ngay",
     "offlineSyncing": "Đang đồng bộ...",
-    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}"
+    "offlineSyncFailedReason": "Lỗi đồng bộ trước đó: {reason}",
+    "errSaveOfflineFailed": "Không thể lưu nháp ngoại tuyến trên trình duyệt (bộ nhớ đầy hoặc bị chặn). Vui lòng kiểm tra kết nối mạng và thử gửi lại."
   },
   "camera": {
     "optimizing": "Đang tối ưu ảnh...",

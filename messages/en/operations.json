@@ -35,7 +35,8 @@
     "offlineStatusBadge": "Not yet submitted (Offline)",
     "offlineSyncNow": "Sync now",
     "offlineSyncing": "Syncing...",
-    "offlineSyncFailedReason": "Previous sync error: {reason}"
+    "offlineSyncFailedReason": "Previous sync error: {reason}",
+    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again."
   },
   "approvals": {
     "title": "Campaign Acceptance Queue",
@@ -203,7 +204,8 @@
     "offlineItemBadge": "Not yet submitted (Offline)",
     "offlineSyncNow": "Sync now",
     "offlineSyncing": "Syncing...",
-    "offlineSyncFailedReason": "Previous sync error: {reason}"
+    "offlineSyncFailedReason": "Previous sync error: {reason}",
+    "errSaveOfflineFailed": "Could not save offline draft in browser storage (quota exceeded or storage blocked). Please check your connection and try again."
   },
   "camera": {
     "optimizing": "Optimizing photo...",

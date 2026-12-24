@@ -156,6 +156,10 @@ function createIndexedDbDraftStorage(): EvidenceDraftStorage {
           db.close();
           reject(tx.error ?? new Error('IndexedDB read transaction failed'));
         };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? new Error('IndexedDB read transaction aborted'));
+        };
       });
     },
 
@@ -202,6 +206,10 @@ function createIndexedDbDraftStorage(): EvidenceDraftStorage {
         tx.onerror = () => {
           db.close();
           reject(tx.error ?? new Error('IndexedDB update transaction failed'));
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? new Error('IndexedDB update transaction aborted'));
         };
       });
     },
