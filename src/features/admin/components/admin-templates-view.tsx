@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
@@ -21,17 +21,21 @@ export function AdminTemplatesView({ initialTemplates }: AdminTemplatesViewProps
   const locale = useLocale();
   const router = useRouter();
 
-  const [templates, setTemplates] = useState<ChecklistTemplateWithItems[]>(initialTemplates);
+  const [templatesOverride, setTemplatesOverride] = useState<{
+    source: ChecklistTemplateWithItems[];
+    value: ChecklistTemplateWithItems[];
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    setTemplates(initialTemplates);
-  }, [initialTemplates]);
+  const templates =
+    templatesOverride && templatesOverride.source === initialTemplates
+      ? templatesOverride.value
+      : initialTemplates;
 
   const loadData = async () => {
     try {
       const data = await getChecklistTemplatesAction();
-      setTemplates(data);
+      setTemplatesOverride({ source: initialTemplates, value: data });
     } catch (err) {
       console.error(err);
     }

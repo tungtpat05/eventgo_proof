@@ -657,6 +657,8 @@ export interface Database {
           p_supervisor_member_id: string | null;
           p_approver_member_id: string | null;
           p_deadline?: string | null;
+          p_supervisor_invite_id?: string | null;
+          p_approver_invite_id?: string | null;
         };
         Returns: undefined;
       };

@@ -47,6 +47,17 @@ interface Step3ChecklistsProps {
   onAutoSaveNotify?: () => void;
 }
 
+function findActiveBooth(
+  locations: Step3ChecklistsProps['locations'],
+  activeBoothId: string
+) {
+  for (const loc of locations) {
+    const b = loc.booths.find((item) => item.id === activeBoothId);
+    if (b) return { booth: b, location: loc };
+  }
+  return null;
+}
+
 export function Step3Checklists({
   campaign,
   locations,
@@ -58,7 +69,8 @@ export function Step3Checklists({
 }: Step3ChecklistsProps) {
   const router = useRouter();
   const t = useTranslations('campaigns.wizard.step3');
-  const tRoot = useTranslations();
+  const tWizard = useTranslations('campaigns.wizard');
+  const tRoles = useTranslations('roles');
 
   // Active booth & selected template selector
   const [activeBoothId, setActiveBoothId] = useState<string>(() => {
@@ -84,23 +96,14 @@ export function Step3Checklists({
   const localizedTemplates = useMemo(() => {
     return templates.map((tpl) =>
       getLocalizedTemplatePreset(tpl, (key: string) => {
-        try {
-          return tRoot(`campaigns.wizard.${key}` as any);
-        } catch {
-          return '';
-        }
+        const typedKey = key as Parameters<typeof tWizard>[0];
+        return tWizard.has(typedKey) ? tWizard(typedKey) : '';
       })
     );
-  }, [templates, tRoot]);
+  }, [templates, tWizard]);
 
   // Find active booth and its items
-  const activeBoothData = useMemo(() => {
-    for (const loc of locations) {
-      const b = loc.booths.find((item) => item.id === activeBoothId);
-      if (b) return { booth: b, location: loc };
-    }
-    return null;
-  }, [locations, activeBoothId]);
+  const activeBoothData = findActiveBooth(locations, activeBoothId);
 
   const activeItems = activeBoothData?.booth.checklistItems || [];
   const requiredCount = activeItems.filter((it) => it.isRequired).length;
@@ -606,7 +609,7 @@ export function Step3Checklists({
                     onValueChange={(val) => setNewCategory(val as ChecklistCategory)}
                     options={Object.values(ChecklistCategory).map((cat) => ({
                       value: cat,
-                      label: getChecklistCategoryLabel(cat, (k) => tRoot(k as any)),
+                      label: getChecklistCategoryLabel(cat, tRoles),
                     }))}
                   />
                 </div>

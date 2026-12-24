@@ -197,7 +197,7 @@ describe('Campaign Wizard Personnel Mapping & Truthful Staffing KPIs', () => {
   });
 
   test('Bắt lỗi DB trung thực: ném ngoại lệ khi truy vấn assignments thất bại', () => {
-    function simulateQuery({ data, error }: { data: any; error: any }) {
+    function simulateQuery({ data, error }: { data: unknown; error: { message: string } | null }) {
       if (error) {
         throw new Error(`Database query failed: ${error.message}`);
       }

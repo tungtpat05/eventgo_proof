@@ -3,7 +3,27 @@ import assert from 'node:assert/strict';
 import { CampaignRole, CampaignStatus } from '../src/domain/enums';
 
 describe('Campaign Wizard Mapping', () => {
-  function mapCampaignMock(row: any, role: CampaignRole) {
+  interface RawCampaignRow {
+    id: string;
+    title: string;
+    brand_name: string;
+    description?: string | null;
+    company_name?: string;
+    company_tax_code?: string | null;
+    company_address?: string | null;
+    company_contact_name?: string | null;
+    company_contact_email?: string | null;
+    company_contact_phone?: string | null;
+    start_date: string;
+    end_date: string;
+    status: CampaignStatus;
+    wizard_step?: number | null;
+    created_by: string;
+    created_at: string;
+    updated_at: string;
+  }
+
+  function mapCampaignMock(row: RawCampaignRow, role: CampaignRole) {
     return {
       id: row.id,
       title: row.title,

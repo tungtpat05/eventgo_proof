@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -60,9 +61,12 @@ export default async function AccountPage() {
           <div className="flex items-center gap-4 pb-4 border-b border-[var(--cust-border,#e4e4e7)]">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-fg,#18181b)] border border-[var(--cust-border,#e4e4e7)] overflow-hidden font-bold shrink-0">
               {user.avatarUrl ? (
-                <img
+                <Image
                   src={user.avatarUrl}
                   alt={user.fullName}
+                  width={64}
+                  height={64}
+                  unoptimized
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />

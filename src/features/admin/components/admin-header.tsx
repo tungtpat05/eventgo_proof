@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { UserProfile } from '@/domain/entities';
 import { signOutAction, switchPersonaViewAction } from '@/features/auth/actions/auth-actions';
@@ -163,9 +164,12 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           >
             <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--ad-secondary)] text-xs font-semibold text-[var(--ad-fg)] overflow-hidden">
               {user.avatarUrl ? (
-                <img
+                <Image
                   src={user.avatarUrl}
                   alt={user.fullName}
+                  width={28}
+                  height={28}
+                  unoptimized
                   referrerPolicy="no-referrer"
                   className="size-full object-cover"
                 />

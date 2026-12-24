@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Evidence } from '../src/domain/entities/evidence';
 import { Submission } from '../src/domain/entities/submission';
+import { SubmissionStatus } from '../src/domain/enums';
 
 test('migration 20261107000001 defines current_round and round_number with non-destructive versioning', () => {
   const migPath = path.resolve(
@@ -49,7 +50,7 @@ test('evidence and submission entities support round numbers', () => {
     boothId: 'b-1',
     checklistItemId: 'cli-1',
     currentRound: 2,
-    status: 'SUBMITTED' as any,
+    status: SubmissionStatus.SUBMITTED,
     createdAt: new Date(),
     updatedAt: new Date(),
     evidence: [

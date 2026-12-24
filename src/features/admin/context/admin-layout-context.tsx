@@ -15,18 +15,22 @@ interface AdminLayoutContextValue {
 const AdminLayoutContext = createContext<AdminLayoutContextValue | null>(null);
 
 export function AdminLayoutProvider({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = usePathname();
+  const [openPathname, setOpenPathname] = useState<string | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const toggleSidebar = useCallback(() => setSidebarOpen((prev) => !prev), []);
-  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const sidebarOpen = openPathname === pathname;
+
+  const setSidebarOpen = useCallback(
+    (open: boolean) => setOpenPathname(open ? pathname : null),
+    [pathname]
+  );
+  const toggleSidebar = useCallback(
+    () => setOpenPathname((prev) => (prev === pathname ? null : pathname)),
+    [pathname]
+  );
+  const closeSidebar = useCallback(() => setOpenPathname(null), []);
   const toggleSidebarCollapsed = useCallback(() => setSidebarCollapsed((prev) => !prev), []);
-
-  // Auto-close mobile drawer on route change
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
 
   // Lock body scroll when mobile sidebar drawer is open
   useEffect(() => {

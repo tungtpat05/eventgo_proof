@@ -121,9 +121,12 @@ async function executeInviteMember(input: {
     } else {
       emailError = 'Chưa cấu hình SMTP_USER và SMTP_PASSWORD trong file .env.local';
     }
-  } catch (mailErr: any) {
+  } catch (mailErr: unknown) {
     console.error('Lỗi khi gửi email mời thành viên chiến dịch:', mailErr);
-    emailError = mailErr.message || 'Không thể gửi email thông báo qua máy chủ Google SMTP.';
+    emailError =
+      mailErr instanceof Error
+        ? mailErr.message
+        : 'Không thể gửi email thông báo qua máy chủ Google SMTP.';
   }
 
   // 5. Revalidate cache các trang liên quan
@@ -194,8 +197,11 @@ export async function resendCampaignInviteEmailAction(
     });
 
     return { success: true, inviteLink };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Lỗi khi gửi lại email.' };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Lỗi khi gửi lại email.',
+    };
   }
 }
 

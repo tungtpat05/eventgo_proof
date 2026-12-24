@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import type { AdminOverviewData } from '@/features/admin/queries/admin-queries';
 import { TransactionStatus } from '@/domain/enums';
@@ -51,11 +51,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
   const locale = useLocale();
   const numberLocale = locale === 'en' ? 'en-US' : 'vi-VN';
   const currencyUnit = t('currencyUnit');
-  const [data, setData] = useState<AdminOverviewData>(initialData);
-
-  useEffect(() => {
-    setData(initialData);
-  }, [initialData]);
+  const data = initialData;
 
   const conversionRate =
     data.totalUsers > 0 ? Math.round((data.paidSubscriptions / data.totalUsers) * 100) : 0;

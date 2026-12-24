@@ -90,23 +90,33 @@ export function Step2LocationsBooths({
     }
   }
 
-  // Selected booth local edit state
-  const [boothFormData, setBoothFormData] = useState({
-    name: selectedBooth?.name || '',
-    code: selectedBooth?.code || '',
-    description: selectedBooth?.description || '',
-  });
+  // Selected booth local edit state (scoped per boothId)
+  const [boothEditDraft, setBoothEditDraft] = useState<{
+    boothId: string;
+    name: string;
+    code: string;
+    description: string;
+  } | null>(null);
 
-  // When selected booth changes, sync form data
-  React.useEffect(() => {
-    if (selectedBooth) {
-      setBoothFormData({
-        name: selectedBooth.name || '',
-        code: selectedBooth.code || '',
-        description: selectedBooth.description || '',
-      });
-    }
-  }, [selectedBoothId]);
+  const boothFormData =
+    selectedBooth && boothEditDraft?.boothId === selectedBooth.id
+      ? boothEditDraft
+      : {
+          name: selectedBooth?.name || '',
+          code: selectedBooth?.code || '',
+          description: selectedBooth?.description || '',
+        };
+
+  const updateBoothDraftField = (field: 'name' | 'code' | 'description', value: string) => {
+    if (!selectedBooth) return;
+    setBoothEditDraft({
+      boothId: selectedBooth.id,
+      name: boothFormData.name,
+      code: boothFormData.code,
+      description: boothFormData.description,
+      [field]: value,
+    });
+  };
 
   const toggleLocationExpand = (locId: string) => {
     setExpandedLocations((prev) => ({ ...prev, [locId]: !prev[locId] }));
@@ -140,7 +150,7 @@ export function Step2LocationsBooths({
   };
 
   // Delete location
-  const handleDeleteLocation = async (locId: string, locName: string) => {
+  const handleDeleteLocation = async (locId: string) => {
     if (!confirm(t('confirmDeleteLocation'))) return;
 
     setIsLoading(true);
@@ -344,7 +354,7 @@ export function Step2LocationsBooths({
                           <button
                             type="button"
                             title={t('deleteLocationTooltip')}
-                            onClick={() => handleDeleteLocation(loc.id, loc.name)}
+                            onClick={() => handleDeleteLocation(loc.id)}
                             className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -476,9 +486,7 @@ export function Step2LocationsBooths({
                     </label>
                     <Input
                       value={boothFormData.name}
-                      onChange={(e) =>
-                        setBoothFormData((prev) => ({ ...prev, name: e.target.value }))
-                      }
+                      onChange={(e) => updateBoothDraftField('name', e.target.value)}
                       onBlur={handleBoothFormBlur}
                       placeholder={t('boothNamePlaceholder')}
                       className="h-9 text-xs border-slate-200 focus-visible:ring-blue-600"
@@ -492,9 +500,7 @@ export function Step2LocationsBooths({
                     </label>
                     <Input
                       value={boothFormData.code}
-                      onChange={(e) =>
-                        setBoothFormData((prev) => ({ ...prev, code: e.target.value }))
-                      }
+                      onChange={(e) => updateBoothDraftField('code', e.target.value)}
                       onBlur={handleBoothFormBlur}
                       placeholder={t('boothCodePlaceholder')}
                       className="h-9 text-xs border-slate-200 focus-visible:ring-blue-600"
@@ -508,9 +514,7 @@ export function Step2LocationsBooths({
                   <textarea
                     rows={4}
                     value={boothFormData.description}
-                    onChange={(e) =>
-                      setBoothFormData((prev) => ({ ...prev, description: e.target.value }))
-                    }
+                    onChange={(e) => updateBoothDraftField('description', e.target.value)}
                     onBlur={handleBoothFormBlur}
                     placeholder={t('boothDescPlaceholder')}
                     className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"

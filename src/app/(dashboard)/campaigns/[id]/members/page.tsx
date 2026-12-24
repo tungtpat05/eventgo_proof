@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { MemberManager } from '@/features/campaigns/components/member-manager';
 import { SupabaseCampaignMemberRepository } from '@/infrastructure/repositories/supabase-campaign-member-repository';
 import { createAdminSupabaseClient } from '@/infrastructure/supabase/server';
+import type { Database } from '@/types/database.types';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -40,7 +41,12 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
   const locIds = (locs || []).map((l) => l.id);
   const locMap = new Map((locs || []).map((l) => [l.id, l.name]));
 
-  let boothRows: any[] = [];
+  let boothRows: Array<{
+    id: string;
+    name: string;
+    code: string | null;
+    location_id: string;
+  }> = [];
   if (locIds.length > 0) {
     const { data: bData } = await adminClient
       .from('booths')
@@ -51,8 +57,8 @@ export default async function CampaignMembersPage({ params }: MembersPageProps) 
   const boothIds = boothRows.map((b) => b.id);
   const boothMap = new Map(boothRows.map((b) => [b.id, b]));
 
-  let supAssignments: any[] = [];
-  let appAssignments: any[] = [];
+  let supAssignments: Database['public']['Tables']['booth_supervisor_assignments']['Row'][] = [];
+  let appAssignments: Database['public']['Tables']['booth_approver_assignments']['Row'][] = [];
   if (boothIds.length > 0) {
     const [{ data: sData }, { data: aData }] = await Promise.all([
       adminClient.from('booth_supervisor_assignments').select('*').in('booth_id', boothIds),

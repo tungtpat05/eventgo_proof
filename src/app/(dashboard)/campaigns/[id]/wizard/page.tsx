@@ -26,18 +26,9 @@ export default async function CampaignWizardPage({
 
   const initialStep = step ? parseInt(step, 10) : 1;
 
+  let wizardData = null;
   try {
-    const wizardData = await getCampaignWizardDataUseCase(id);
-    if (!wizardData) {
-      notFound();
-    }
-
-    return (
-      <CampaignWizard
-        initialData={wizardData}
-        initialStep={!isNaN(initialStep) ? initialStep : 1}
-      />
-    );
+    wizardData = await getCampaignWizardDataUseCase(id);
   } catch (err: unknown) {
     // Preserve internal Next.js navigation signals (notFound / redirect)
     if (err && typeof err === 'object' && 'digest' in err) {
@@ -55,4 +46,15 @@ export default async function CampaignWizardPage({
       msg.includes('quy\u1ec1n');
     redirect(`/campaigns/managed?error=${encodeURIComponent(isAuthError ? t('errForbidden') : t('errLoadFailed'))}`);
   }
+
+  if (!wizardData) {
+    notFound();
+  }
+
+  return (
+    <CampaignWizard
+      initialData={wizardData}
+      initialStep={!isNaN(initialStep) ? initialStep : 1}
+    />
+  );
 }

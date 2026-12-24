@@ -4,12 +4,40 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
 
 const STORAGE_KEY = 'eventgo_customer_sidebar_collapsed';
+const storageListeners = new Set<() => void>();
+
+function subscribeCollapsed(callback: () => void) {
+  storageListeners.add(callback);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    storageListeners.delete(callback);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+function getCollapsedSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === 'true';
+  } catch {
+    // Ignore storage access errors in restricted environments
+    return false;
+  }
+}
+
+function getCollapsedServerSnapshot(): boolean {
+  return false;
+}
 
 interface CustomerLayoutContextValue {
   collapsed: boolean;
@@ -25,47 +53,40 @@ const CustomerLayoutContext = createContext<CustomerLayoutContextValue | null>(n
 
 export function CustomerLayoutProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsedState] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const collapsed = useSyncExternalStore(
+    subscribeCollapsed,
+    getCollapsedSnapshot,
+    getCollapsedServerSnapshot
+  );
+  const [openPathname, setOpenPathname] = useState<string | null>(null);
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === 'true') {
-        setCollapsedState(true);
-      }
-    } catch {
-      // Ignore storage access errors in restricted environments
-    }
-  }, []);
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
+  const mobileMenuOpen = openPathname === pathname;
 
   const setCollapsed = useCallback((value: boolean) => {
-    setCollapsedState(value);
     try {
       window.localStorage.setItem(STORAGE_KEY, String(value));
     } catch {
       // Ignore storage errors
     }
+    storageListeners.forEach((listener) => listener());
   }, []);
 
   const toggleCollapsed = useCallback(() => {
-    setCollapsedState((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, String(next));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
+    const next = !getCollapsedSnapshot();
+    try {
+      window.localStorage.setItem(STORAGE_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+    storageListeners.forEach((listener) => listener());
   }, []);
 
-  const openMobileMenu = useCallback(() => setMobileMenuOpen(true), []);
-  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  const setMobileMenuOpen = useCallback(
+    (value: boolean) => setOpenPathname(value ? pathname : null),
+    [pathname]
+  );
+  const openMobileMenu = useCallback(() => setOpenPathname(pathname), [pathname]);
+  const closeMobileMenu = useCallback(() => setOpenPathname(null), []);
 
   return (
     <CustomerLayoutContext.Provider

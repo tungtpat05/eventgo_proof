@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { CampaignWizardData } from '@/application/use-cases/campaigns/get-campaign-wizard-data';
 import { WizardHeader } from './wizard-header';
 import { WizardStepper } from './wizard-stepper';
@@ -18,7 +18,6 @@ interface CampaignWizardProps {
 }
 
 export function CampaignWizard({ initialData, initialStep = 1 }: CampaignWizardProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   // Read step from URL searchParams or fallback to initialStep

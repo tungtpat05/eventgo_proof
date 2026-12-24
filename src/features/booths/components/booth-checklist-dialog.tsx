@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SelectMenu } from '@/components/ui/select-menu';
@@ -55,11 +55,10 @@ export function BoothChecklistDialog({
     setLoading(false);
   };
 
-  useEffect(() => {
-    if (open) {
-      fetchItems();
-    }
-  }, [open, boothId]);
+  const handleOpen = () => {
+    setOpen(true);
+    void fetchItems();
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,9 +98,9 @@ export function BoothChecklistDialog({
   return (
     <>
       {trigger ? (
-        <div onClick={() => setOpen(true)}>{trigger}</div>
+        <div onClick={handleOpen}>{trigger}</div>
       ) : (
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="h-7 text-xs gap-1">
+        <Button variant="outline" size="sm" onClick={handleOpen} className="h-7 text-xs gap-1">
           <ListChecks className="h-3.5 w-3.5 text-purple-600" />
           {t('triggerChecklist')}
         </Button>

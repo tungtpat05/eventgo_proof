@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import { UserProfile } from '@/domain/entities';
 import { signOutAction } from '@/features/auth/actions/auth-actions';
 import { LogOut } from 'lucide-react';
@@ -20,9 +21,12 @@ export function AdminProfileView({ user }: AdminProfileViewProps) {
         <div className="flex items-center gap-4 border-b border-[var(--ad-border)] p-5">
           <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--ad-bg)] text-lg font-semibold text-[var(--ad-fg)] overflow-hidden">
             {user.avatarUrl ? (
-              <img
+              <Image
                 src={user.avatarUrl}
                 alt={user.fullName}
+                width={56}
+                height={56}
+                unoptimized
                 referrerPolicy="no-referrer"
                 className="size-full object-cover"
               />

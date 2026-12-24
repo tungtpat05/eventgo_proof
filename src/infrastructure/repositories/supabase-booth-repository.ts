@@ -21,6 +21,21 @@ export type BoothRow = {
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createServerSupabaseClient>>;
 
+interface EnrichedBoothQueryRow extends BoothRow {
+  booth_supervisor_assignments?: Array<{
+    supervisor_member_id: string | null;
+    campaign_members?: {
+      profiles?: { full_name: string | null } | null;
+    } | null;
+  }> | null;
+  booth_approver_assignments?: Array<{
+    approver_member_id: string | null;
+    campaign_members?: {
+      profiles?: { full_name: string | null } | null;
+    } | null;
+  }> | null;
+}
+
 function incrementCount(map: Map<string, number>, key: string): void {
   map.set(key, (map.get(key) ?? 0) + 1);
 }
@@ -270,7 +285,7 @@ export class SupabaseBoothRepository implements BoothRepository {
     }
 
     if (!row) return null;
-    return this.mapEnrichedBooth(row);
+    return this.mapEnrichedBooth(row as unknown as EnrichedBoothQueryRow);
   }
 
   async findByLocation(locationId: string): Promise<Booth[]> {
@@ -363,7 +378,8 @@ export class SupabaseBoothRepository implements BoothRepository {
 
     // Nếu supervisorMemberId là undefined (không truyền), giữ nguyên phân công Supervisor hiện tại
     if (finalSupMemberId === undefined && finalSupInviteId === undefined) {
-      const { data: curSup } = await (supabase.from('booth_supervisor_assignments') as any)
+      const { data: curSup } = await supabase
+        .from('booth_supervisor_assignments')
         .select('supervisor_member_id, supervisor_invite_id')
         .eq('booth_id', boothId)
         .maybeSingle();
@@ -388,7 +404,8 @@ export class SupabaseBoothRepository implements BoothRepository {
 
     // Nếu approverMemberId là undefined (không truyền), giữ nguyên phân công Approver hiện tại
     if (finalAppMemberId === undefined && finalAppInviteId === undefined) {
-      const { data: curApp } = await (supabase.from('booth_approver_assignments') as any)
+      const { data: curApp } = await supabase
+        .from('booth_approver_assignments')
         .select('approver_member_id, approver_invite_id')
         .eq('booth_id', boothId)
         .maybeSingle();
@@ -415,7 +432,7 @@ export class SupabaseBoothRepository implements BoothRepository {
       p_deadline: deadline ? deadline.toISOString() : null,
       p_supervisor_invite_id: finalSupInviteId || null,
       p_approver_invite_id: finalAppInviteId || null,
-    } as any);
+    });
 
     if (error) {
       // Fallback nếu database chưa chạy migration bổ sung tham số invite_id
@@ -443,8 +460,7 @@ export class SupabaseBoothRepository implements BoothRepository {
     if (error) throw new Error(error.message);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private mapEnrichedBooth(row: any): Booth {
+  private mapEnrichedBooth(row: EnrichedBoothQueryRow): Booth {
     const sup = row.booth_supervisor_assignments?.[0];
     const app = row.booth_approver_assignments?.[0];
 

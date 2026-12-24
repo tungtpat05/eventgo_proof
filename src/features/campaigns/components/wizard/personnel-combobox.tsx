@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { WizardPersonnelOption } from '@/application/use-cases/campaigns/get-campaign-wizard-data';
 import { ChevronDown, Search, Check, UserPlus, X, Clock, CheckCircle2 } from 'lucide-react';
@@ -29,6 +29,8 @@ function normalizeVietnamese(str: string): string {
     .trim();
 }
 
+const emptySubscribe = () => () => {};
+
 export function PersonnelCombobox({
   value,
   options,
@@ -49,7 +51,11 @@ export function PersonnelCombobox({
 
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const [coords, setCoords] = useState<{
     top?: number;
     bottom?: number;
@@ -61,9 +67,10 @@ export function PersonnelCombobox({
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const closeMenu = () => {
+    setIsOpen(false);
+    setSearchQuery('');
+  };
 
   const updatePosition = () => {
     if (!triggerRef.current) return;
@@ -96,16 +103,13 @@ export function PersonnelCombobox({
     }
   };
 
-  // When open, compute position and focus search input
+  // Focus search input after popover mounts
   useEffect(() => {
-    if (isOpen) {
-      updatePosition();
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
-    } else {
-      setSearchQuery('');
-    }
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 50);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
   // Click outside and scroll/resize listeners
@@ -121,12 +125,14 @@ export function PersonnelCombobox({
         !popoverRef.current.contains(target)
       ) {
         setIsOpen(false);
+        setSearchQuery('');
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsOpen(false);
+        setSearchQuery('');
         triggerRef.current?.focus();
       }
     }
@@ -178,7 +184,16 @@ export function PersonnelCombobox({
 
   const handleSelect = (val: string | null | undefined) => {
     onChange(val);
-    setIsOpen(false);
+    closeMenu();
+  };
+
+  const handleToggle = () => {
+    if (isOpen) {
+      closeMenu();
+    } else {
+      updatePosition();
+      setIsOpen(true);
+    }
   };
 
   const showKeepOption =
@@ -204,7 +219,7 @@ export function PersonnelCombobox({
         ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleToggle}
         className={cn(
           'w-full h-8 px-2.5 rounded-md border text-xs text-left flex items-center justify-between gap-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer',
           disabled && 'opacity-60 cursor-not-allowed bg-slate-50',
@@ -405,7 +420,7 @@ export function PersonnelCombobox({
                 <button
                   type="button"
                   onClick={() => {
-                    setIsOpen(false);
+                    closeMenu();
                     onInviteNew();
                   }}
                   className="w-full px-2.5 py-1.5 rounded-md text-left text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1.5 cursor-pointer"

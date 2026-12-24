@@ -39,13 +39,13 @@ export function AdminSidebar() {
   ];
 
   const isBillingActive = billingRoutes.some((item) => pathname.startsWith(item.href));
-  const [isBillingOpen, setIsBillingOpen] = useState(true);
+  const [billingToggle, setBillingToggle] = useState<{
+    forActivePath: boolean;
+    open: boolean;
+  }>({ forActivePath: isBillingActive, open: true });
 
-  useEffect(() => {
-    if (isBillingActive) {
-      setIsBillingOpen(true);
-    }
-  }, [isBillingActive]);
+  const isBillingOpen =
+    isBillingActive && !billingToggle.forActivePath ? true : billingToggle.open;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -134,7 +134,12 @@ export function AdminSidebar() {
             )}
             <button
               type="button"
-              onClick={() => setIsBillingOpen((prev) => !prev)}
+              onClick={() =>
+                setBillingToggle({
+                  forActivePath: isBillingActive,
+                  open: !isBillingOpen,
+                })
+              }
               aria-expanded={isBillingOpen}
               className={cn(
                 'flex h-10 w-full items-center rounded-xl px-3 text-xs font-medium uppercase tracking-wide text-[var(--ad-muted)] transition-colors hover:bg-[var(--ad-item-hover)] hover:text-[var(--ad-fg)] cursor-pointer select-none',

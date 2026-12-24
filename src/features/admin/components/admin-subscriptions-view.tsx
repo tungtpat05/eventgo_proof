@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   getAdminSubscriptionsAction,
@@ -36,9 +36,24 @@ export function AdminSubscriptionsView({
 }: AdminSubscriptionsViewProps) {
   const t = useTranslations('admin.subscriptions');
   const router = useRouter();
-  const [planConfigs, setPlanConfigs] = useState<PlanConfig[]>(initialPlanConfigs);
-  const [users, setUsers] = useState<UserSubItem[]>(initialUsers);
+  const [planConfigsOverride, setPlanConfigsOverride] = useState<{
+    source: PlanConfig[];
+    value: PlanConfig[];
+  } | null>(null);
+  const [usersOverride, setUsersOverride] = useState<{
+    source: UserSubItem[];
+    value: UserSubItem[];
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const planConfigs =
+    planConfigsOverride && planConfigsOverride.source === initialPlanConfigs
+      ? planConfigsOverride.value
+      : initialPlanConfigs;
+  const users =
+    usersOverride && usersOverride.source === initialUsers
+      ? usersOverride.value
+      : initialUsers;
 
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
@@ -51,14 +66,6 @@ export function AdminSubscriptionsView({
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setUsers(initialUsers);
-  }, [initialUsers]);
-
-  useEffect(() => {
-    setPlanConfigs(initialPlanConfigs);
-  }, [initialPlanConfigs]);
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -70,15 +77,18 @@ export function AdminSubscriptionsView({
         getAdminSubscriptionsAction(),
         getAdminPlanConfigsAction(),
       ]);
-      setUsers(subsData);
-      setPlanConfigs(configsData);
+      setUsersOverride({ source: initialUsers, value: subsData });
+      setPlanConfigsOverride({ source: initialPlanConfigs, value: configsData });
     } catch (err) {
       console.error('Failed to load admin subscription data:', err);
-      setPlanConfigs([
-        PLAN_CONFIGS[SubscriptionPlanTier.FREE],
-        PLAN_CONFIGS[SubscriptionPlanTier.STARTER],
-        PLAN_CONFIGS[SubscriptionPlanTier.PRO],
-      ]);
+      setPlanConfigsOverride({
+        source: initialPlanConfigs,
+        value: [
+          PLAN_CONFIGS[SubscriptionPlanTier.FREE],
+          PLAN_CONFIGS[SubscriptionPlanTier.STARTER],
+          PLAN_CONFIGS[SubscriptionPlanTier.PRO],
+        ],
+      });
     }
   };
 

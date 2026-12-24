@@ -60,10 +60,6 @@ describe('Campaign Personnel Database Contract & Business Rules', () => {
       throw new Error('Không thể thu hồi quyền Approver khi đang có bài nộp chờ phê duyệt. Vui lòng duyệt hoặc phân công lại trước.');
     }
 
-    // Dọn dẹp assignments
-    const remainingSupBooths = assignedSupervisorBooths.filter(() => false);
-    const remainingAppBooths = assignedApproverBooths.filter(() => false);
-
     // Cập nhật member sang REVOKED
     const updatedMember: MemberState = {
       ...member,

@@ -20,7 +20,7 @@ export function Step1Info({ campaign, onNext, onAutoSaveNotify }: Step1InfoProps
   const router = useRouter();
   const t = useTranslations('campaigns.wizard.step1');
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     title: campaign.title || '',
     companyName: campaign.companyName || '',
     brandName: campaign.brandName || '',
@@ -36,7 +36,7 @@ export function Step1Info({ campaign, onNext, onAutoSaveNotify }: Step1InfoProps
       ? new Date(campaign.endDate).toISOString().split('T')[0]
       : new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
     description: campaign.description || '',
-  });
+  }));
 
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

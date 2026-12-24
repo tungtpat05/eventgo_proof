@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Submission, Location, ChecklistItem, Evidence } from '@/domain/entities';
 import { ApprovalAction } from '@/domain/enums';
 import { reviewSubmissionAction } from '@/features/submissions/actions/submission-actions';
@@ -119,12 +119,16 @@ export function ReviewPanel({ submission, location, checklistItem, boothName, ca
   const latestRound = availableRounds[0];
   const previousRound = availableRounds[1] || null;
 
-  const [selectedRound, setSelectedRound] = useState<number>(latestRound);
+  const [roundOverride, setRoundOverride] = useState<{
+    latest: number;
+    round: number;
+  } | null>(null);
   const [isCompareMode, setIsCompareMode] = useState<boolean>(false);
 
-  useEffect(() => {
-    setSelectedRound(latestRound);
-  }, [latestRound]);
+  const selectedRound =
+    roundOverride && roundOverride.latest === latestRound
+      ? roundOverride.round
+      : latestRound;
 
   const handleReview = async (action: ApprovalAction) => {
     if (action === ApprovalAction.REQUEST_REVISION && (!revisionNotes || revisionNotes.trim().length === 0)) {
@@ -259,7 +263,7 @@ export function ReviewPanel({ submission, location, checklistItem, boothName, ca
                       type="button"
                       onClick={() => {
                         setIsCompareMode(false);
-                        setSelectedRound(round);
+                        setRoundOverride({ latest: latestRound, round });
                       }}
                       className={cn(
                         'px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer',

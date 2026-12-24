@@ -34,21 +34,22 @@ export function NewCampaignStep1() {
   const t = useTranslations('campaigns.wizard.step1');
   const tWizard = useTranslations('campaigns.wizard');
 
-  const today = new Date().toISOString().split('T')[0];
-  const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
-
-  const [formData, setFormData] = useState({
-    title: '',
-    companyName: '',
-    brandName: '',
-    companyTaxCode: '',
-    companyContactName: '',
-    companyContactEmail: '',
-    companyContactPhone: '',
-    companyAddress: '',
-    startDate: today,
-    endDate: nextMonth,
-    description: '',
+  const [formData, setFormData] = useState(() => {
+    const today = new Date().toISOString().split('T')[0];
+    const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+    return {
+      title: '',
+      companyName: '',
+      brandName: '',
+      companyTaxCode: '',
+      companyContactName: '',
+      companyContactEmail: '',
+      companyContactPhone: '',
+      companyAddress: '',
+      startDate: today,
+      endDate: nextMonth,
+      description: '',
+    };
   });
 
   // Progressive Disclosure: Optional Invoicing & Legal details accordion

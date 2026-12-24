@@ -9,7 +9,7 @@ import { getCampaignDetailsUseCase } from './get-campaign-details';
 import { validateCampaignActivationUseCase } from './validate-campaign-activation';
 import { CHECKLIST_TEMPLATE_PRESETS, ChecklistTemplatePreset } from '@/domain/constants/checklist-templates';
 import { Campaign, Location, Booth, ChecklistItem, CampaignMember } from '@/domain/entities';
-import { CampaignRole, CampaignStatus, CampaignMemberStatus, SubscriptionPlanTier } from '@/domain/enums';
+import { CampaignRole, CampaignStatus, CampaignMemberStatus, CampaignInviteStatus, SubscriptionPlanTier } from '@/domain/enums';
 import { SupabaseSubscriptionRepository } from '@/infrastructure/repositories/supabase-subscription-repository';
 import type { Database } from '@/types/database.types';
 
@@ -17,6 +17,14 @@ type LocationRow = Database['public']['Tables']['locations']['Row'];
 type BoothRow = Database['public']['Tables']['booths']['Row'];
 type ChecklistItemRow = Database['public']['Tables']['checklist_items']['Row'];
 type BoothWithLocationJoinRow = BoothRow & { locations?: unknown };
+type DbChecklistTemplateRow = Database['public']['Tables']['checklist_templates']['Row'] & {
+  items?: Database['public']['Tables']['checklist_template_items']['Row'][] | null;
+};
+type ProfileSummary = Pick<
+  Database['public']['Tables']['profiles']['Row'],
+  'id' | 'full_name' | 'email' | 'avatar_url' | 'phone'
+>;
+type WizardBoothItem = CampaignWizardData['locations'][number]['booths'][number];
 
 export interface QuotaWave2Result {
   planTier: SubscriptionPlanTier;
@@ -78,12 +86,12 @@ async function fetchActiveChecklistTemplates(
       .eq('is_active', true);
 
     if (dbTemplates && dbTemplates.length > 0) {
-      return dbTemplates.map((t: any) => ({
+      return (dbTemplates as unknown as DbChecklistTemplateRow[]).map((t) => ({
         id: t.id,
         code: t.code,
         name: t.name,
         description: t.description || '',
-        items: (t.items || []).map((it: any) => ({
+        items: (t.items || []).map((it) => ({
           title: it.title,
           description: it.description || '',
           category: it.category,
@@ -247,12 +255,12 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
       .from('campaign_members')
       .select('*')
       .eq('campaign_id', campaignId)
-      .eq('status', 'ACTIVE' as any),
+      .eq('status', CampaignMemberStatus.ACTIVE),
     supabase
       .from('campaign_invites')
       .select('*')
       .eq('campaign_id', campaignId)
-      .eq('status', 'PENDING' as any),
+      .eq('status', CampaignInviteStatus.PENDING),
     fetchActiveChecklistTemplates(supabase),
     validateCampaignActivationUseCase(campaignId).catch((err: unknown) => ({
       canActivate: false,
@@ -284,7 +292,11 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
   if (invitesRes.error) throw new Error(`Lỗi tải danh sách lời mời: ${invitesRes.error.message}`);
 
   const locRows = locationsRes.rows;
-  const boothRows: BoothRow[] = boothsRes.rows.map(({ locations: _locations, ...booth }) => booth);
+  const boothRows: BoothRow[] = boothsRes.rows.map((row) => {
+    const boothCopy: BoothWithLocationJoinRow = { ...row };
+    delete boothCopy.locations;
+    return boothCopy;
+  });
   const boothIds = boothRows.map((b) => b.id);
   const rawMembers = membersRes.data || [];
   const invitesData = invitesRes.data || [];
@@ -357,19 +369,19 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
   const supAssignments = supResults.flatMap((res) => res.data || []);
   const appAssignments = appResults.flatMap((res) => res.data || []);
 
-  const profileMap = new Map<string, any>();
+  const profileMap = new Map<string, ProfileSummary>();
   profileResults.forEach((res) => {
-    (res.data || []).forEach((p: any) => profileMap.set(p.id, p));
+    (res.data || []).forEach((p) => profileMap.set(p.id, p));
   });
 
-  const activeMembers: WizardPersonnelOption[] = rawMembers.map((m: any) => {
+  const activeMembers: WizardPersonnelOption[] = rawMembers.map((m) => {
     const profile = profileMap.get(m.user_id);
     return {
       id: m.id,
       campaignId: m.campaign_id,
       userId: m.user_id,
       role: m.role as CampaignRole,
-      status: m.status as any,
+      status: m.status,
       isPending: false,
       fullName: profile?.full_name || 'Thành viên',
       email: profile?.email || '',
@@ -379,7 +391,7 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
     };
   });
 
-  const pendingMembers: WizardPersonnelOption[] = (invitesData || []).map((inv: any) => ({
+  const pendingMembers: WizardPersonnelOption[] = invitesData.map((inv) => ({
     id: `invite_${inv.id}`,
     inviteId: inv.id,
     campaignId: inv.campaign_id,
@@ -433,7 +445,7 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
   });
 
   // Map booths to locations
-  const boothsByLocation = new Map<string, any[]>();
+  const boothsByLocation = new Map<string, WizardBoothItem[]>();
   const allBoothsFormatted: CampaignWizardData['allBooths'] = [];
 
   const locMap = new Map<string, string>();
@@ -447,10 +459,10 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
     const appMember = appKey ? personnelMap.get(appKey) : null;
 
     const parentLoc = locRows.find((l) => l.id === b.location_id);
-    const locDefaultSupId = (parentLoc as any)?.default_supervisor_member_id;
+    const locDefaultSupId = parentLoc?.default_supervisor_member_id ?? null;
     const isInherited = Boolean(locDefaultSupId && supKey === locDefaultSupId);
 
-    const boothObj = {
+    const boothObj: WizardBoothItem = {
       id: b.id,
       locationId: b.location_id,
       name: b.name,
@@ -466,6 +478,8 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
       isApproverPending: appMember?.isPending || false,
       checklistCount: items.length,
       checklistItems: items,
+      createdAt: new Date(b.created_at),
+      updatedAt: new Date(b.updated_at),
     };
 
     const locList = boothsByLocation.get(b.location_id) || [];
@@ -491,7 +505,7 @@ export async function getCampaignWizardDataUseCase(campaignId: string): Promise<
   // Construct structured locations
   const structuredLocations = locRows.map((l) => {
     const childBooths = boothsByLocation.get(l.id) || [];
-    const defaultSupId = (l as any).default_supervisor_member_id || null;
+    const defaultSupId = l.default_supervisor_member_id || null;
     const defaultSup = defaultSupId ? personnelMap.get(defaultSupId) : null;
 
     return {

@@ -1,6 +1,7 @@
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/infrastructure/supabase/server';
 import { requireCampaignManager } from '@/application/authorization/campaign-access';
-import { ChecklistItem } from '@/domain/entities';
+import { ChecklistCategory } from '@/domain/enums';
+import type { Database } from '@/types/database.types';
 
 export interface DuplicateBoothInput {
   sourceBoothId: string;
@@ -23,7 +24,7 @@ export async function duplicateBoothUseCase(input: DuplicateBoothInput): Promise
     throw new Error('Không tìm thấy gian hàng nguồn để nhân bản');
   }
 
-  const campaignId = (sourceBooth.locations as any)?.campaign_id;
+  const campaignId = (sourceBooth.locations as unknown as { campaign_id?: string } | null)?.campaign_id;
   if (!campaignId) {
     throw new Error('Dữ liệu chiến dịch không hợp lệ');
   }
@@ -81,7 +82,7 @@ export interface BatchApplyChecklistInput {
   templateItems?: {
     title: string;
     description?: string | null;
-    category?: any;
+    category?: ChecklistCategory;
     isRequired?: boolean;
     orderIndex?: number;
   }[];
@@ -98,7 +99,7 @@ export async function batchApplyChecklistUseCase(input: BatchApplyChecklistInput
   let itemsToCopy: {
     title: string;
     description?: string | null;
-    category: any;
+    category: ChecklistCategory;
     is_required: boolean;
     order_index: number;
   }[] = [];
@@ -107,7 +108,7 @@ export async function batchApplyChecklistUseCase(input: BatchApplyChecklistInput
     itemsToCopy = input.templateItems.map((it, idx) => ({
       title: it.title,
       description: it.description || null,
-      category: it.category || 'OTHER',
+      category: it.category || ChecklistCategory.OTHER,
       is_required: it.isRequired !== false,
       order_index: it.orderIndex || idx + 1,
     }));
@@ -140,7 +141,7 @@ export async function batchApplyChecklistUseCase(input: BatchApplyChecklistInput
   }
 
   // Prepare batch insert
-  const allRows: any[] = [];
+  const allRows: Database['public']['Tables']['checklist_items']['Insert'][] = [];
   for (const boothId of input.targetBoothIds) {
     for (const item of itemsToCopy) {
       allRows.push({
@@ -176,18 +177,24 @@ export async function cascadeLocationSupervisorUseCase(input: CascadeLocationSup
   // Try updating default_supervisor_member_id on location if column exists and is a valid UUID (not an invite)
   if (input.supervisorMemberId && !input.supervisorMemberId.startsWith('invite_')) {
     try {
-      await (supabase.from('locations').update as any)({
-        default_supervisor_member_id: input.supervisorMemberId,
-      }).eq('id', input.locationId);
-    } catch (err) {
+      await supabase
+        .from('locations')
+        .update({
+          default_supervisor_member_id: input.supervisorMemberId,
+        })
+        .eq('id', input.locationId);
+    } catch {
       // If column doesn't exist, ignore
     }
   } else if (input.supervisorMemberId === null) {
     try {
-      await (supabase.from('locations').update as any)({
-        default_supervisor_member_id: null,
-      }).eq('id', input.locationId);
-    } catch (err) {
+      await supabase
+        .from('locations')
+        .update({
+          default_supervisor_member_id: null,
+        })
+        .eq('id', input.locationId);
+    } catch {
       // If column doesn't exist, ignore
     }
   }

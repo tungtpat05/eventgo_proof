@@ -39,9 +39,11 @@ test('getRoleLabel resolves natural localized text and never leaks raw keys', ()
     fs.readFileSync(path.resolve(process.cwd(), 'messages/en/roles.json'), 'utf8')
   );
 
-  const mockTranslate = (dict: Record<string, any>) => (key: string) => {
+  type NestedDict = { [key: string]: string | NestedDict };
+
+  const mockTranslate = (dict: NestedDict) => (key: string) => {
     const parts = key.split('.');
-    let cur = dict;
+    let cur: string | NestedDict = dict;
     for (const part of parts) {
       if (cur && typeof cur === 'object' && part in cur) {
         cur = cur[part];
@@ -90,9 +92,11 @@ test('getMemberStatusLabel resolves natural localized status and never leaks raw
     fs.readFileSync(path.resolve(process.cwd(), 'messages/en/roles.json'), 'utf8')
   );
 
-  const mockTranslate = (dict: Record<string, any>) => (key: string) => {
+  type NestedDict = { [key: string]: string | NestedDict };
+
+  const mockTranslate = (dict: NestedDict) => (key: string) => {
     const parts = key.split('.');
-    let cur = dict;
+    let cur: string | NestedDict = dict;
     for (const part of parts) {
       if (cur && typeof cur === 'object' && part in cur) {
         cur = cur[part];

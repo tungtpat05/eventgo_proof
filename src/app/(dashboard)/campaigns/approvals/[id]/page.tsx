@@ -6,7 +6,6 @@ import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-
 import { createServerSupabaseClient } from '@/infrastructure/supabase/server';
 import { SupabaseSubmissionRepository } from '@/infrastructure/repositories/supabase-submission-repository';
 import { SupabaseChecklistRepository } from '@/infrastructure/repositories/supabase-checklist-repository';
-import { SupabaseBoothRepository } from '@/infrastructure/repositories/supabase-booth-repository';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ArrowLeft, Tag, CheckCheck, Clock } from 'lucide-react';
@@ -67,12 +66,33 @@ export default async function ApprovalDetailPage({ params }: ApprovalDetailPageP
     `)
     .eq('approver_member_id', member.id);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  interface AssignedBoothRow {
+    id: string;
+    location_id: string;
+    name: string;
+    code: string | null;
+    description: string | null;
+    deadline: string | null;
+    created_at: string;
+    updated_at: string;
+    locations: {
+      id: string;
+      campaign_id: string;
+      name: string;
+      address: string;
+      city: string;
+    } | null;
+  }
+
   const assignedBooths = (assignments || [])
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .map((a: any) => a.booths)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .filter((b: any) => b && b.locations && b.locations.campaign_id === id);
+    .map((a) => {
+      const raw = (a as unknown as { booths: AssignedBoothRow | AssignedBoothRow[] | null }).booths;
+      return Array.isArray(raw) ? raw[0] ?? null : raw;
+    })
+    .filter(
+      (b): b is AssignedBoothRow & { locations: NonNullable<AssignedBoothRow['locations']> } =>
+        Boolean(b && b.locations && b.locations.campaign_id === id)
+    );
 
   const boothIds = assignedBooths.map((b) => b.id);
 
@@ -86,12 +106,12 @@ export default async function ApprovalDetailPage({ params }: ApprovalDetailPageP
   ]);
 
   const checklistMap = new Map(allChecklistItems.map((ci) => [ci.id, ci]));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const boothMap = new Map<string, any>(assignedBooths.map((b: any) => [b.id, b]));
+  const boothMap = new Map<string, AssignedBoothRow & { locations: NonNullable<AssignedBoothRow['locations']> }>(
+    assignedBooths.map((b) => [b.id, b])
+  );
 
   // In-memory criteria & booth mapping (Zero extra database queries)
   const enrichedSubmissions = allSubmissions.map((sub) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const assignedBoothObj = boothMap.get(sub.boothId);
     const booth = assignedBoothObj
       ? {
