@@ -507,7 +507,14 @@ export function BoothSupervisionCard({
       </CardContent>
 
       {/* Modal Nộp / Chụp lại Evidence */}
-      <Dialog open={Boolean(activeItem)} onOpenChange={(open: boolean) => !open && setActiveItem(null)}>
+      <Dialog
+        open={Boolean(activeItem)}
+        onOpenChange={(open: boolean) => {
+          if (!open && !isSubmitting) {
+            setActiveItem(null);
+          }
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-[var(--cust-fg,#18181b)] flex items-center gap-2">

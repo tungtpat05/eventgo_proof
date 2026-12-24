@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${interSans.variable} ${geistMono.variable} h-full antialiased font-sans`}
     >
       <body
-        className="min-h-full flex flex-col font-sans text-[#18181b] bg-[#f4f4f6]"
+        className="min-h-full flex flex-col font-sans text-[#18181b] bg-[#f4f4f6] print:block print:min-h-0 print:bg-white"
         suppressHydrationWarning
       >
         <ServiceWorkerRegister />

@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation';
 
 const STORAGE_KEY = 'eventgo_customer_sidebar_collapsed';
 const storageListeners = new Set<() => void>();
+let memoryCollapsed = false;
 
 function subscribeCollapsed(callback: () => void) {
   storageListeners.add(callback);
@@ -28,10 +29,14 @@ function subscribeCollapsed(callback: () => void) {
 
 function getCollapsedSnapshot(): boolean {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === 'true';
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored !== null) {
+      return stored === 'true';
+    }
+    return memoryCollapsed;
   } catch {
     // Ignore storage access errors in restricted environments
-    return false;
+    return memoryCollapsed;
   }
 }
 
@@ -63,6 +68,7 @@ export function CustomerLayoutProvider({ children }: { children: React.ReactNode
   const mobileMenuOpen = openPathname === pathname;
 
   const setCollapsed = useCallback((value: boolean) => {
+    memoryCollapsed = value;
     try {
       window.localStorage.setItem(STORAGE_KEY, String(value));
     } catch {
@@ -73,6 +79,7 @@ export function CustomerLayoutProvider({ children }: { children: React.ReactNode
 
   const toggleCollapsed = useCallback(() => {
     const next = !getCollapsedSnapshot();
+    memoryCollapsed = next;
     try {
       window.localStorage.setItem(STORAGE_KEY, String(next));
     } catch {

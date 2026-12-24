@@ -7,6 +7,7 @@ import {
 import { requireCampaignManager } from '@/application/authorization/campaign-access';
 import { getCampaignDetailsUseCase } from './get-campaign-details';
 import { validateCampaignActivationUseCase } from './validate-campaign-activation';
+import { resolveEffectivePlanTier } from '@/application/use-cases/subscriptions/subscription-summary';
 import { CHECKLIST_TEMPLATE_PRESETS, ChecklistTemplatePreset } from '@/domain/constants/checklist-templates';
 import { Campaign, Location, Booth, ChecklistItem, CampaignMember } from '@/domain/entities';
 import { CampaignRole, CampaignStatus, CampaignMemberStatus, CampaignInviteStatus, SubscriptionPlanTier } from '@/domain/enums';
@@ -33,10 +34,20 @@ export interface QuotaWave2Result {
 }
 
 export function buildQuotaWave2Result(
-  sub: { plan?: SubscriptionPlanTier } | null,
-  activeCountRes: { count: number | null; error: { message: string } | null }
+  sub: { plan?: SubscriptionPlanTier; status?: string | null; expiresAt?: Date | string | null } | null,
+  activeCountRes: { count: number | null; error: { message: string } | null },
+  nowMs: number = Date.now()
 ): QuotaWave2Result {
-  const planTier = sub?.plan || SubscriptionPlanTier.FREE;
+  const planTier = resolveEffectivePlanTier(
+    sub
+      ? {
+          plan: sub.plan ?? null,
+          status: sub.status ?? null,
+          expiresAt: sub.expiresAt ?? null,
+        }
+      : null,
+    nowMs
+  );
   if (activeCountRes.error || activeCountRes.count === null) {
     return {
       planTier,

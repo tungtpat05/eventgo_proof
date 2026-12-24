@@ -118,6 +118,11 @@ export function Step2LocationsBooths({
     });
   };
 
+  const selectBooth = (boothId: string | null) => {
+    setBoothEditDraft(null);
+    setSelectedBoothId(boothId);
+  };
+
   const toggleLocationExpand = (locId: string) => {
     setExpandedLocations((prev) => ({ ...prev, [locId]: !prev[locId] }));
   };
@@ -160,7 +165,7 @@ export function Step2LocationsBooths({
     if (res.success) {
       router.refresh();
       if (selectedBoothLocation?.id === locId) {
-        setSelectedBoothId(null);
+        selectBooth(null);
       }
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -188,7 +193,7 @@ export function Step2LocationsBooths({
       setAddBoothForLocationId(null);
       setNewBoothName('');
       setNewBoothCode('');
-      setSelectedBoothId(createdId);
+      selectBooth(createdId);
       router.refresh();
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -198,7 +203,11 @@ export function Step2LocationsBooths({
 
   // Update booth form change & auto-blur save
   const handleBoothFormBlur = async () => {
-    if (!selectedBoothId || !boothFormData.name.trim()) return;
+    if (!selectedBoothId) return;
+    if (!boothFormData.name.trim()) {
+      setBoothEditDraft(null);
+      return;
+    }
 
     const fd = new FormData();
     fd.append('name', boothFormData.name.trim());
@@ -226,7 +235,7 @@ export function Step2LocationsBooths({
     setIsLoading(false);
 
     if (res.success && res.data) {
-      setSelectedBoothId(res.data.id);
+      selectBooth(res.data.id);
       router.refresh();
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -244,7 +253,7 @@ export function Step2LocationsBooths({
     setIsLoading(false);
 
     if (res.success) {
-      setSelectedBoothId(null);
+      selectBooth(null);
       router.refresh();
       if (onAutoSaveNotify) onAutoSaveNotify();
     } else {
@@ -377,7 +386,7 @@ export function Step2LocationsBooths({
                                 <button
                                   key={b.id}
                                   type="button"
-                                  onClick={() => setSelectedBoothId(b.id)}
+                                  onClick={() => selectBooth(b.id)}
                                   className={cn(
                                     'w-full flex items-center justify-between px-3 py-2 rounded-md text-xs transition-all text-left cursor-pointer',
                                     isSelected

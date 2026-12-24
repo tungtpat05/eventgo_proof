@@ -62,7 +62,7 @@
   },
   "payosModal": {
     "title": "Thanh toán {plan}",
-    "subtitle": "Quét mã VietQR bằng app bất kỳ ngân hàng nào hoặc MB Bank",
+    "subtitle": "Quét mã VietQR bằng app ngân hàng bất kỳ",
     "successTitle": "Thanh toán thành công!",
     "successDesc": "Hệ thống đã xác nhận thanh toán thành công. Gói {plan} của bạn đã được kích hoạt trong 30 ngày.",
     "reloading": "Đang tải lại giao diện...",

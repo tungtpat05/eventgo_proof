@@ -38,7 +38,7 @@ export async function checkSubscriptionPaymentStatusWithDeps(
   deps: CheckPaymentStatusDeps
 ): Promise<CheckPaymentStatusResult> {
   // 1. Require existing transaction owned by currentUserId before querying PayOS
-  const txn = await deps.txnRepo.getByCode(params.transactionCode).catch(() => null);
+  const txn = await deps.txnRepo.getByCode(params.transactionCode);
   if (!txn) {
     return {
       isPaid: false,

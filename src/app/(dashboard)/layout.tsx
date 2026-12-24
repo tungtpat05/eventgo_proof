@@ -41,10 +41,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <CustomerLayoutProvider>
-        <div className="customer-shell min-h-screen w-full bg-[var(--cust-bg,#f4f4f6)] text-[var(--cust-fg,#18181b)] flex print:bg-white">
+        <div className="customer-shell min-h-screen w-full bg-[var(--cust-bg,#f4f4f6)] text-[var(--cust-fg,#18181b)] flex print:block print:min-h-0 print:bg-white">
           <Sidebar />
 
-          <div className="flex-1 min-w-0 flex flex-col">
+          <div className="flex-1 min-w-0 flex flex-col print:block print:flex-none">
             <PwaInstallBanner />
             <Header user={session.user} />
             <main className="flex-1 p-4 sm:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto print:p-0 print:max-w-none">

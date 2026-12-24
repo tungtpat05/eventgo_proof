@@ -630,6 +630,46 @@ describe('checkSubscriptionPaymentStatusWithDeps', () => {
     assert.equal(result.status, 'NOT_FOUND');
   });
 
+  test('propagates repository errors from getByCode instead of returning NOT_FOUND', async () => {
+    let payosCalled = false;
+
+    await assert.rejects(
+      () =>
+        checkSubscriptionPaymentStatusWithDeps(
+          { orderCode: 111111, transactionCode: 'TXN_DB_ERR' },
+          {
+            currentUserId: 'user-1',
+            txnRepo: {
+              async getByCode() {
+                throw new Error('Database connection timed out');
+              },
+              async claimPendingTransaction() {
+                throw new Error('should not claim');
+              },
+              async getById() {
+                return null;
+              },
+            },
+            subRepo: {
+              async getByUserId() {
+                return null;
+              },
+              async upsert() {
+                throw new Error('should not upsert');
+              },
+            },
+            async getPayOSInfo() {
+              payosCalled = true;
+              return { status: 'PAID', amount: 299000, orderCode: 111111 };
+            },
+          }
+        ),
+      /Database connection timed out/
+    );
+
+    assert.equal(payosCalled, false);
+  });
+
   test('rejects cross-order replay when client orderCode does not match txn.gatewayTransactionId', async () => {
     let payosCalled = false;
     let claimCalled = false;

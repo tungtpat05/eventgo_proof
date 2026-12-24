@@ -571,7 +571,7 @@
     "needsCompletion": "Needs completion",
     "noDrafts": "No drafts",
     "totalBooths": "Total Booths",
-    "atLocations": "Across {count} locations"
+    "atLocations": "Across {count, plural, one {# location} other {# locations}}"
   },
   "membersPage": {
     "back": "← Back",

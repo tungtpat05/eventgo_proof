@@ -243,10 +243,12 @@ export function LocationImportView({ campaignId }: ImportModalProps) {
 
                         return (
                           <div key={i}>
-                            {t('errorRowItem', {
-                              row: err.row,
-                              message: errorMessage,
-                            })}
+                            {err.row > 0
+                              ? t('errorRowItem', {
+                                  row: err.row,
+                                  message: errorMessage,
+                                })
+                              : errorMessage}
                           </div>
                         );
                       })}

@@ -62,7 +62,7 @@
   },
   "payosModal": {
     "title": "Payment for {plan}",
-    "subtitle": "Scan VietQR with any banking app or MB Bank",
+    "subtitle": "Scan VietQR with any banking app",
     "successTitle": "Payment Successful!",
     "successDesc": "System confirmed payment successfully. Your {plan} has been activated for 30 days.",
     "reloading": "Reloading dashboard...",
