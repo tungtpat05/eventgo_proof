@@ -18,8 +18,8 @@ import {
 import {
   confirmImportWithDeps,
   parseExcelFileWithDeps,
-  serializeValidImportRows,
 } from '../src/features/locations/lib/import-action-handlers';
+import { serializeValidImportRows } from '../src/features/locations/lib/import-preview-utils';
 import type { Booth, Location } from '../src/domain/entities';
 import type { LocationWriteInput } from '../src/domain/repositories/location-repository';
 import type { BoothWriteInput } from '../src/domain/repositories/booth-repository';

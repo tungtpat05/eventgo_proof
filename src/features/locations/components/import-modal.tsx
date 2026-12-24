@@ -4,7 +4,7 @@ import React, { useState, useActionState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { parseExcelFileAction, confirmImportAction } from '../actions/location-actions';
-import { serializeValidImportRows } from '../lib/import-action-handlers';
+import { serializeValidImportRows } from '../lib/import-preview-utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {

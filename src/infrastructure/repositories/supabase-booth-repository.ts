@@ -69,7 +69,7 @@ export async function fetchBoothRowsByLocationIds(
     }
   }
 
-  rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  rows.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   return rows;
 }
 

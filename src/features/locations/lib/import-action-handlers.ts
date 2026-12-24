@@ -4,32 +4,17 @@ import {
 } from '@/application/use-cases/locations/bulk-import-locations';
 import {
   ExcelImportService,
-  ImportError,
   MAX_IMPORT_ROWS,
   ParsedLocationRow,
 } from '@/infrastructure/excel/excel-import-service';
 import { formatActionError } from '@/lib/action-error';
+import {
+  type ConfirmImportResult,
+  type ImportPreviewState,
+} from './import-preview-utils';
 
-export interface ImportPreviewState {
-  error?: string;
-  errorCode?: string;
-  validCount?: number;
-  errorCount?: number;
-  previewRows?: ParsedLocationRow[];
-  validRows?: ParsedLocationRow[];
-  errorDetails?: ImportError[];
-}
-
-export interface ConfirmImportResult {
-  error?: string;
-  errorCode?: string;
-  success?: boolean;
-  count?: number;
-  createdLocations?: number;
-  reusedLocations?: number;
-  createdBooths?: number;
-  skippedBooths?: number;
-}
+export type { ImportPreviewState, ConfirmImportResult };
+export { serializeValidImportRows } from './import-preview-utils';
 
 export interface ParseExcelActionDeps {
   getSession: () => Promise<{ user?: unknown } | null>;
@@ -38,13 +23,6 @@ export interface ParseExcelActionDeps {
 export interface ConfirmImportActionDeps {
   bulkImport?: (campaignId: string, rows: ParsedLocationRow[]) => Promise<BulkImportLocationsResult>;
   revalidate?: (path: string) => void;
-}
-
-export function serializeValidImportRows(previewState: ImportPreviewState | null): string | null {
-  if (!previewState?.validRows || previewState.validRows.length === 0) {
-    return null;
-  }
-  return JSON.stringify(previewState.validRows);
 }
 
 export async function parseExcelFileWithDeps(
