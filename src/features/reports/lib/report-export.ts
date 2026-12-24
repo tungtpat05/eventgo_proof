@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import type * as XLSX from 'xlsx';
 import type { Campaign, Location } from '@/domain/entities';
 import { ApprovalAction, ChecklistCategory, SubmissionStatus } from '@/domain/enums';
 import { formatDate, formatDateTime } from '@/lib/utils';
@@ -395,6 +395,7 @@ export function buildReportExcelWorkbook(
   locationStats: Record<string, LocationAuditStat>,
   detailRows: ReportDetailRow[],
   labels: ReportExcelLabels,
+  xlsxModule: typeof XLSX,
   locale = 'vi'
 ): XLSX.WorkBook {
   const summaryHeaders = [
@@ -486,7 +487,7 @@ export function buildReportExcelWorkbook(
     };
   });
 
-  const summarySheet = XLSX.utils.json_to_sheet(summaryRows, { header: summaryHeaders });
+  const summarySheet = xlsxModule.utils.json_to_sheet(summaryRows, { header: summaryHeaders });
   summarySheet['!cols'] = [
     { wch: 6 },
     { wch: 28 },
@@ -499,7 +500,7 @@ export function buildReportExcelWorkbook(
     { wch: 28 },
   ];
 
-  const detailSheet = XLSX.utils.json_to_sheet(sheet2Rows, { header: detailHeaders });
+  const detailSheet = xlsxModule.utils.json_to_sheet(sheet2Rows, { header: detailHeaders });
   detailSheet['!cols'] = [
     { wch: 6 },
     { wch: 24 },
@@ -516,8 +517,8 @@ export function buildReportExcelWorkbook(
     { wch: 52 },
   ];
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, summarySheet, labels.sheetName);
-  XLSX.utils.book_append_sheet(wb, detailSheet, labels.detailSheetName);
+  const wb = xlsxModule.utils.book_new();
+  xlsxModule.utils.book_append_sheet(wb, summarySheet, labels.sheetName);
+  xlsxModule.utils.book_append_sheet(wb, detailSheet, labels.detailSheetName);
   return wb;
 }

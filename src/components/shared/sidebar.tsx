@@ -98,7 +98,7 @@ export function Sidebar() {
       <aside
         aria-label="Primary navigation"
         className={cn(
-          'hidden lg:flex lg:flex-col shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] transition-[width] duration-200 ease-out z-30',
+          'hidden lg:flex lg:flex-col shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] transition-[width] duration-200 ease-out z-30 print:hidden',
           collapsed ? 'w-16' : 'w-60'
         )}
       >
@@ -224,7 +224,7 @@ export function Sidebar() {
       {/* Mobile Slide-In Navigation Drawer */}
       <div
         data-open={mobileMenuOpen}
-        className={cn('cust-drawer-wrap lg:hidden fixed inset-0 z-50', !mobileMenuOpen && 'pointer-events-none')}
+        className={cn('cust-drawer-wrap lg:hidden fixed inset-0 z-50 print:hidden', !mobileMenuOpen && 'pointer-events-none')}
         aria-hidden={!mobileMenuOpen}
       >
         <div
@@ -311,7 +311,7 @@ export function Sidebar() {
       {/* Mobile Bottom Navigation Bar (5 concise tabs, pb-safe for field ops) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)]/95 backdrop-blur-sm pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)]/95 backdrop-blur-sm pb-safe print:hidden"
         style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
       >
         <div className="grid grid-cols-5 h-15 px-1">

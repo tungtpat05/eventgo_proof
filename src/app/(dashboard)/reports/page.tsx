@@ -248,6 +248,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
                 .select('submission_id, reviewer_id, action, created_at', { count: 'exact' })
                 .in('submission_id', chunkIds)
                 .order('created_at', { ascending: false })
+                .order('id', { ascending: false })
                 .range(from, to)
             )
           )

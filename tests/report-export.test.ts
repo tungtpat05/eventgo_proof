@@ -386,6 +386,7 @@ test('buildReportExcelWorkbook creates 2 sheets with accurate summary and checkl
     locationStats,
     detailRows,
     TEST_LABELS,
+    XLSX,
     'en'
   );
 

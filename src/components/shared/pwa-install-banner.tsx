@@ -12,7 +12,6 @@ interface BeforeInstallPromptEvent extends Event {
 export function PwaInstallBanner() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
 
@@ -21,7 +20,6 @@ export function PwaInstallBanner() {
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
-    setIsStandalone(isRunningStandalone);
     if (isRunningStandalone) return;
 
     const dismissedAt = localStorage.getItem('eventgo_pwa_dismissed_at');
@@ -34,7 +32,6 @@ export function PwaInstallBanner() {
 
     const ua = window.navigator.userAgent;
     const isIosDevice = /iPad|iPhone|iPod/.test(ua) && !('MSStream' in window);
-    setIsIos(isIosDevice);
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -44,11 +41,18 @@ export function PwaInstallBanner() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
-    if (isIosDevice && !isRunningStandalone) {
-      setIsVisible(true);
+    let iosTimer: number | undefined;
+    if (isIosDevice) {
+      iosTimer = window.setTimeout(() => {
+        setIsIos(true);
+        setIsVisible(true);
+      }, 0);
     }
 
     return () => {
+      if (iosTimer !== undefined) {
+        window.clearTimeout(iosTimer);
+      }
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
@@ -71,12 +75,12 @@ export function PwaInstallBanner() {
     localStorage.setItem('eventgo_pwa_dismissed_at', Date.now().toString());
   };
 
-  if (isStandalone || !isVisible) {
+  if (!isVisible) {
     return null;
   }
 
   return (
-    <div className="bg-[#18181b] text-white border-b border-white/10 px-4 py-2.5 relative z-40">
+    <div className="bg-[#18181b] text-white border-b border-white/10 px-4 py-2.5 relative z-40 print:hidden">
       <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">

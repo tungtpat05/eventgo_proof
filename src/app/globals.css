@@ -192,3 +192,17 @@ body {
     padding-top: max(0.5rem, env(safe-area-inset-top));
   }
 }
+
+/* A4 Print Layout defaults */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background-color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

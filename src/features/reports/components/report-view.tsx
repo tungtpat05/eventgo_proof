@@ -199,15 +199,16 @@ export function ReportView({
       statusLabels,
     };
 
+    const XLSX = await import('xlsx');
     const wb = buildReportExcelWorkbook(
       campaign,
       locations,
       locationStats ?? {},
       detailRows,
       labels,
+      XLSX,
       locale
     );
-    const XLSX = await import('xlsx');
     XLSX.writeFile(
       wb,
       `EventGo_Report_${campaign.brandName}_${new Date().toISOString().split('T')[0]}.xlsx`
@@ -626,7 +627,7 @@ export function ReportView({
                                             <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-100">
                                               {/* eslint-disable-next-line @next/next/no-img-element */}
                                               <img
-                                                src={photo.thumbnailUrl || photo.imageUrl}
+                                                src={photo.imageUrl || photo.thumbnailUrl || undefined}
                                                 alt={t('photoAlt', {
                                                   title: item.checklistTitle,
                                                   index: photoIdx + 1,

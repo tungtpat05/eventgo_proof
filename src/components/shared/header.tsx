@@ -125,7 +125,7 @@ export function Header({ user }: HeaderProps) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)]/95 px-3 sm:px-5 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)]/95 px-3 sm:px-5 backdrop-blur-sm print:hidden">
       {/* Left: Rail Toggle / Mobile Menu + Breadcrumbs */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
@@ -222,6 +222,7 @@ export function Header({ user }: HeaderProps) {
           >
             <div className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[var(--cust-surface-2,#f1f1f3)] text-[var(--cust-fg,#18181b)] border border-[var(--cust-border,#e4e4e7)] font-semibold overflow-hidden shrink-0">
               {user?.avatarUrl && !imgError ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={user.avatarUrl}
                   alt={user.fullName || 'User avatar'}
