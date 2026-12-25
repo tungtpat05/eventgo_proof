@@ -1,4 +1,5 @@
 import mammoth from 'mammoth';
+import { MAX_AI_BRIEF_FILE_BYTES } from '@/application/validation/ai-brief-schema';
 import { ValidationError } from '@/domain/errors';
 
 const ZIP_PK_HEADER_BYTE_0 = 0x50;
@@ -18,6 +19,16 @@ function hasPkZipHeader(buffer: Buffer): boolean {
  * Rejects spoofed/non-PK buffers, corrupt archives, and empty documents with `ValidationError`.
  */
 export async function extractTextFromDocxBuffer(buffer: Buffer): Promise<string> {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    throw new ValidationError('Invalid .docx file: empty or missing buffer.');
+  }
+
+  if (buffer.length > MAX_AI_BRIEF_FILE_BYTES) {
+    throw new ValidationError(
+      `Uploaded .docx file exceeds maximum allowed size of ${MAX_AI_BRIEF_FILE_BYTES} bytes.`
+    );
+  }
+
   if (!hasPkZipHeader(buffer)) {
     throw new ValidationError('Invalid .docx file: missing PKZIP header signature.');
   }

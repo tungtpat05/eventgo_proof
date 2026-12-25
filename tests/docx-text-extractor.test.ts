@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ValidationError } from '../src/domain/errors';
+import { MAX_AI_BRIEF_FILE_BYTES } from '../src/application/validation/ai-brief-schema';
 import { extractTextFromDocxBuffer } from '../src/infrastructure/ai/docx-text-extractor';
 
 function crc32(buf: Buffer): number {
@@ -128,6 +129,19 @@ describe('extractTextFromDocxBuffer', () => {
     await assert.rejects(
       () => extractTextFromDocxBuffer(Buffer.alloc(0)),
       (err: unknown) => err instanceof ValidationError
+    );
+  });
+
+  test('throws ValidationError on oversized buffer (> MAX_AI_BRIEF_FILE_BYTES) before mammoth parsing', async () => {
+    const oversized = Buffer.alloc(MAX_AI_BRIEF_FILE_BYTES + 1);
+    oversized[0] = 0x50;
+    oversized[1] = 0x4b;
+    oversized[2] = 0x03;
+    oversized[3] = 0x04;
+
+    await assert.rejects(
+      () => extractTextFromDocxBuffer(oversized),
+      (err: unknown) => err instanceof ValidationError && /exceeds maximum allowed size/i.test(err.message)
     );
   });
 

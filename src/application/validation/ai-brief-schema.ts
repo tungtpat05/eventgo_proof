@@ -63,7 +63,7 @@ const aiBriefChecklistItemGeminiSchema = z.object({
  * Structured output schema returned by Gemini before client temporary IDs are hydrated.
  */
 export const aiBriefGeminiSchema = z.object({
-  isRecognizableBrief: z.boolean().default(true),
+  isRecognizableBrief: z.boolean(),
   campaign: aiBriefCampaignPreviewSchema,
   locations: z.array(aiBriefLocationGeminiSchema).default([]),
   checklistItems: z.array(aiBriefChecklistItemGeminiSchema).default([]),
@@ -71,7 +71,6 @@ export const aiBriefGeminiSchema = z.object({
   missingInfoHints: z.array(z.string()).default([]),
 });
 
-export type AiBriefGeminiInput = z.input<typeof aiBriefGeminiSchema>;
 export type AiBriefGeminiOutput = z.infer<typeof aiBriefGeminiSchema>;
 
 export const aiBriefBoothDraftSchema = aiBriefBoothGeminiSchema.extend({
@@ -114,7 +113,7 @@ function defaultGenerateId(): string {
  * Assigns stable client temporary IDs to Gemini output and strips recognition metadata.
  */
 export function hydrateAiBriefDraft(
-  raw: AiBriefGeminiInput,
+  raw: AiBriefGeminiOutput,
   generateId: () => string = defaultGenerateId
 ): AiBriefDraft {
   const normalized = aiBriefGeminiSchema.parse(raw);

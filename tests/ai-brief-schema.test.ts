@@ -62,8 +62,24 @@ describe('AI Brief Zod Schemas & Draft Hydration', () => {
     assert.equal(MAX_AI_BRIEF_TEXT_CHARS, 30000);
   });
 
-  test('aiBriefGeminiSchema parses partial Gemini output and defaults isRecognizableBrief to true', () => {
+  test('aiBriefGeminiSchema parses partial Gemini output and requires explicit isRecognizableBrief', () => {
+    const missingFlag = aiBriefGeminiSchema.safeParse({
+      campaign: {
+        title: 'Vincom Sampling',
+        brandName: 'BrandX',
+        companyName: 'Client Co',
+        startDate: '',
+        endDate: '',
+      },
+      locations: [],
+      checklistItems: [],
+      assumptions: [],
+      missingInfoHints: [],
+    });
+    assert.equal(missingFlag.success, false);
+
     const parsed = aiBriefGeminiSchema.parse({
+      isRecognizableBrief: true,
       campaign: {
         title: 'Vincom Sampling',
         brandName: 'BrandX',
@@ -157,17 +173,20 @@ describe('AI Brief Zod Schemas & Draft Hydration', () => {
     assert.deepEqual(draft.missingInfoHints, ['Street address and city missing for Vincom Thao Dien']);
     assert.equal(aiBriefDraftSchema.safeParse(draft).success, true);
 
-    const emptyLocDraft = hydrateAiBriefDraft({
-      campaign: {
-        title: 'Checklist Only Brief',
-        brandName: 'BrandY',
-        companyName: 'CompanyY',
-      },
-      locations: [],
-      checklistItems: [],
-      assumptions: [],
-      missingInfoHints: ['No locations or checklist provided'],
-    });
+    const emptyLocDraft = hydrateAiBriefDraft(
+      aiBriefGeminiSchema.parse({
+        isRecognizableBrief: true,
+        campaign: {
+          title: 'Checklist Only Brief',
+          brandName: 'BrandY',
+          companyName: 'CompanyY',
+        },
+        locations: [],
+        checklistItems: [],
+        assumptions: [],
+        missingInfoHints: ['No locations or checklist provided'],
+      })
+    );
     assert.equal(emptyLocDraft.locations.length, 0);
     assert.equal('isRecognizableBrief' in emptyLocDraft, false);
     assert.equal(aiBriefDraftSchema.safeParse(emptyLocDraft).success, true);
