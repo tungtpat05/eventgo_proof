@@ -1,5 +1,45 @@
 import { SubscriptionPlanTier, SubscriptionStatus } from '../enums';
 
+export enum PlanFeature {
+  PRESET_TEMPLATES = 'PRESET_TEMPLATES',
+  PRINT_PDF_REPORT = 'PRINT_PDF_REPORT',
+  EXCEL_2SHEET_EXPORT = 'EXCEL_2SHEET_EXPORT',
+  CLONE_CAMPAIGN = 'CLONE_CAMPAIGN',
+  MULTI_CAMPAIGN_REPORT = 'MULTI_CAMPAIGN_REPORT',
+  SUPPORT_247 = 'SUPPORT_247',
+}
+
+export const PLAN_CAPABILITIES: Record<SubscriptionPlanTier, Record<PlanFeature, boolean>> = {
+  [SubscriptionPlanTier.FREE]: {
+    [PlanFeature.PRESET_TEMPLATES]: true,
+    [PlanFeature.PRINT_PDF_REPORT]: true,
+    [PlanFeature.EXCEL_2SHEET_EXPORT]: false,
+    [PlanFeature.CLONE_CAMPAIGN]: false,
+    [PlanFeature.MULTI_CAMPAIGN_REPORT]: false,
+    [PlanFeature.SUPPORT_247]: false,
+  },
+  [SubscriptionPlanTier.STARTER]: {
+    [PlanFeature.PRESET_TEMPLATES]: true,
+    [PlanFeature.PRINT_PDF_REPORT]: true,
+    [PlanFeature.EXCEL_2SHEET_EXPORT]: true,
+    [PlanFeature.CLONE_CAMPAIGN]: true,
+    [PlanFeature.MULTI_CAMPAIGN_REPORT]: false,
+    [PlanFeature.SUPPORT_247]: false,
+  },
+  [SubscriptionPlanTier.PRO]: {
+    [PlanFeature.PRESET_TEMPLATES]: true,
+    [PlanFeature.PRINT_PDF_REPORT]: true,
+    [PlanFeature.EXCEL_2SHEET_EXPORT]: true,
+    [PlanFeature.CLONE_CAMPAIGN]: true,
+    [PlanFeature.MULTI_CAMPAIGN_REPORT]: true,
+    [PlanFeature.SUPPORT_247]: true,
+  },
+};
+
+export function hasPlanFeature(tier: SubscriptionPlanTier, feature: PlanFeature): boolean {
+  return PLAN_CAPABILITIES[tier]?.[feature] ?? false;
+}
+
 export interface Subscription {
   id: string;
   userId: string;
@@ -35,7 +75,8 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Cá nhân hoặc chạy thử nghiệm 1-2 chiến dịch song song',
     features: [
       '2 Chiến dịch hoạt động cùng lúc',
-      'Bộ tiêu chí Checklist cơ bản',
+      'Mẫu checklist dựng sẵn',
+      'Xuất báo cáo in / PDF',
     ],
     isPopular: false,
     isActive: true,
@@ -50,7 +91,8 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Dành cho Agency sự kiện vừa & nhỏ chạy đồng thời',
     features: [
       '5 Chiến dịch hoạt động cùng lúc',
-      'Thư viện mẫu Checklist chuẩn hóa',
+      'Xuất báo cáo Excel 2 sheet',
+      'Sao chép chiến dịch (Clone)',
       'Cộng dồn thời gian khi thanh toán sớm',
     ],
     isPopular: true,
@@ -66,7 +108,7 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Agency chuyên nghiệp & Nhãn hàng chạy quy mô lớn',
     features: [
       '20 Chiến dịch hoạt động cùng lúc',
-      'Ưu tiên tốc độ xử lý biên bản & đối soát',
+      'Báo cáo tổng hợp đa chiến dịch',
       'Hỗ trợ kỹ thuật 24/7',
     ],
     isPopular: false,
