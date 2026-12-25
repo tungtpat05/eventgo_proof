@@ -191,6 +191,25 @@ function stripOptionalJsonFence(rawText: string): string {
     .trim();
 }
 
+function normalizeGeminiNullValues(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    return node
+      .filter((item) => item !== null && item !== undefined)
+      .map((item) => normalizeGeminiNullValues(item));
+  }
+  if (node && typeof node === 'object') {
+    const cleaned: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(node)) {
+      if (value === null || value === undefined) {
+        continue;
+      }
+      cleaned[key] = normalizeGeminiNullValues(value);
+    }
+    return cleaned;
+  }
+  return node;
+}
+
 function neutralizeBriefDelimiterTags(rawText: string): string {
   return rawText.replace(/<\s*(?:(\/)\s*)?brief_data\b[^>]*>/gi, (_match, slash?: string) =>
     slash ? '[/BRIEF_DATA]' : '[BRIEF_DATA]'
@@ -258,6 +277,9 @@ export async function parseBriefWithGemini(
       if (isApiKeyAuthError(err)) {
         throw new AiConfigurationError('Gemini API key was rejected by upstream provider.');
       }
+      if (attempt < MAX_PARSE_ATTEMPTS - 1) {
+        continue;
+      }
       throw new AiParseResponseError('Failed to reach AI brief parser service.');
     }
 
@@ -279,7 +301,7 @@ export async function parseBriefWithGemini(
       throw new AiParseResponseError('AI service returned malformed JSON.');
     }
 
-    const validated = aiBriefGeminiSchema.safeParse(parsedJson);
+    const validated = aiBriefGeminiSchema.safeParse(normalizeGeminiNullValues(parsedJson));
     if (!validated.success) {
       if (attempt < MAX_PARSE_ATTEMPTS - 1) {
         continue;

@@ -449,4 +449,125 @@ describe('gemini-brief-parser', () => {
     );
     assert.equal(attempts, 1);
   });
+
+  test('retries transient upstream SDK error once and succeeds if retry returns valid payload', async () => {
+    let attempts = 0;
+    const flakyClient: GeminiClientLike = {
+      models: {
+        async generateContent() {
+          attempts++;
+          if (attempts === 1) {
+            const err = new Error('503 Service Unavailable') as Error & { status?: number };
+            err.status = 503;
+            throw err;
+          }
+          return { text: createValidGeminiJsonPayload() };
+        },
+      },
+    };
+
+    const draft = await parseBriefWithGemini(
+      { text: 'Sampling campaign at Vincom Center', locale: 'vi' },
+      { apiKey: 'test-key', client: flakyClient }
+    );
+
+    assert.equal(attempts, 2);
+    assert.equal(draft.campaign.title, 'Summer Sampling 2026');
+  });
+
+  test('throws AiParseResponseError after one retry when transient upstream errors persist', async () => {
+    let attempts = 0;
+    const failingClient: GeminiClientLike = {
+      models: {
+        async generateContent() {
+          attempts++;
+          throw new Error('ECONNRESET socket hang up');
+        },
+      },
+    };
+
+    await assert.rejects(
+      () =>
+        parseBriefWithGemini(
+          { text: 'Sampling campaign at Vincom Center', locale: 'en' },
+          { apiKey: 'test-key', client: failingClient }
+        ),
+      (err: unknown) => err instanceof AiParseResponseError && err.statusCode === 502
+    );
+
+    assert.equal(attempts, 2);
+  });
+
+  test('normalizes explicit null string/array fields from Gemini into defaults without weakening isRecognizableBrief', async () => {
+    const mockClient: GeminiClientLike = {
+      models: {
+        async generateContent() {
+          return {
+            text: JSON.stringify({
+              isRecognizableBrief: true,
+              campaign: {
+                title: 'Null Safe Brief',
+                brandName: 'BrandX',
+                description: null,
+                companyName: 'CompanyX',
+                companyTaxCode: null,
+                companyAddress: null,
+                companyContactName: null,
+                companyContactEmail: null,
+                companyContactPhone: null,
+                startDate: null,
+                endDate: null,
+              },
+              locations: [
+                {
+                  name: 'Lotte Mart',
+                  address: null,
+                  city: 'TP.HCM',
+                  booths: [{ name: 'Booth A', code: null, description: null }],
+                },
+              ],
+              checklistItems: [
+                {
+                  title: 'Check POSM',
+                  description: null,
+                  category: ChecklistCategory.POSM,
+                  isRequired: true,
+                },
+              ],
+              assumptions: null,
+              missingInfoHints: null,
+            }),
+          };
+        },
+      },
+    };
+
+    const draft = await parseBriefWithGemini(
+      { text: 'Sampling campaign for BrandX at Lotte Mart', locale: 'vi' },
+      { apiKey: 'test-key', client: mockClient }
+    );
+
+    assert.equal(draft.campaign.companyTaxCode, '');
+    assert.equal(draft.campaign.startDate, '');
+    assert.equal(draft.locations[0].address, '');
+    assert.equal(draft.locations[0].booths[0].code, '');
+    assert.deepEqual(draft.assumptions, []);
+    assert.deepEqual(draft.missingInfoHints, []);
+
+    const nullRecognizableClient: GeminiClientLike = {
+      models: {
+        async generateContent() {
+          return { text: createValidGeminiJsonPayload({ isRecognizableBrief: null }) };
+        },
+      },
+    };
+    await assert.rejects(
+      () =>
+        parseBriefWithGemini(
+          { text: 'Sampling campaign for BrandX at Lotte Mart', locale: 'en' },
+          { apiKey: 'test-key', client: nullRecognizableClient }
+        ),
+      (err: unknown) => err instanceof AiParseResponseError && err.statusCode === 502
+    );
+  });
 });
