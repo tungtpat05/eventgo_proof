@@ -240,6 +240,7 @@ Cơ sở dữ liệu của EventGo Proof bao gồm schema, các bảng audit, ph
 16. 20261106000002_decouple_submission_approvers.sql
 17. 20261107000001_evidence_rounds_and_history_tracking.sql
 18. 20261224000001_audit_p0_security_and_activation.sql
+19. 20261225000001_allow_campaign_cascade_delete_in_manager_trigger.sql
 ```
 
 *(Nếu sử dụng Supabase CLI: Chạy lệnh `npx supabase db push` để tự động đồng bộ toàn bộ migration).*

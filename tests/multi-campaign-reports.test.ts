@@ -35,6 +35,8 @@ import {
 import {
   MultiCampaignLockedView,
   MultiCampaignReportView,
+  buildMultiCampaignExportInput,
+  sanitizeEligibleCampaignIds,
 } from '../src/features/reports/components/multi-campaign-report-view';
 import { ReportView } from '../src/features/reports/components/report-view';
 
@@ -718,4 +720,111 @@ test('reports/page.tsx resolves user plan tier and gates getMultiCampaignReportU
   const gateIndex = pageContent.indexOf('canAccessMultiCampaign');
   const multiCallIndex = pageContent.indexOf('getMultiCampaignReportUseCase(');
   assert.ok(gateIndex !== -1 && multiCallIndex > gateIndex, 'getMultiCampaignReportUseCase must be gated by canAccessMultiCampaign');
+});
+
+function isHtmlButtonDisabled(buttonHtml: string): boolean {
+  const withoutClasses = buttonHtml.replace(/class="[^"]*"/g, '');
+  return /\sdisabled(?:=""|(?=\s|>))/.test(withoutClasses);
+}
+
+test('MultiCampaignReportView strips stale/ineligible initialFilters.campaignIds from selection summary & export input, disables btnPrint when empty, and associates campaign picker label', () => {
+  const c1 = makeCampaign({
+    id: 'camp-alpha',
+    title: 'Winter Activation 2026',
+    brandName: 'Brand Alpha',
+    status: CampaignStatus.ACTIVE,
+  });
+  const c2 = makeCampaign({
+    id: 'camp-beta',
+    title: 'Autumn Roadshow 2026',
+    brandName: 'Brand Beta',
+    status: CampaignStatus.COMPLETED,
+  });
+
+  const staleInitialFilters = {
+    brand: 'ALL',
+    status: 'ALL' as const,
+    from: '',
+    to: '',
+    campaignIds: ['camp-alpha', 'stale-deleted-id', 'draft-ineligible-id'],
+  };
+
+  // 1. Sanitization + Export input strips stale/ineligible IDs
+  const sanitized = sanitizeEligibleCampaignIds(staleInitialFilters.campaignIds, [c1, c2]);
+  assert.deepEqual(sanitized, ['camp-alpha']);
+  const exportInput = buildMultiCampaignExportInput(staleInitialFilters, sanitized);
+  assert.deepEqual(exportInput.campaignIds, ['camp-alpha']);
+
+  const allStaleSanitized = sanitizeEligibleCampaignIds(['stale-only-id'], [c1, c2]);
+  assert.deepEqual(allStaleSanitized, []);
+  const allStaleExportInput = buildMultiCampaignExportInput(
+    { ...staleInitialFilters, campaignIds: ['stale-only-id'] },
+    allStaleSanitized
+  );
+  assert.equal(allStaleExportInput.campaignIds, undefined);
+
+  // 2. Selection summary shows 1/2 (not 3/2) and campaign picker label is associated with toggle button
+  const partialReport = buildMultiCampaignAggregateData({
+    eligibleCampaigns: [c1, c2],
+    selectedCampaigns: [c1],
+    locations: [],
+    booths: [],
+    checklistItems: [],
+    submissions: [],
+  });
+
+  const partialHtml = renderWithIntl(
+    'en',
+    React.createElement(MultiCampaignReportView, {
+      report: partialReport,
+      initialFilters: staleInitialFilters,
+      canAccessMultiCampaign: true,
+      singleCampaignId: 'camp-alpha',
+    })
+  );
+
+  assert.ok(partialHtml.includes('1/2 campaigns'), 'Summary must reflect sanitized count 1/2');
+  assert.ok(!partialHtml.includes('3/2 campaigns'), 'Summary must not include stale/ineligible IDs');
+  assert.ok(partialHtml.includes('for="multi-filter-campaigns"'));
+  assert.ok(partialHtml.includes('id="multi-filter-campaigns"'));
+  assert.ok(partialHtml.includes(`aria-label="${enReportsMessages.multi.filterCampaignsLabel}"`));
+
+  // 3. Empty campaignRows disables both Export Excel and Print buttons and hides empty-state on print
+  const emptyFilteredReport = buildMultiCampaignAggregateData({
+    eligibleCampaigns: [c1, c2],
+    selectedCampaigns: [],
+    locations: [],
+    booths: [],
+    checklistItems: [],
+    submissions: [],
+  });
+
+  const emptyHtml = renderWithIntl(
+    'en',
+    React.createElement(MultiCampaignReportView, {
+      report: emptyFilteredReport,
+      initialFilters: {
+        brand: 'Brand Z',
+        status: 'ALL',
+        from: '',
+        to: '',
+        campaignIds: [],
+      },
+      canAccessMultiCampaign: true,
+      singleCampaignId: 'camp-alpha',
+    })
+  );
+
+  const buttons = emptyHtml.match(/<button[\s\S]*?<\/button>/g) ?? [];
+  const printBtn = buttons.find((b) => b.includes(enReportsMessages.multi.btnPrint));
+  const excelBtn = buttons.find((b) => b.includes(enReportsMessages.multi.btnExportExcel));
+
+  assert.ok(printBtn, 'Print button must render');
+  assert.ok(isHtmlButtonDisabled(printBtn), 'Print button must be disabled when campaignRows is empty');
+  assert.ok(excelBtn, 'Export Excel button must render');
+  assert.ok(isHtmlButtonDisabled(excelBtn), 'Export Excel button must be disabled when campaignRows is empty');
+  assert.ok(
+    emptyHtml.includes('print:hidden') && emptyHtml.includes(enReportsMessages.multi.emptyFilteredTitle),
+    'Empty filtered state must render with print:hidden'
+  );
 });

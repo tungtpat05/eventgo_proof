@@ -4,9 +4,12 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import type { MultiCampaignReportResult } from '@/application/use-cases/reports/get-multi-campaign-report';
+import type {
+  MultiCampaignFilterInput,
+  MultiCampaignReportResult,
+} from '@/application/use-cases/reports/get-multi-campaign-report';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { CheckboxControl } from '@/components/ui/checkbox-control';
 import { Input } from '@/components/ui/input';
 import { SelectMenu } from '@/components/ui/select-menu';
@@ -162,16 +165,18 @@ export function MultiCampaignLockedView({
           </ul>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link href="/settings/billing">
-              <Button variant="brand" size="default" className="gap-2">
-                <span>{t('lockedUpgradeCta')}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link
+              href="/settings/billing"
+              className={cn(buttonVariants({ variant: 'brand', size: 'default' }), 'gap-2')}
+            >
+              <span>{t('lockedUpgradeCta')}</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href={singleHref}>
-              <Button variant="outline" size="default">
-                {t('lockedBackToSingle')}
-              </Button>
+            <Link
+              href={singleHref}
+              className={buttonVariants({ variant: 'outline', size: 'default' })}
+            >
+              {t('lockedBackToSingle')}
             </Link>
           </div>
         </div>
@@ -210,6 +215,31 @@ function buildMultiReportHref(filters: MultiCampaignFiltersState): string {
   return `/reports?${params.toString()}`;
 }
 
+export function sanitizeEligibleCampaignIds(
+  campaignIds: string[],
+  eligibleCampaigns: readonly { id: string }[]
+): string[] {
+  const eligibleIdSet = new Set(eligibleCampaigns.map((c) => c.id));
+  return campaignIds.filter((id) => eligibleIdSet.has(id));
+}
+
+export function buildMultiCampaignExportInput(
+  initialFilters: MultiCampaignFiltersState,
+  sanitizedCampaignIds: string[]
+): MultiCampaignFilterInput {
+  return {
+    brandName:
+      initialFilters.brand && initialFilters.brand !== 'ALL'
+        ? initialFilters.brand
+        : undefined,
+    status: initialFilters.status,
+    dateFrom: initialFilters.from || undefined,
+    dateTo: initialFilters.to || undefined,
+    campaignIds:
+      sanitizedCampaignIds.length > 0 ? sanitizedCampaignIds : undefined,
+  };
+}
+
 export interface MultiCampaignReportViewProps {
   report: MultiCampaignReportResult;
   initialFilters: MultiCampaignFiltersState;
@@ -228,9 +258,17 @@ export function MultiCampaignReportView({
   const locale = useLocale();
   const router = useRouter();
 
-  const [draftFilters, setDraftFilters] = useState<MultiCampaignFiltersState>(initialFilters);
+  const sanitizedInitialCampaignIds = useMemo(
+    () => sanitizeEligibleCampaignIds(initialFilters.campaignIds, report.eligibleCampaigns),
+    [initialFilters.campaignIds, report.eligibleCampaigns]
+  );
+
+  const [draftFilters, setDraftFilters] = useState<MultiCampaignFiltersState>(() => ({
+    ...initialFilters,
+    campaignIds: sanitizedInitialCampaignIds,
+  }));
   const [explicitSelection, setExplicitSelection] = useState(
-    initialFilters.campaignIds.length > 0
+    sanitizedInitialCampaignIds.length > 0
   );
   const [campaignsOpen, setCampaignsOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -282,8 +320,17 @@ export function MultiCampaignReportView({
     router.push(buildMultiReportHref(nextFilters));
   };
 
+  const resolveNavigationCampaignIds = () =>
+    explicitSelection && draftFilters.campaignIds.length === 0
+      ? sanitizedInitialCampaignIds
+      : draftFilters.campaignIds;
+
   const handleBrandChange = (brand: string) => {
-    const next: MultiCampaignFiltersState = { ...draftFilters, brand };
+    const next: MultiCampaignFiltersState = {
+      ...draftFilters,
+      brand,
+      campaignIds: resolveNavigationCampaignIds(),
+    };
     setDraftFilters(next);
     navigateWithFilters(next);
   };
@@ -291,7 +338,11 @@ export function MultiCampaignReportView({
   const handleStatusChange = (statusValue: string) => {
     const status: MultiCampaignFiltersState['status'] =
       statusValue === 'ACTIVE' || statusValue === 'COMPLETED' ? statusValue : 'ALL';
-    const next: MultiCampaignFiltersState = { ...draftFilters, status };
+    const next: MultiCampaignFiltersState = {
+      ...draftFilters,
+      status,
+      campaignIds: resolveNavigationCampaignIds(),
+    };
     setDraftFilters(next);
     navigateWithFilters(next);
   };
@@ -380,19 +431,7 @@ export function MultiCampaignReportView({
 
     try {
       const res = await exportMultiCampaignExcelAction(
-        {
-          brandName:
-            initialFilters.brand && initialFilters.brand !== 'ALL'
-              ? initialFilters.brand
-              : undefined,
-          status: initialFilters.status,
-          dateFrom: initialFilters.from || undefined,
-          dateTo: initialFilters.to || undefined,
-          campaignIds:
-            initialFilters.campaignIds.length > 0
-              ? initialFilters.campaignIds
-              : undefined,
-        },
+        buildMultiCampaignExportInput(initialFilters, sanitizedInitialCampaignIds),
         locale
       );
 
@@ -481,7 +520,12 @@ export function MultiCampaignReportView({
               <span>{isExporting ? t('exportingExcel') : t('btnExportExcel')}</span>
             </Button>
 
-            <Button size="sm" onClick={handlePrint} className="gap-1.5 h-9.5">
+            <Button
+              size="sm"
+              onClick={handlePrint}
+              disabled={report.campaignRows.length === 0}
+              className="gap-1.5 h-9.5"
+            >
               <Printer className="h-4 w-4" />
               <span>{t('btnPrint')}</span>
             </Button>
@@ -566,11 +610,16 @@ export function MultiCampaignReportView({
               </div>
 
               <div className="space-y-1 relative">
-                <span className="block text-xs font-semibold text-[var(--cust-muted,#52525b)]">
+                <label
+                  htmlFor="multi-filter-campaigns"
+                  className="block text-xs font-semibold text-[var(--cust-muted,#52525b)]"
+                >
                   {t('filterCampaignsLabel')}
-                </span>
+                </label>
                 <button
+                  id="multi-filter-campaigns"
                   type="button"
+                  aria-label={t('filterCampaignsLabel')}
                   aria-expanded={campaignsOpen}
                   onClick={() => setCampaignsOpen((prev) => !prev)}
                   className="flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-[var(--cust-border-strong,#e4e4e7)] bg-white px-2.5 text-left text-xs text-[var(--cust-fg,#18181b)] hover:bg-[var(--cust-surface-hover,#f8f8fa)] cursor-pointer"
@@ -672,15 +721,15 @@ export function MultiCampaignReportView({
               <span className="font-medium">{exportError.message}</span>
             </div>
             {exportError.requiresUpgrade && (
-              <Link href="/settings/billing" className="self-start sm:self-auto shrink-0">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 text-xs gap-1.5 bg-white border-rose-300 text-rose-900"
-                >
-                  <span>{t('lockedUpgradeCta')}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                href="/settings/billing"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'self-start sm:self-auto shrink-0 h-8 text-xs gap-1.5 bg-white border-rose-300 text-rose-900'
+                )}
+              >
+                <span>{t('lockedUpgradeCta')}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
@@ -689,7 +738,7 @@ export function MultiCampaignReportView({
 
       {/* Empty states vs Printable A4 Summary Document */}
       {report.eligibleCampaigns.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-10 text-center bg-[var(--cust-surface,#ffffff)] space-y-4">
+        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-10 text-center bg-[var(--cust-surface,#ffffff)] space-y-4 print:hidden">
           <div className="space-y-1.5 max-w-md mx-auto">
             <p className="text-sm font-semibold text-[var(--cust-fg,#18181b)]">
               {t('emptyEligibleTitle')}
@@ -698,14 +747,15 @@ export function MultiCampaignReportView({
               {t('emptyEligibleDesc')}
             </p>
           </div>
-          <Link href="/campaigns/managed" className="inline-block">
-            <Button variant="outline" size="sm">
-              {t('emptyEligibleAction')}
-            </Button>
+          <Link
+            href="/campaigns/managed"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            {t('emptyEligibleAction')}
           </Link>
         </div>
       ) : report.campaignRows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-10 text-center bg-[var(--cust-surface,#ffffff)] space-y-4">
+        <div className="rounded-2xl border border-dashed border-[var(--cust-border-strong,#e4e4e7)] p-10 text-center bg-[var(--cust-surface,#ffffff)] space-y-4 print:hidden">
           <div className="space-y-1.5 max-w-md mx-auto">
             <p className="text-sm font-semibold text-[var(--cust-fg,#18181b)]">
               {t('emptyFilteredTitle')}

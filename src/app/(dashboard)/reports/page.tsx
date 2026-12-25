@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
@@ -12,7 +13,7 @@ import { loadSingleCampaignReportData } from '@/application/use-cases/reports/ge
 import { getEffectiveUserPlanTierUseCase } from '@/application/use-cases/subscriptions/plan-entitlement';
 import { PlanFeature, hasPlanFeature } from '@/domain/entities';
 import { SubscriptionPlanTier } from '@/domain/enums';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import {
   MultiCampaignLockedView,
   MultiCampaignReportView,
@@ -71,6 +72,14 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   );
 
   const mode: 'single' | 'multi' = params.mode === 'multi' ? 'multi' : 'single';
+  if (
+    mode === 'single' &&
+    params.campaignId &&
+    managedCampaigns.length > 0 &&
+    !managedCampaigns.some((c) => c.id === params.campaignId)
+  ) {
+    redirect('/reports');
+  }
   const selectedCampaign =
     managedCampaigns.find((c) => c.id === params.campaignId) || managedCampaigns[0] || null;
 
@@ -123,10 +132,11 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           <p className="text-sm font-semibold text-[var(--cust-fg,#18181b)]">{t('empty')}</p>
           <p className="text-xs text-[var(--cust-muted,#52525b)]">{t('emptyHint')}</p>
         </div>
-        <Link href="/campaigns/managed" className="inline-block">
-          <Button variant="outline" size="sm">
-            {t('emptyAction')}
-          </Button>
+        <Link
+          href="/campaigns/managed"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          {t('emptyAction')}
         </Link>
       </div>
     );

@@ -11,7 +11,7 @@ import {
   CampaignMemberHistory,
 } from '@/domain/entities';
 import { CampaignRole, CampaignStatus, CampaignMemberStatus } from '@/domain/enums';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { SelectMenu } from '@/components/ui/select-menu';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
@@ -200,10 +200,14 @@ export function CampaignWorkspace({
             </div>
           </div>
 
-          <Link href={`/campaigns/${campaign.id}/wizard?step=${campaign.wizardStep || 1}`} className="shrink-0">
-            <Button size="sm" variant="brand" className="gap-1.5 text-xs font-semibold">
-              <span>{tCamp('workspace.btnContinueWizard')}</span>
-            </Button>
+          <Link
+            href={`/campaigns/${campaign.id}/wizard?step=${campaign.wizardStep || 1}`}
+            className={cn(
+              buttonVariants({ size: 'sm', variant: 'brand' }),
+              'shrink-0 gap-1.5 text-xs font-semibold'
+            )}
+          >
+            <span>{tCamp('workspace.btnContinueWizard')}</span>
           </Link>
         </div>
       )}
@@ -301,19 +305,19 @@ export function CampaignWorkspace({
                 <span>{isCloning ? tCamp('clone.btnCloning') : tCamp('clone.btnClone')}</span>
               </Button>
             ) : (
-              <Link href="/settings/billing" title={tCamp('clone.lockedTooltip')}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs gap-1.5 text-[var(--cust-muted,#52525b)]"
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>{tCamp('clone.btnClone')}</span>
-                  <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
-                    {tCamp('clone.starterBadge')}
-                  </span>
-                </Button>
+              <Link
+                href="/settings/billing"
+                title={tCamp('clone.lockedTooltip')}
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'h-8 text-xs gap-1.5 text-[var(--cust-muted,#52525b)]'
+                )}
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>{tCamp('clone.btnClone')}</span>
+                <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
+                  {tCamp('clone.starterBadge')}
+                </span>
               </Link>
             )}
           </div>
@@ -408,10 +412,11 @@ export function CampaignWorkspace({
                       {tCamp('workspace.pendingReviewsPrompt', { count: stats.pendingReviewsCount })}
                     </span>
                   </div>
-                  <Link href="/campaigns/approvals" className="shrink-0">
-                    <Button size="sm" className="h-8 text-xs">
-                      {tCamp('workspace.openApprovalQueue')}
-                    </Button>
+                  <Link
+                    href="/campaigns/approvals"
+                    className={cn(buttonVariants({ size: 'sm' }), 'shrink-0 h-8 text-xs')}
+                  >
+                    {tCamp('workspace.openApprovalQueue')}
                   </Link>
                 </div>
               )}
@@ -721,11 +726,12 @@ export function CampaignWorkspace({
             {tCamp('workspace.approvalsTabDesc')}
           </p>
           <div className="pt-1">
-            <Link href="/campaigns/approvals">
-              <Button size="sm" className="text-xs gap-1.5">
-                <span>{tCamp('workspace.btnOpenApprovalsHub')}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
+            <Link
+              href="/campaigns/approvals"
+              className={cn(buttonVariants({ size: 'sm' }), 'text-xs gap-1.5')}
+            >
+              <span>{tCamp('workspace.btnOpenApprovalsHub')}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </div>
         </Card>

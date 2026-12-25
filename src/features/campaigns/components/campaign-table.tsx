@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CampaignWithProgress } from '@/application/use-cases/campaigns/get-managed-campaigns-with-progress';
 import { CampaignStatus } from '@/domain/enums';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { cloneCampaignAction } from '../actions/campaign-wizard-actions';
@@ -192,11 +192,15 @@ export function CampaignTable({
             <span>{cloneError.message}</span>
           </div>
           {cloneError.requiresUpgrade && (
-            <Link href="/settings/billing" className="self-start sm:self-auto shrink-0">
-              <Button size="sm" variant="outline" className="h-7.5 text-xs gap-1 bg-white border-rose-300 text-rose-900 hover:bg-rose-100">
-                <span>{tClone('upgradeCta')}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+            <Link
+              href="/settings/billing"
+              className={cn(
+                buttonVariants({ size: 'sm', variant: 'outline' }),
+                'self-start sm:self-auto shrink-0 h-7.5 text-xs gap-1 bg-white border-rose-300 text-rose-900 hover:bg-rose-100'
+              )}
+            >
+              <span>{tClone('upgradeCta')}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           )}
         </div>
@@ -247,8 +251,8 @@ export function CampaignTable({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                  <div className="min-w-[140px] flex-1 space-y-1">
                     <div className="flex items-center justify-between text-[11px] font-medium">
                       <span className="text-[var(--cust-fg,#18181b)]">
                         {isDraft ? t('setupStep', { step: c.wizardStep || 1 }) : t('operating')}
@@ -267,7 +271,7 @@ export function CampaignTable({
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
                     {!isSystemAdmin &&
                       (canCloneByCampaignId[c.id] ? (
                         <Button
@@ -287,28 +291,30 @@ export function CampaignTable({
                           </span>
                         </Button>
                       ) : (
-                        <Link href="/settings/billing" title={tClone('lockedTooltip')}>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 text-xs gap-1 px-2.5 text-[var(--cust-muted,#52525b)]"
-                          >
-                            <Lock className="h-3.5 w-3.5" />
-                            <span>{tClone('btnClone')}</span>
-                            <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
-                              {tClone('starterBadge')}
-                            </span>
-                          </Button>
+                        <Link
+                          href="/settings/billing"
+                          title={tClone('lockedTooltip')}
+                          className={cn(
+                            buttonVariants({ variant: 'outline', size: 'sm' }),
+                            'h-8 text-xs gap-1 px-2.5 text-[var(--cust-muted,#52525b)]'
+                          )}
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                          <span>{tClone('btnClone')}</span>
+                          <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
+                            {tClone('starterBadge')}
+                          </span>
                         </Link>
                       ))}
                     <Link
                       href={isDraft ? `/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}` : `/campaigns/${c.id}`}
-                      className="shrink-0"
+                      className={cn(
+                        buttonVariants({ variant: isDraft ? 'default' : 'outline', size: 'sm' }),
+                        'shrink-0 h-8 text-xs gap-1'
+                      )}
                     >
-                      <Button variant={isDraft ? 'default' : 'outline'} size="sm" className="h-8 text-xs gap-1">
-                        <span>{isDraft ? t('btnContinueStep', { step: c.wizardStep || 1 }) : t('btnOpenWorkspace')}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Button>
+                      <span>{isDraft ? t('btnContinueStep', { step: c.wizardStep || 1 }) : t('btnOpenWorkspace')}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>
@@ -450,33 +456,42 @@ export function CampaignTable({
                               </span>
                             </Button>
                           ) : (
-                            <Link href="/settings/billing" title={tClone('lockedTooltip')}>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-xs h-8 gap-1 px-2.5 text-[var(--cust-muted,#52525b)]"
-                              >
-                                <Lock className="h-3.5 w-3.5" />
-                                <span>{tClone('btnClone')}</span>
-                                <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
-                                  {tClone('starterBadge')}
-                                </span>
-                              </Button>
+                            <Link
+                              href="/settings/billing"
+                              title={tClone('lockedTooltip')}
+                              className={cn(
+                                buttonVariants({ variant: 'outline', size: 'sm' }),
+                                'text-xs h-8 gap-1 px-2.5 text-[var(--cust-muted,#52525b)]'
+                              )}
+                            >
+                              <Lock className="h-3.5 w-3.5" />
+                              <span>{tClone('btnClone')}</span>
+                              <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
+                                {tClone('starterBadge')}
+                              </span>
                             </Link>
                           ))}
                         {isDraft ? (
-                          <Link href={`/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}`}>
-                            <Button size="sm" className="text-xs h-8 gap-1 px-2.5">
-                              {t('btnContinueStep', { step: c.wizardStep || 1 })}
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Button>
+                          <Link
+                            href={`/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}`}
+                            className={cn(
+                              buttonVariants({ size: 'sm' }),
+                              'text-xs h-8 gap-1 px-2.5'
+                            )}
+                          >
+                            {t('btnContinueStep', { step: c.wizardStep || 1 })}
+                            <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         ) : (
-                          <Link href={`/campaigns/${c.id}`}>
-                            <Button variant="outline" size="sm" className="text-xs h-8 gap-1 px-2.5">
-                              {t('btnOpenWorkspace')}
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Button>
+                          <Link
+                            href={`/campaigns/${c.id}`}
+                            className={cn(
+                              buttonVariants({ variant: 'outline', size: 'sm' }),
+                              'text-xs h-8 gap-1 px-2.5'
+                            )}
+                          >
+                            {t('btnOpenWorkspace')}
+                            <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         )}
                       </div>

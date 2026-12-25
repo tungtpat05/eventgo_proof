@@ -7,10 +7,10 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Campaign, Location } from '@/domain/entities';
 import { SubmissionStatus } from '@/domain/enums';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { SelectMenu } from '@/components/ui/select-menu';
 import { ProductMark } from '@/components/product-brand/product-brand';
-import { formatDate, formatDateTime } from '@/lib/utils';
+import { cn, formatDate, formatDateTime } from '@/lib/utils';
 import {
   getChecklistCategoryLabel,
   getSubmissionStatusLabel,
@@ -228,7 +228,9 @@ export function ReportView({
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      window.URL.revokeObjectURL(url);
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
     } catch {
       setExportError({
         message: t('exportErrorGeneric'),
@@ -324,11 +326,15 @@ export function ReportView({
                 <p className="text-amber-800">{t('upgradeBannerDesc')}</p>
               </div>
             </div>
-            <Link href="/settings/billing" className="self-start sm:self-auto shrink-0">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 bg-white border-amber-300 text-amber-950 hover:bg-amber-100/70">
-                <span>{t('upgradeCta')}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+            <Link
+              href="/settings/billing"
+              className={cn(
+                buttonVariants({ size: 'sm', variant: 'outline' }),
+                'self-start sm:self-auto shrink-0 h-8 text-xs gap-1.5 bg-white border-amber-300 text-amber-950 hover:bg-amber-100/70'
+              )}
+            >
+              <span>{t('upgradeCta')}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         )}
@@ -344,11 +350,15 @@ export function ReportView({
               <span className="font-medium">{exportError.message}</span>
             </div>
             {exportError.requiresUpgrade && (
-              <Link href="/settings/billing" className="self-start sm:self-auto shrink-0">
-                <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 bg-white border-rose-300 text-rose-900">
-                  <span>{t('upgradeCta')}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                href="/settings/billing"
+                className={cn(
+                  buttonVariants({ size: 'sm', variant: 'outline' }),
+                  'self-start sm:self-auto shrink-0 h-8 text-xs gap-1.5 bg-white border-rose-300 text-rose-900'
+                )}
+              >
+                <span>{t('upgradeCta')}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
