@@ -61,7 +61,9 @@
     "benefitsHeading": "Benefits of {name}:",
     "benefitMaxCampaigns": "• Max {count, plural, one{# simultaneous campaign} other{# simultaneous campaigns}}",
     "benefitGps": "• Standard GPS & Timestamp tagging",
-    "benefitReport": "• Excel / PDF report export"
+    "benefitReportBase": "• Preset checklist templates & A4 PDF print report",
+    "benefitExcelAndClone": "• Excel 2-sheet report export & clone campaign",
+    "benefitMultiCampaign": "• Multi-campaign aggregate reports"
   },
   "payosModal": {
     "title": "Payment for {plan}",

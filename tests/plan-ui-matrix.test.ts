@@ -18,6 +18,9 @@ import {
   type AdminPlansViewProps,
 } from '../src/features/admin/components/admin-plans-view';
 import { BillingPlanGrid } from '../src/features/subscriptions/components/billing-plan-grid';
+import { BillingQuotaCard } from '../src/features/subscriptions/components/billing-quota-card';
+import { type UserSubscriptionSummary } from '../src/application/use-cases/subscriptions/subscription-summary';
+import { SubscriptionStatus } from '../src/domain/enums';
 import { buildMarketingPricingCards } from '../src/features/marketing/lib/pricing-cards';
 
 const viCommonMessages = JSON.parse(
@@ -122,6 +125,51 @@ function renderBillingGrid(locale: 'vi' | 'en'): string {
         isCurrentSubActive: true,
         onSelectPlan: () => {},
       })
+    )
+  );
+}
+
+function renderBillingQuotaCard(
+  locale: 'vi' | 'en',
+  tier: SubscriptionPlanTier
+): string {
+  const messages = locale === 'en' ? { billing: enBillingMessages } : { billing: viBillingMessages };
+  const Provider = NextIntlClientProvider as unknown as React.ComponentType<{
+    locale: string;
+    timeZone: string;
+    messages: typeof messages;
+    children?: React.ReactNode;
+  }>;
+
+  const planConfig = { ...PLAN_CONFIGS[tier] };
+  const summary: UserSubscriptionSummary = {
+    subscription:
+      tier === SubscriptionPlanTier.FREE
+        ? null
+        : {
+            id: `sub-${tier}`,
+            userId: 'user-1',
+            plan: tier,
+            status: SubscriptionStatus.ACTIVE,
+            startedAt: new Date('2026-01-01T00:00:00Z'),
+            expiresAt: new Date('2026-02-01T00:00:00Z'),
+            createdAt: new Date('2026-01-01T00:00:00Z'),
+            updatedAt: new Date('2026-01-01T00:00:00Z'),
+          },
+    planConfig,
+    activeCampaignCount: 1,
+    remainingCampaignSlots: planConfig.maxActiveCampaigns - 1,
+    daysRemaining: tier === SubscriptionPlanTier.FREE ? null : 20,
+    isExpiringSoon: false,
+    isExpired: false,
+    canCreateCampaign: true,
+  };
+
+  return renderToStaticMarkup(
+    React.createElement(
+      Provider,
+      { locale, timeZone: 'Asia/Ho_Chi_Minh', messages },
+      React.createElement(BillingQuotaCard, { summary })
     )
   );
 }
@@ -267,5 +315,32 @@ test('buildMarketingPricingCards aligns STARTER vs PRO feature bullets with PLAN
         `Marketing card ${card.tier} (${locale}) must not mention booth`
       );
     }
+  }
+});
+
+test('BillingQuotaCard renders tier-specific benefits aligned with PLAN_CAPABILITIES in vi and en', () => {
+  for (const locale of ['vi', 'en'] as const) {
+    const msgs = locale === 'en' ? enBillingMessages.quota : viBillingMessages.quota;
+
+    const freeHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.FREE).replaceAll('&amp;', '&');
+    assert.ok(freeHtml.includes(msgs.benefitReportBase), `FREE (${locale}) must render base A4 PDF & preset templates benefit`);
+    assert.ok(!freeHtml.includes('Excel'), `FREE (${locale}) must not mention Excel`);
+    assert.ok(
+      !freeHtml.includes(locale === 'en' ? 'Multi-campaign' : 'đa chiến dịch'),
+      `FREE (${locale}) must not mention multi-campaign`
+    );
+
+    const starterHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.STARTER).replaceAll('&amp;', '&');
+    assert.ok(starterHtml.includes(msgs.benefitReportBase), `STARTER (${locale}) must render base A4 PDF & preset templates benefit`);
+    assert.ok(starterHtml.includes(msgs.benefitExcelAndClone), `STARTER (${locale}) must render Excel 2-sheet & Clone benefit`);
+    assert.ok(
+      !starterHtml.includes(locale === 'en' ? 'Multi-campaign' : 'đa chiến dịch'),
+      `STARTER (${locale}) must not mention multi-campaign`
+    );
+
+    const proHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.PRO).replaceAll('&amp;', '&');
+    assert.ok(proHtml.includes(msgs.benefitReportBase), `PRO (${locale}) must render base A4 PDF & preset templates benefit`);
+    assert.ok(proHtml.includes(msgs.benefitExcelAndClone), `PRO (${locale}) must render Excel 2-sheet & Clone benefit`);
+    assert.ok(proHtml.includes(msgs.benefitMultiCampaign), `PRO (${locale}) must render Multi-campaign aggregate benefit`);
   }
 });

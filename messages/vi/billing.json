@@ -61,7 +61,9 @@
     "benefitsHeading": "Quyền lợi gói {name}:",
     "benefitMaxCampaigns": "• Tối đa {count, plural, other{# chiến dịch đồng thời}}",
     "benefitGps": "• Định vị GPS & Timestamp chuẩn",
-    "benefitReport": "• Xuất báo cáo Excel / PDF"
+    "benefitReportBase": "• Mẫu checklist dựng sẵn & in báo cáo PDF A4",
+    "benefitExcelAndClone": "• Xuất báo cáo Excel 2 sheet & nhân bản chiến dịch",
+    "benefitMultiCampaign": "• Báo cáo tổng hợp đa chiến dịch"
   },
   "payosModal": {
     "title": "Thanh toán {plan}",

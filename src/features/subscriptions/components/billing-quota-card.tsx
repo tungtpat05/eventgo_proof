@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { UserSubscriptionSummary } from '../actions/subscription-actions';
+import { PlanFeature, hasPlanFeature } from '@/domain/entities';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, AlertTriangle, Clock, Layers } from 'lucide-react';
@@ -25,6 +26,13 @@ export function BillingQuotaCard({ summary }: BillingQuotaCardProps) {
   const isExpired = summary.isExpired;
   const planTier = summary.planConfig.tier;
   const localizedPlanName = planTier ? tBilling(`tiers.${planTier}.name`) : summary.planConfig.name;
+  const hasReportBase =
+    hasPlanFeature(planTier, PlanFeature.PRESET_TEMPLATES) &&
+    hasPlanFeature(planTier, PlanFeature.PRINT_PDF_REPORT);
+  const hasExcelAndClone =
+    hasPlanFeature(planTier, PlanFeature.EXCEL_2SHEET_EXPORT) &&
+    hasPlanFeature(planTier, PlanFeature.CLONE_CAMPAIGN);
+  const hasMultiCampaign = hasPlanFeature(planTier, PlanFeature.MULTI_CAMPAIGN_REPORT);
 
   return (
     <Card className="border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)] rounded-2xl overflow-hidden">
@@ -132,7 +140,9 @@ export function BillingQuotaCard({ summary }: BillingQuotaCardProps) {
             <div className="grid grid-cols-1 gap-1.5 text-[var(--cust-muted,#52525b)]">
               <span>{t('benefitMaxCampaigns', { count: maxAllowed })}</span>
               <span>{t('benefitGps')}</span>
-              <span>{t('benefitReport')}</span>
+              {hasReportBase && <span>{t('benefitReportBase')}</span>}
+              {hasExcelAndClone && <span>{t('benefitExcelAndClone')}</span>}
+              {hasMultiCampaign && <span>{t('benefitMultiCampaign')}</span>}
             </div>
           </div>
         </div>
