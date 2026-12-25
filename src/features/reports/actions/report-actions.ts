@@ -373,7 +373,7 @@ export async function exportMultiCampaignExcelWithDeps(
       const managedById = new Map(managedCampaigns.map((c) => [c.id, c]));
       for (const requestedId of parsedFilters.campaignIds) {
         const campaign = managedById.get(requestedId);
-        if (!campaign) {
+        if (!campaign || campaign.currentUserRole !== CampaignRole.MANAGER) {
           return {
             success: false,
             errorCode: 'ERR_FORBIDDEN',

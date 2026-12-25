@@ -69,13 +69,19 @@ const TEST_MULTI_EXCEL_LABELS: MultiCampaignExcelLabels = {
   },
 };
 
-test('filterEligibleMultiCampaigns excludes DRAFT/ARCHIVED and keeps ACTIVE + COMPLETED self-created & co-managed MANAGER campaigns', () => {
+test('filterEligibleMultiCampaigns excludes DRAFT/ARCHIVED, missing currentUserRole, and non-MANAGER roles while keeping ACTIVE + COMPLETED MANAGER campaigns', () => {
+  const missingRoleCampaign: Campaign = {
+    ...makeCampaign({ id: 'camp-missing-role', status: CampaignStatus.ACTIVE }),
+    currentUserRole: undefined as unknown as CampaignRole,
+  };
   const campaigns: Campaign[] = [
-    makeCampaign({ id: 'camp-active-own', status: CampaignStatus.ACTIVE, createdBy: 'user-1' }),
-    makeCampaign({ id: 'camp-completed-comanaged', status: CampaignStatus.COMPLETED, createdBy: 'other-owner' }),
-    makeCampaign({ id: 'camp-draft', status: CampaignStatus.DRAFT }),
-    makeCampaign({ id: 'camp-archived', status: CampaignStatus.ARCHIVED }),
+    makeCampaign({ id: 'camp-active-own', status: CampaignStatus.ACTIVE, createdBy: 'user-1', currentUserRole: CampaignRole.MANAGER }),
+    makeCampaign({ id: 'camp-completed-comanaged', status: CampaignStatus.COMPLETED, createdBy: 'other-owner', currentUserRole: CampaignRole.MANAGER }),
+    makeCampaign({ id: 'camp-draft', status: CampaignStatus.DRAFT, currentUserRole: CampaignRole.MANAGER }),
+    makeCampaign({ id: 'camp-archived', status: CampaignStatus.ARCHIVED, currentUserRole: CampaignRole.MANAGER }),
     makeCampaign({ id: 'camp-supervisor', status: CampaignStatus.ACTIVE, currentUserRole: CampaignRole.SUPERVISOR }),
+    makeCampaign({ id: 'camp-approver', status: CampaignStatus.ACTIVE, currentUserRole: CampaignRole.APPROVER }),
+    missingRoleCampaign,
   ];
 
   const eligible = filterEligibleMultiCampaigns(campaigns);
@@ -436,6 +442,37 @@ test('exportMultiCampaignExcelWithDeps rejects requests containing unauthorized 
   assert.equal(draftRes.success, false);
   assert.equal(draftRes.errorCode, 'ERR_INVALID_INPUT');
   assert.equal(draftCalls.some((c) => c.startsWith('loadMultiCampaignReport')), false);
+});
+
+test('exportMultiCampaignExcelWithDeps rejects campaigns missing currentUserRole or with non-MANAGER role with ERR_FORBIDDEN', async () => {
+  const missingRoleCamp: Campaign = {
+    ...makeCampaign({ id: 'camp-missing-role', status: CampaignStatus.ACTIVE }),
+    currentUserRole: undefined as unknown as CampaignRole,
+  };
+  const supervisorCamp = makeCampaign({
+    id: 'camp-supervisor',
+    status: CampaignStatus.ACTIVE,
+    currentUserRole: CampaignRole.SUPERVISOR,
+  });
+  const approverCamp = makeCampaign({
+    id: 'camp-approver',
+    status: CampaignStatus.COMPLETED,
+    currentUserRole: CampaignRole.APPROVER,
+  });
+
+  for (const targetId of ['camp-missing-role', 'camp-supervisor', 'camp-approver']) {
+    const { deps, calls } = createMultiExportDeps({
+      getManagedCampaigns: async () => [missingRoleCamp, supervisorCamp, approverCamp],
+    });
+    const res = await exportMultiCampaignExcelWithDeps(
+      { campaignIds: [targetId] },
+      'en',
+      deps
+    );
+    assert.equal(res.success, false);
+    assert.equal(res.errorCode, 'ERR_FORBIDDEN');
+    assert.equal(calls.some((c) => c.startsWith('loadMultiCampaignReport')), false);
+  }
 });
 
 test('exportMultiCampaignExcelWithDeps succeeds for PRO user over authorized ACTIVE + COMPLETED campaigns', async () => {

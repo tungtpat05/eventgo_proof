@@ -153,8 +153,7 @@ function parseFilterBoundaryMs(
 }
 
 function isEligibleCampaignRecord(campaign: Campaign): boolean {
-  const isManager =
-    !campaign.currentUserRole || campaign.currentUserRole === CampaignRole.MANAGER;
+  const isManager = campaign.currentUserRole === CampaignRole.MANAGER;
   const isEligibleStatus =
     campaign.status === CampaignStatus.ACTIVE ||
     campaign.status === CampaignStatus.COMPLETED;
