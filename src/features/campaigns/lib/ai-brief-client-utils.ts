@@ -130,6 +130,20 @@ function canvasToBlob(
   });
 }
 
+export interface CompressImageResult {
+  file: File;
+  compressed: boolean;
+}
+
+export interface CompressImageDeps {
+  loadImage?: (file: File) => Promise<{ img: HTMLImageElement; cleanup: () => void }>;
+  createCanvas?: () => HTMLCanvasElement;
+}
+
+export type BriefImageCompressFn = (
+  file: File
+) => Promise<File | CompressImageResult>;
+
 /**
  * Compresses large images (> 2.5 MB) client-side via HTML5 Canvas to stay cleanly
  * under the 4 MB server ceiling (targeting <= 3.5 MB) and outputs valid JPEG bytes.
@@ -140,23 +154,26 @@ export async function compressImageFileForBrief(
     thresholdBytes?: number;
     targetBytes?: number;
     maxBytes?: number;
-  }
-): Promise<File> {
+  },
+  deps?: CompressImageDeps
+): Promise<CompressImageResult> {
   const thresholdBytes = options?.thresholdBytes ?? IMAGE_COMPRESS_THRESHOLD_BYTES;
   const targetBytes = options?.targetBytes ?? IMAGE_COMPRESS_TARGET_BYTES;
   const maxBytes = options?.maxBytes ?? MAX_AI_BRIEF_FILE_BYTES;
 
   if (file.size <= thresholdBytes) {
-    return file;
+    return { file, compressed: false };
   }
 
-  const { img, cleanup } = await loadImageElementFromFile(file);
+  const loadImage = deps?.loadImage ?? loadImageElementFromFile;
+  const createCanvas = deps?.createCanvas ?? (() => document.createElement('canvas'));
+  const { img, cleanup } = await loadImage(file);
 
   try {
-    const canvas = document.createElement('canvas');
+    const canvas = createCanvas();
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      throw new Error('Canvas 2D context unavailable');
+      throw new Error('CANVAS_COMPRESS_FAILED');
     }
 
     const maxDimensions = [2000, 1600, 1280, 960];
@@ -192,26 +209,38 @@ export async function compressImageFileForBrief(
         }
 
         if (blob.size <= targetBytes) {
-          return new File([blob], buildCompressedImageFilename(file.name), {
-            type: 'image/jpeg',
-            lastModified: Date.now(),
-          });
+          if (blob.size >= file.size && file.size <= maxBytes) {
+            return { file, compressed: false };
+          }
+          return {
+            file: new File([blob], buildCompressedImageFilename(file.name), {
+              type: 'image/jpeg',
+              lastModified: Date.now(),
+            }),
+            compressed: true,
+          };
         }
       }
     }
 
-    if (!bestBlob || bestBlob.size > maxBytes) {
-      return new File(
-        [bestBlob ?? file],
-        buildCompressedImageFilename(file.name),
-        { type: bestBlob ? 'image/jpeg' : file.type, lastModified: Date.now() }
-      );
+    if (!bestBlob) {
+      if (file.size <= maxBytes) {
+        return { file, compressed: false };
+      }
+      throw new Error('CANVAS_COMPRESS_FAILED');
     }
 
-    return new File([bestBlob], buildCompressedImageFilename(file.name), {
-      type: 'image/jpeg',
-      lastModified: Date.now(),
-    });
+    if (bestBlob.size >= file.size && file.size <= maxBytes) {
+      return { file, compressed: false };
+    }
+
+    return {
+      file: new File([bestBlob], buildCompressedImageFilename(file.name), {
+        type: 'image/jpeg',
+        lastModified: Date.now(),
+      }),
+      compressed: true,
+    };
   } finally {
     cleanup();
   }
@@ -219,7 +248,7 @@ export async function compressImageFileForBrief(
 
 export async function prepareBriefFileForUpload(
   file: File,
-  compressFn: (f: File) => Promise<File> = compressImageFileForBrief
+  compressFn: BriefImageCompressFn = compressImageFileForBrief
 ): Promise<PreparedBriefFileResult> {
   const preflight = validateRawBriefFilePreflight(file);
   if (!preflight.ok) {
@@ -227,26 +256,38 @@ export async function prepareBriefFileForUpload(
   }
 
   if (preflight.kind === 'image' && preflight.needsCompression) {
-    let compressed: File;
+    let rawResult: File | CompressImageResult;
     try {
-      compressed = await compressFn(file);
+      rawResult = await compressFn(file);
     } catch {
       return { ok: false, errorKey: 'errImageCompressFailed' };
     }
 
-    if (compressed.size <= 0) {
+    const outputFile = rawResult instanceof File ? rawResult : rawResult.file;
+    const wasCompressed = rawResult instanceof File ? outputFile !== file : rawResult.compressed;
+
+    if (outputFile.size <= 0) {
       return { ok: false, errorKey: 'errImageCompressFailed' };
     }
-    if (compressed.size > MAX_AI_BRIEF_FILE_BYTES) {
+    if (outputFile.size >= file.size && file.size <= MAX_AI_BRIEF_FILE_BYTES) {
+      return {
+        ok: true,
+        file,
+        wasCompressed: false,
+        originalSizeBytes: file.size,
+        finalSizeBytes: file.size,
+      };
+    }
+    if (outputFile.size > MAX_AI_BRIEF_FILE_BYTES) {
       return { ok: false, errorKey: 'errFileTooLarge' };
     }
 
     return {
       ok: true,
-      file: compressed,
-      wasCompressed: true,
+      file: outputFile,
+      wasCompressed,
       originalSizeBytes: file.size,
-      finalSizeBytes: compressed.size,
+      finalSizeBytes: outputFile.size,
     };
   }
 
@@ -263,6 +304,9 @@ export type DraftMissingSummaryCode =
   | 'campaignTitle'
   | 'brandName'
   | 'companyName'
+  | 'companyTaxCode'
+  | 'companyContactName'
+  | 'companyContactPhone'
   | 'startDate'
   | 'endDate'
   | 'endBeforeStart'
@@ -273,6 +317,7 @@ export type DraftMissingSummaryCode =
   | 'locationCity'
   | 'locationNoBooths'
   | 'boothName'
+  | 'boothCode'
   | 'noChecklistItems'
   | 'checklistTitle';
 
@@ -281,7 +326,10 @@ export interface DraftFieldErrors {
     title?: 'minLength';
     brandName?: 'minLength';
     companyName?: 'minLength';
+    companyTaxCode?: 'maxLength';
+    companyContactName?: 'maxLength';
     companyContactEmail?: 'invalidEmail';
+    companyContactPhone?: 'maxLength';
     startDate?: 'invalidDate';
     endDate?: 'invalidDate' | 'endBeforeStart';
   };
@@ -294,7 +342,7 @@ export interface DraftFieldErrors {
       address?: 'required';
       city?: 'required';
       noBooths?: boolean;
-      booths: Record<string, { name?: 'required' }>;
+      booths: Record<string, { name?: 'required'; code?: 'maxLength' }>;
     }
   >;
   checklistItems: Record<string, { title?: 'required' }>;
@@ -321,6 +369,9 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
   const title = draft.campaign.title.trim();
   const brandName = draft.campaign.brandName.trim();
   const companyName = draft.campaign.companyName.trim();
+  const companyTaxCode = draft.campaign.companyTaxCode.trim();
+  const companyContactName = draft.campaign.companyContactName.trim();
+  const companyContactPhone = draft.campaign.companyContactPhone.trim();
   const startDate = draft.campaign.startDate.trim();
   const endDate = draft.campaign.endDate.trim();
   const contactEmail = draft.campaign.companyContactEmail.trim();
@@ -350,12 +401,27 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
   }
 
   let hasMissingCompanyDetails = false;
+  if (companyTaxCode.length > 100) {
+    errors.campaign.companyTaxCode = 'maxLength';
+    summarySet.add('companyTaxCode');
+    hasMissingCompanyDetails = true;
+  }
+  if (companyContactName.length > 255) {
+    errors.campaign.companyContactName = 'maxLength';
+    summarySet.add('companyContactName');
+    hasMissingCompanyDetails = true;
+  }
   if (
     contactEmail.length > 255 ||
     (contactEmail !== '' && !emailCheckSchema.safeParse(contactEmail).success)
   ) {
     errors.campaign.companyContactEmail = 'invalidEmail';
     summarySet.add('contactEmail');
+    hasMissingCompanyDetails = true;
+  }
+  if (companyContactPhone.length > 50) {
+    errors.campaign.companyContactPhone = 'maxLength';
+    summarySet.add('companyContactPhone');
     hasMissingCompanyDetails = true;
   }
 
@@ -382,9 +448,17 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
         summarySet.add('locationNoBooths');
       } else {
         for (const booth of loc.booths) {
+          const boothErr: { name?: 'required'; code?: 'maxLength' } = {};
           if (booth.name.trim().length < 1 || booth.name.trim().length > 255) {
-            locErr.booths[booth.tempId] = { name: 'required' };
+            boothErr.name = 'required';
             summarySet.add('boothName');
+          }
+          if (booth.code.trim().length > 100) {
+            boothErr.code = 'maxLength';
+            summarySet.add('boothCode');
+          }
+          if (boothErr.name || boothErr.code) {
+            locErr.booths[booth.tempId] = boothErr;
           }
         }
       }

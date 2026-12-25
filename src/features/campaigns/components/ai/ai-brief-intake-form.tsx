@@ -53,6 +53,7 @@ export function AiBriefIntakeForm({
   const t = useTranslations('campaigns.aiBuilder.intake');
   const tSamples = useTranslations('campaigns.aiBuilder.samples');
   const locale = useLocale();
+  const numberLocale = locale === 'en' ? 'en-US' : 'vi-VN';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [attachedFile, setAttachedFile] = useState<AttachedBriefFile | null>(null);
@@ -124,7 +125,7 @@ export function AiBriefIntakeForm({
 
     if (trimmed.length > MAX_AI_BRIEF_TEXT_CHARS) {
       setErrorState({
-        message: t('errTextTooLong', { max: MAX_AI_BRIEF_TEXT_CHARS.toLocaleString() }),
+        message: t('errTextTooLong', { max: MAX_AI_BRIEF_TEXT_CHARS.toLocaleString(numberLocale) }),
       });
       return;
     }
@@ -218,8 +219,8 @@ export function AiBriefIntakeForm({
               </label>
               <span className="text-[11px] font-medium text-[var(--cust-muted,#52525b)] tabular-nums">
                 {t('textHint', {
-                  count: briefText.length.toLocaleString(),
-                  max: MAX_AI_BRIEF_TEXT_CHARS.toLocaleString(),
+                  count: briefText.length.toLocaleString(numberLocale),
+                  max: MAX_AI_BRIEF_TEXT_CHARS.toLocaleString(numberLocale),
                 })}
               </span>
             </div>

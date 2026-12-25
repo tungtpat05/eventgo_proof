@@ -18,6 +18,7 @@ import {
   AI_BRIEF_SAMPLE_SCENARIOS,
   IMAGE_COMPRESS_THRESHOLD_BYTES,
   buildCompressedImageFilename,
+  compressImageFileForBrief,
   prepareBriefFileForUpload,
   shouldAutoExpandCompanyDetails,
   validateDraftForSubmission,
@@ -193,6 +194,25 @@ describe('AI Brief client utilities & validation', () => {
     assert.equal(reversedDates.errors.campaign.endDate, 'endBeforeStart');
     assert.equal(reversedDates.errors.campaign.companyContactEmail, 'invalidEmail');
     assert.equal(reversedDates.hasMissingCompanyDetails, true);
+
+    const maxOverflowDraft = createValidDraft();
+    maxOverflowDraft.campaign.companyTaxCode = '9'.repeat(101);
+    maxOverflowDraft.campaign.companyContactName = 'N'.repeat(256);
+    maxOverflowDraft.campaign.companyContactPhone = '0'.repeat(51);
+    maxOverflowDraft.locations[0].booths[0].code = 'B'.repeat(101);
+
+    const maxOverflow = validateDraftForSubmission(maxOverflowDraft);
+    assert.equal(maxOverflow.isValid, false);
+    assert.equal(maxOverflow.zodResult.success, false);
+    assert.equal(maxOverflow.hasMissingCompanyDetails, true);
+    assert.equal(maxOverflow.errors.campaign.companyTaxCode, 'maxLength');
+    assert.equal(maxOverflow.errors.campaign.companyContactName, 'maxLength');
+    assert.equal(maxOverflow.errors.campaign.companyContactPhone, 'maxLength');
+    assert.equal(maxOverflow.errors.locations['loc-1'].booths['booth-1'].code, 'maxLength');
+    assert.ok(maxOverflow.missingSummaryCodes.includes('companyTaxCode'));
+    assert.ok(maxOverflow.missingSummaryCodes.includes('companyContactName'));
+    assert.ok(maxOverflow.missingSummaryCodes.includes('companyContactPhone'));
+    assert.ok(maxOverflow.missingSummaryCodes.includes('boothCode'));
   });
 
   test('shouldAutoExpandCompanyDetails expands when AI populated contact/legal fields or flagged missing info', () => {
@@ -266,12 +286,77 @@ describe('AI Brief client utilities & validation', () => {
       assert.equal(compressedResult.file.type, 'image/jpeg');
     }
 
-    const stillTooLarge = await prepareBriefFileForUpload(heavyPng, async () => {
-      return new File([new Uint8Array(MAX_AI_BRIEF_FILE_BYTES + 10)], 'board-photo.jpg', {
+    const hugeOver4MbPng = new File(
+      [new Uint8Array(MAX_AI_BRIEF_FILE_BYTES + 500_000)],
+      'huge-board.png',
+      { type: 'image/png' }
+    );
+    const stillTooLarge = await prepareBriefFileForUpload(hugeOver4MbPng, async () => {
+      return new File([new Uint8Array(MAX_AI_BRIEF_FILE_BYTES + 10)], 'huge-board.jpg', {
         type: 'image/jpeg',
       });
     });
     assert.deepEqual(stillTooLarge, { ok: false, errorKey: 'errFileTooLarge' });
+
+    // If compressed result is larger than original while original <= 4 MB, keep original untouched
+    const moderatePng = new File(
+      [new Uint8Array(IMAGE_COMPRESS_THRESHOLD_BYTES + 2048)],
+      'moderate.png',
+      { type: 'image/png' }
+    );
+    const inflatedResult = await prepareBriefFileForUpload(moderatePng, async () => {
+      return new File([new Uint8Array(moderatePng.size + 50_000)], 'moderate.jpg', {
+        type: 'image/jpeg',
+      });
+    });
+    assert.equal(inflatedResult.ok, true);
+    if (inflatedResult.ok) {
+      assert.equal(inflatedResult.wasCompressed, false);
+      assert.equal(inflatedResult.file, moderatePng);
+      assert.equal(inflatedResult.file.name, 'moderate.png');
+      assert.equal(inflatedResult.file.type, 'image/png');
+    }
+
+    // When Canvas toBlob returns null: <= 4 MB keeps original file untouched; > 4 MB fails cleanly
+    const nullBlobMockDeps = {
+      loadImage: async () => ({
+        img: { naturalWidth: 1200, naturalHeight: 900, width: 1200, height: 900 } as HTMLImageElement,
+        cleanup: () => {},
+      }),
+      createCanvas: () =>
+        ({
+          width: 0,
+          height: 0,
+          getContext: () =>
+            ({
+              fillStyle: '#ffffff',
+              fillRect: () => {},
+              drawImage: () => {},
+            }) as unknown as CanvasRenderingContext2D,
+          toBlob: (cb: BlobCallback) => cb(null),
+        }) as unknown as HTMLCanvasElement,
+    };
+
+    const underCeilingResult = await compressImageFileForBrief(moderatePng, undefined, nullBlobMockDeps);
+    assert.equal(underCeilingResult.compressed, false);
+    assert.equal(underCeilingResult.file, moderatePng);
+    assert.equal(underCeilingResult.file.name, 'moderate.png');
+    assert.equal(underCeilingResult.file.type, 'image/png');
+
+    const overCeilingPng = new File(
+      [new Uint8Array(MAX_AI_BRIEF_FILE_BYTES + 4096)],
+      'oversized.png',
+      { type: 'image/png' }
+    );
+    await assert.rejects(
+      () => compressImageFileForBrief(overCeilingPng, undefined, nullBlobMockDeps),
+      /CANVAS_COMPRESS_FAILED/
+    );
+
+    const overCeilingPrepared = await prepareBriefFileForUpload(overCeilingPng, (f) =>
+      compressImageFileForBrief(f, undefined, nullBlobMockDeps)
+    );
+    assert.deepEqual(overCeilingPrepared, { ok: false, errorKey: 'errImageCompressFailed' });
   });
 
   test('sample scenarios define 3 scenarios without 1-click jargon', () => {
@@ -331,7 +416,7 @@ describe('AI Brief Builder UI components (SSR VI & EN)', () => {
       const html = renderWithIntl(
         locale,
         React.createElement(AiBriefIntakeForm, {
-          briefText: '',
+          briefText: 'a'.repeat(1234),
           onBriefTextChange: () => {},
           onDraftParsed: () => {},
         })
@@ -342,6 +427,12 @@ describe('AI Brief Builder UI components (SSR VI & EN)', () => {
           ? '/templates/EventGo_Event_Brief_Template_EN.docx'
           : '/templates/EventGo_Event_Brief_Template_VI.docx';
 
+      const expectedCountHint =
+        locale === 'en' ? '1,234/30,000' : '1.234/30.000';
+      assert.ok(
+        html.includes(expectedCountHint),
+        `Expected deterministic ${locale} counter "${expectedCountHint}" in HTML`
+      );
       assert.ok(html.includes(`href="${expectedTemplateHref}"`));
       assert.ok(html.includes(msgs.intake.optionalTemplateLink));
       assert.ok(html.includes(msgs.intake.sampleHeading));
@@ -452,6 +543,39 @@ describe('AI Brief Builder UI components (SSR VI & EN)', () => {
     );
     assert.ok(submitBtn);
     assert.equal(isHtmlButtonDisabled(submitBtn), false);
+  });
+
+  test('AiBriefPreviewEditor renders inline errors, summary banner, and blocks submit when company max lengths or booth code max length are exceeded', () => {
+    const overflowDraft = createValidDraft();
+    overflowDraft.campaign.companyTaxCode = '9'.repeat(101);
+    overflowDraft.campaign.companyContactName = 'N'.repeat(256);
+    overflowDraft.campaign.companyContactPhone = '0'.repeat(51);
+    overflowDraft.locations[0].booths[0].code = 'B'.repeat(101);
+
+    for (const locale of ['vi', 'en'] as const) {
+      const msgs = locale === 'en' ? enCampaignsMessages.aiBuilder.preview : viCampaignsMessages.aiBuilder.preview;
+      const html = renderWithIntl(
+        locale,
+        React.createElement(AiBriefPreviewEditor, {
+          draft: overflowDraft,
+          onDraftChange: () => {},
+          onRequestRescan: () => {},
+        })
+      );
+
+      assert.ok(html.includes(msgs.missingBannerTitle));
+      assert.ok(html.includes(msgs.errCompanyTaxCodeMax));
+      assert.ok(html.includes(msgs.errContactNameMax));
+      assert.ok(html.includes(msgs.errContactPhoneMax));
+      assert.ok(html.includes(msgs.errBoothCodeMax));
+
+      const buttons = html.match(/<button[\s\S]*?<\/button>/g) ?? [];
+      const submitBtn = buttons.find((b) =>
+        decodeHtmlEntities(b).includes(msgs.createDraftBtn)
+      );
+      assert.ok(submitBtn);
+      assert.equal(isHtmlButtonDisabled(submitBtn), true);
+    }
   });
 
   test('AiCampaignBuilderWorkspace renders header breadcrumb, h1, and initial intake form in vi and en', () => {

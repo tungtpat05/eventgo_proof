@@ -399,7 +399,12 @@ export function AiBriefPreviewEditor({
               type="button"
               aria-expanded={showCompanyDetails}
               onClick={() => setShowCompanyDetails((prev) => !prev)}
-              className="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/60 hover:bg-[var(--cust-surface-2,#f1f1f3)] transition-colors cursor-pointer text-left"
+              className={cn(
+                'w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer text-left',
+                validation.hasMissingCompanyDetails
+                  ? 'border-rose-300 bg-rose-50/40 hover:bg-rose-50/70'
+                  : 'border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface-2,#f1f1f3)]/60 hover:bg-[var(--cust-surface-2,#f1f1f3)]'
+              )}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-7 w-7 rounded-lg bg-white border border-[var(--cust-border,#e4e4e7)] text-[var(--cust-muted,#52525b)] flex items-center justify-center shrink-0">
@@ -433,6 +438,7 @@ export function AiBriefPreviewEditor({
                       id="ai-camp-tax"
                       value={draft.campaign.companyTaxCode}
                       onChange={(e) => updateCampaignField('companyTaxCode', e.target.value)}
+                      error={campaignErr.companyTaxCode ? t('errCompanyTaxCodeMax') : undefined}
                       className="h-9 text-xs rounded-lg"
                     />
                   </div>
@@ -445,6 +451,7 @@ export function AiBriefPreviewEditor({
                       id="ai-camp-contact-name"
                       value={draft.campaign.companyContactName}
                       onChange={(e) => updateCampaignField('companyContactName', e.target.value)}
+                      error={campaignErr.companyContactName ? t('errContactNameMax') : undefined}
                       className="h-9 text-xs rounded-lg"
                     />
                   </div>
@@ -476,6 +483,7 @@ export function AiBriefPreviewEditor({
                         id="ai-camp-contact-phone"
                         value={draft.campaign.companyContactPhone}
                         onChange={(e) => updateCampaignField('companyContactPhone', e.target.value)}
+                        error={campaignErr.companyContactPhone ? t('errContactPhoneMax') : undefined}
                         className="h-9 pl-9 text-xs rounded-lg"
                       />
                     </div>
@@ -552,7 +560,11 @@ export function AiBriefPreviewEditor({
               {draft.locations.map((loc, locIdx) => {
                 const locErr = validation.errors.locations[loc.tempId];
                 const hasLocIssue = Boolean(
-                  locErr?.name || locErr?.address || locErr?.city || locErr?.noBooths
+                  locErr?.name ||
+                    locErr?.address ||
+                    locErr?.city ||
+                    locErr?.noBooths ||
+                    Object.keys(locErr?.booths ?? {}).length > 0
                 );
 
                 return (
@@ -687,6 +699,7 @@ export function AiBriefPreviewEditor({
                                         code: e.target.value,
                                       }))
                                     }
+                                    error={boothErr?.code ? t('errBoothCodeMax') : undefined}
                                     className="h-8.5 text-xs rounded-lg"
                                   />
                                 </div>
