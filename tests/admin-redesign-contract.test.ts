@@ -101,3 +101,25 @@ test('Admin route segments define tailored loading skeletons without reusing the
     assert.ok(!routeSrc.trimStart().startsWith('export default async'), `${relPath} must stay synchronous so Next.js streams it immediately`);
   }
 });
+
+test('AdminHeader user dropdown keeps client workspace action concise, left-aligned, and single-line friendly', () => {
+  const viAdmin = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/admin.json'), 'utf8')
+  );
+  const enAdmin = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'messages/en/admin.json'), 'utf8')
+  );
+
+  assert.equal(viAdmin.header.enterClientWorkspace, 'Vào Workspace Khách');
+  assert.equal(enAdmin.header.enterClientWorkspace, 'Enter Client Workspace');
+
+  const headerPath = path.resolve(process.cwd(), 'src/features/admin/components/admin-header.tsx');
+  const headerSrc = fs.readFileSync(headerPath, 'utf8');
+
+  assert.ok(!headerSrc.includes('w-56 rounded-2xl'), 'AdminHeader dropdown must not be constrained to w-56');
+  assert.ok(headerSrc.includes('w-64 rounded-2xl'), 'AdminHeader dropdown must match w-64 width so action labels fit on one line');
+  assert.ok(
+    headerSrc.includes('flex min-h-9 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm'),
+    'AdminHeader dropdown action items must use min-h-9 py-2 text-left to avoid centered or clipped wrapping'
+  );
+});
