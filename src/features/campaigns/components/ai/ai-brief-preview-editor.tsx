@@ -23,6 +23,7 @@ import {
   createEmptyChecklistItemDraft,
   createEmptyLocationDraft,
   shouldAutoExpandCompanyDetails,
+  submitAiBriefDraft,
   validateDraftForSubmission,
 } from '@/features/campaigns/lib/ai-brief-client-utils';
 import { getChecklistCategoryLabel } from '@/lib/i18n/enum-presenters';
@@ -178,28 +179,16 @@ export function AiBriefPreviewEditor({
   const handleCreateCampaign = async () => {
     if (isSubmitting || !validation.isValid || !validation.zodResult.success) return;
 
-    setIsSubmitting(true);
-    setSubmitError(null);
-
-    try {
-      const res = await createCampaignFromAiDraftAction(validation.zodResult.data);
-      if (res.success && res.data?.id) {
-        router.push(`/campaigns/${res.data.id}/wizard?step=4`);
-        return;
-      }
-
-      setSubmitError({
-        message: res.error || t('errSubmitGeneric'),
-        requiresUpgrade: res.errorCode === 'ERR_PLAN_UPGRADE_REQUIRED',
-      });
-    } catch {
-      setSubmitError({
-        message: t('errSubmitGeneric'),
-        requiresUpgrade: false,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    await submitAiBriefDraft({
+      data: validation.zodResult.data,
+      submitDraft: createCampaignFromAiDraftAction,
+      onSuccessRedirect: (campaignId) => {
+        router.push(`/campaigns/${campaignId}/wizard?step=4`);
+      },
+      setIsSubmitting,
+      setSubmitError,
+      fallbackErrorMessage: t('errSubmitGeneric'),
+    });
   };
 
   const campaignErr = validation.errors.campaign;
@@ -311,7 +300,13 @@ export function AiBriefPreviewEditor({
                 id="ai-camp-title"
                 value={draft.campaign.title}
                 onChange={(e) => updateCampaignField('title', e.target.value)}
-                error={campaignErr.title ? t('errTitleMin') : undefined}
+                error={
+                  campaignErr.title === 'maxLength'
+                    ? t('errTitleMax')
+                    : campaignErr.title === 'minLength'
+                    ? t('errTitleMin')
+                    : undefined
+                }
               />
             </div>
 
@@ -323,7 +318,13 @@ export function AiBriefPreviewEditor({
                 id="ai-camp-brand"
                 value={draft.campaign.brandName}
                 onChange={(e) => updateCampaignField('brandName', e.target.value)}
-                error={campaignErr.brandName ? t('errBrandMin') : undefined}
+                error={
+                  campaignErr.brandName === 'maxLength'
+                    ? t('errBrandMax')
+                    : campaignErr.brandName === 'minLength'
+                    ? t('errBrandMin')
+                    : undefined
+                }
               />
             </div>
 
@@ -335,7 +336,13 @@ export function AiBriefPreviewEditor({
                 id="ai-camp-company"
                 value={draft.campaign.companyName}
                 onChange={(e) => updateCampaignField('companyName', e.target.value)}
-                error={campaignErr.companyName ? t('errCompanyMin') : undefined}
+                error={
+                  campaignErr.companyName === 'maxLength'
+                    ? t('errCompanyMax')
+                    : campaignErr.companyName === 'minLength'
+                    ? t('errCompanyMin')
+                    : undefined
+                }
               />
             </div>
 
@@ -601,7 +608,13 @@ export function AiBriefPreviewEditor({
                           onChange={(e) =>
                             updateLocation(loc.tempId, (prev) => ({ ...prev, name: e.target.value }))
                           }
-                          error={locErr?.name ? t('errLocationName') : undefined}
+                          error={
+                            locErr?.name === 'maxLength'
+                              ? t('errLocationNameMax')
+                              : locErr?.name === 'required'
+                              ? t('errLocationName')
+                              : undefined
+                          }
                           className="h-9 text-xs rounded-lg"
                         />
                       </div>
@@ -629,7 +642,13 @@ export function AiBriefPreviewEditor({
                           onChange={(e) =>
                             updateLocation(loc.tempId, (prev) => ({ ...prev, city: e.target.value }))
                           }
-                          error={locErr?.city ? t('errLocationCity') : undefined}
+                          error={
+                            locErr?.city === 'maxLength'
+                              ? t('errLocationCityMax')
+                              : locErr?.city === 'required'
+                              ? t('errLocationCity')
+                              : undefined
+                          }
                           className="h-9 text-xs rounded-lg"
                         />
                       </div>
@@ -682,7 +701,13 @@ export function AiBriefPreviewEditor({
                                         name: e.target.value,
                                       }))
                                     }
-                                    error={boothErr?.name ? t('errBoothName') : undefined}
+                                    error={
+                                      boothErr?.name === 'maxLength'
+                                        ? t('errBoothNameMax')
+                                        : boothErr?.name === 'required'
+                                        ? t('errBoothName')
+                                        : undefined
+                                    }
                                     className="h-8.5 text-xs rounded-lg"
                                   />
                                 </div>
@@ -816,7 +841,13 @@ export function AiBriefPreviewEditor({
                               title: e.target.value,
                             }))
                           }
-                          error={itemErr?.title ? t('errChecklistTitle') : undefined}
+                          error={
+                            itemErr?.title === 'maxLength'
+                              ? t('errChecklistTitleMax')
+                              : itemErr?.title === 'required'
+                              ? t('errChecklistTitle')
+                              : undefined
+                          }
                           className="h-9 text-xs rounded-lg"
                         />
                       </div>

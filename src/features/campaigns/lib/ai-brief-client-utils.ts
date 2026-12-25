@@ -7,6 +7,7 @@ import {
   type AiBriefChecklistItemDraft,
   type AiBriefDraft,
   type AiBriefLocationDraft,
+  type AiDraftSubmitInput,
 } from '@/application/validation/ai-brief-schema';
 import { ChecklistCategory } from '@/domain/enums';
 import { z } from 'zod';
@@ -302,8 +303,11 @@ export async function prepareBriefFileForUpload(
 
 export type DraftMissingSummaryCode =
   | 'campaignTitle'
+  | 'campaignTitleMax'
   | 'brandName'
+  | 'brandNameMax'
   | 'companyName'
+  | 'companyNameMax'
   | 'companyTaxCode'
   | 'companyContactName'
   | 'companyContactPhone'
@@ -313,19 +317,23 @@ export type DraftMissingSummaryCode =
   | 'contactEmail'
   | 'noLocations'
   | 'locationName'
+  | 'locationNameMax'
   | 'locationAddress'
   | 'locationCity'
+  | 'locationCityMax'
   | 'locationNoBooths'
   | 'boothName'
+  | 'boothNameMax'
   | 'boothCode'
   | 'noChecklistItems'
-  | 'checklistTitle';
+  | 'checklistTitle'
+  | 'checklistTitleMax';
 
 export interface DraftFieldErrors {
   campaign: {
-    title?: 'minLength';
-    brandName?: 'minLength';
-    companyName?: 'minLength';
+    title?: 'minLength' | 'maxLength';
+    brandName?: 'minLength' | 'maxLength';
+    companyName?: 'minLength' | 'maxLength';
     companyTaxCode?: 'maxLength';
     companyContactName?: 'maxLength';
     companyContactEmail?: 'invalidEmail';
@@ -338,14 +346,14 @@ export interface DraftFieldErrors {
   locations: Record<
     string,
     {
-      name?: 'required';
+      name?: 'required' | 'maxLength';
       address?: 'required';
-      city?: 'required';
+      city?: 'required' | 'maxLength';
       noBooths?: boolean;
-      booths: Record<string, { name?: 'required'; code?: 'maxLength' }>;
+      booths: Record<string, { name?: 'required' | 'maxLength'; code?: 'maxLength' }>;
     }
   >;
-  checklistItems: Record<string, { title?: 'required' }>;
+  checklistItems: Record<string, { title?: 'required' | 'maxLength' }>;
 }
 
 export interface DraftValidationResult {
@@ -376,17 +384,26 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
   const endDate = draft.campaign.endDate.trim();
   const contactEmail = draft.campaign.companyContactEmail.trim();
 
-  if (title.length < 3 || title.length > 255) {
+  if (title.length < 3) {
     errors.campaign.title = 'minLength';
     summarySet.add('campaignTitle');
+  } else if (title.length > 255) {
+    errors.campaign.title = 'maxLength';
+    summarySet.add('campaignTitleMax');
   }
-  if (brandName.length < 2 || brandName.length > 255) {
+  if (brandName.length < 2) {
     errors.campaign.brandName = 'minLength';
     summarySet.add('brandName');
+  } else if (brandName.length > 255) {
+    errors.campaign.brandName = 'maxLength';
+    summarySet.add('brandNameMax');
   }
-  if (companyName.length < 2 || companyName.length > 255) {
+  if (companyName.length < 2) {
     errors.campaign.companyName = 'minLength';
     summarySet.add('companyName');
+  } else if (companyName.length > 255) {
+    errors.campaign.companyName = 'maxLength';
+    summarySet.add('companyNameMax');
   }
   if (!isValidIsoDate(startDate)) {
     errors.campaign.startDate = 'invalidDate';
@@ -431,27 +448,41 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
   } else {
     for (const loc of draft.locations) {
       const locErr: DraftFieldErrors['locations'][string] = { booths: {} };
-      if (loc.name.trim().length < 1 || loc.name.trim().length > 255) {
+      const locName = loc.name.trim();
+      const locCity = loc.city.trim();
+
+      if (locName.length < 1) {
         locErr.name = 'required';
         summarySet.add('locationName');
+      } else if (locName.length > 255) {
+        locErr.name = 'maxLength';
+        summarySet.add('locationNameMax');
       }
       if (loc.address.trim().length < 1) {
         locErr.address = 'required';
         summarySet.add('locationAddress');
       }
-      if (loc.city.trim().length < 1 || loc.city.trim().length > 100) {
+      if (locCity.length < 1) {
         locErr.city = 'required';
         summarySet.add('locationCity');
+      } else if (locCity.length > 100) {
+        locErr.city = 'maxLength';
+        summarySet.add('locationCityMax');
       }
       if (loc.booths.length === 0) {
         locErr.noBooths = true;
         summarySet.add('locationNoBooths');
       } else {
         for (const booth of loc.booths) {
-          const boothErr: { name?: 'required'; code?: 'maxLength' } = {};
-          if (booth.name.trim().length < 1 || booth.name.trim().length > 255) {
+          const boothErr: { name?: 'required' | 'maxLength'; code?: 'maxLength' } = {};
+          const boothName = booth.name.trim();
+
+          if (boothName.length < 1) {
             boothErr.name = 'required';
             summarySet.add('boothName');
+          } else if (boothName.length > 255) {
+            boothErr.name = 'maxLength';
+            summarySet.add('boothNameMax');
           }
           if (booth.code.trim().length > 100) {
             boothErr.code = 'maxLength';
@@ -471,9 +502,13 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
     summarySet.add('noChecklistItems');
   } else {
     for (const item of draft.checklistItems) {
-      if (item.title.trim().length < 1 || item.title.trim().length > 255) {
+      const itemTitle = item.title.trim();
+      if (itemTitle.length < 1) {
         errors.checklistItems[item.tempId] = { title: 'required' };
         summarySet.add('checklistTitle');
+      } else if (itemTitle.length > 255) {
+        errors.checklistItems[item.tempId] = { title: 'maxLength' };
+        summarySet.add('checklistTitleMax');
       }
     }
   }
@@ -489,6 +524,49 @@ export function validateDraftForSubmission(draft: AiBriefDraft): DraftValidation
     missingSummaryCodes,
     zodResult,
   };
+}
+
+export interface AiBriefDraftSubmitResult {
+  success: boolean;
+  data?: { id?: string } | null;
+  error?: string;
+  errorCode?: string;
+}
+
+/**
+ * Executes AI draft campaign creation and preserves `isSubmitting=true` on redirect
+ * to prevent duplicate submissions while Next.js navigates to the wizard.
+ */
+export async function submitAiBriefDraft(params: {
+  data: AiDraftSubmitInput;
+  submitDraft: (data: AiDraftSubmitInput) => Promise<AiBriefDraftSubmitResult>;
+  onSuccessRedirect: (campaignId: string) => void;
+  setIsSubmitting: (value: boolean) => void;
+  setSubmitError: (error: { message: string; requiresUpgrade: boolean } | null) => void;
+  fallbackErrorMessage: string;
+}): Promise<void> {
+  params.setIsSubmitting(true);
+  params.setSubmitError(null);
+
+  try {
+    const res = await params.submitDraft(params.data);
+    if (res.success && res.data?.id) {
+      params.onSuccessRedirect(res.data.id);
+      return;
+    }
+
+    params.setSubmitError({
+      message: res.error || params.fallbackErrorMessage,
+      requiresUpgrade: res.errorCode === 'ERR_PLAN_UPGRADE_REQUIRED',
+    });
+    params.setIsSubmitting(false);
+  } catch {
+    params.setSubmitError({
+      message: params.fallbackErrorMessage,
+      requiresUpgrade: false,
+    });
+    params.setIsSubmitting(false);
+  }
 }
 
 const COMPANY_HINT_PATTERN =

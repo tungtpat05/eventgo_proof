@@ -21,6 +21,7 @@ import {
   compressImageFileForBrief,
   prepareBriefFileForUpload,
   shouldAutoExpandCompanyDetails,
+  submitAiBriefDraft,
   validateDraftForSubmission,
   validateRawBriefFilePreflight,
 } from '../src/features/campaigns/lib/ai-brief-client-utils';
@@ -213,6 +214,130 @@ describe('AI Brief client utilities & validation', () => {
     assert.ok(maxOverflow.missingSummaryCodes.includes('companyContactName'));
     assert.ok(maxOverflow.missingSummaryCodes.includes('companyContactPhone'));
     assert.ok(maxOverflow.missingSummaryCodes.includes('boothCode'));
+  });
+
+  test('validateDraftForSubmission distinguishes maxLength from minLength/required on all 7 preview fields', () => {
+    const overlong = createValidDraft();
+    overlong.campaign.title = 'T'.repeat(256);
+    overlong.campaign.brandName = 'B'.repeat(256);
+    overlong.campaign.companyName = 'C'.repeat(256);
+    overlong.locations[0].name = 'L'.repeat(256);
+    overlong.locations[0].city = 'Y'.repeat(101);
+    overlong.locations[0].booths[0].name = 'N'.repeat(256);
+    overlong.checklistItems[0].title = 'K'.repeat(256);
+
+    const res = validateDraftForSubmission(overlong);
+    assert.equal(res.isValid, false);
+    assert.equal(res.zodResult.success, false);
+
+    assert.equal(res.errors.campaign.title, 'maxLength');
+    assert.equal(res.errors.campaign.brandName, 'maxLength');
+    assert.equal(res.errors.campaign.companyName, 'maxLength');
+    assert.equal(res.errors.locations['loc-1'].name, 'maxLength');
+    assert.equal(res.errors.locations['loc-1'].city, 'maxLength');
+    assert.equal(res.errors.locations['loc-1'].booths['booth-1'].name, 'maxLength');
+    assert.equal(res.errors.checklistItems['chk-1'].title, 'maxLength');
+
+    const expectedSummaryCodes = [
+      'campaignTitleMax',
+      'brandNameMax',
+      'companyNameMax',
+      'locationNameMax',
+      'locationCityMax',
+      'boothNameMax',
+      'checklistTitleMax',
+    ] as const;
+    for (const code of expectedSummaryCodes) {
+      assert.ok(
+        res.missingSummaryCodes.includes(code),
+        `Expected missingSummaryCodes to include ${code}`
+      );
+    }
+
+    const forbiddenMinRequiredCodes = [
+      'campaignTitle',
+      'brandName',
+      'companyName',
+      'locationName',
+      'locationCity',
+      'boothName',
+      'checklistTitle',
+    ] as const;
+    for (const code of forbiddenMinRequiredCodes) {
+      assert.equal(
+        res.missingSummaryCodes.includes(code),
+        false,
+        `missingSummaryCodes must not emit min/required code ${code} on overlong input`
+      );
+    }
+  });
+
+  test('submitAiBriefDraft keeps isSubmitting=true on success redirect and resets on error or exception', async () => {
+    const valid = validateDraftForSubmission(createValidDraft());
+    assert.equal(valid.zodResult.success, true);
+    if (!valid.zodResult.success) return;
+
+    // 1. Success path: stays disabled while router navigates
+    const successLoadingStates: boolean[] = [];
+    const redirectedTo: string[] = [];
+    const successErrors: Array<{ message: string; requiresUpgrade: boolean } | null> = [];
+
+    await submitAiBriefDraft({
+      data: valid.zodResult.data,
+      submitDraft: async () => ({ success: true, data: { id: 'camp-999' } }),
+      onSuccessRedirect: (id) => redirectedTo.push(id),
+      setIsSubmitting: (v) => successLoadingStates.push(v),
+      setSubmitError: (e) => successErrors.push(e),
+      fallbackErrorMessage: 'Generic error',
+    });
+
+    assert.deepEqual(successLoadingStates, [true]);
+    assert.deepEqual(redirectedTo, ['camp-999']);
+    assert.deepEqual(successErrors, [null]);
+
+    // 2. Server failure path: resets isSubmitting=false and surfaces error
+    const failLoadingStates: boolean[] = [];
+    const failErrors: Array<{ message: string; requiresUpgrade: boolean } | null> = [];
+
+    await submitAiBriefDraft({
+      data: valid.zodResult.data,
+      submitDraft: async () => ({
+        success: false,
+        error: 'Plan limit exceeded',
+        errorCode: 'ERR_PLAN_UPGRADE_REQUIRED',
+      }),
+      onSuccessRedirect: () => assert.fail('Should not redirect on failure'),
+      setIsSubmitting: (v) => failLoadingStates.push(v),
+      setSubmitError: (e) => failErrors.push(e),
+      fallbackErrorMessage: 'Generic error',
+    });
+
+    assert.deepEqual(failLoadingStates, [true, false]);
+    assert.deepEqual(failErrors, [
+      null,
+      { message: 'Plan limit exceeded', requiresUpgrade: true },
+    ]);
+
+    // 3. Exception path: resets isSubmitting=false and surfaces fallback error
+    const throwLoadingStates: boolean[] = [];
+    const throwErrors: Array<{ message: string; requiresUpgrade: boolean } | null> = [];
+
+    await submitAiBriefDraft({
+      data: valid.zodResult.data,
+      submitDraft: async () => {
+        throw new Error('Network crash');
+      },
+      onSuccessRedirect: () => assert.fail('Should not redirect on throw'),
+      setIsSubmitting: (v) => throwLoadingStates.push(v),
+      setSubmitError: (e) => throwErrors.push(e),
+      fallbackErrorMessage: 'Generic error',
+    });
+
+    assert.deepEqual(throwLoadingStates, [true, false]);
+    assert.deepEqual(throwErrors, [
+      null,
+      { message: 'Generic error', requiresUpgrade: false },
+    ]);
   });
 
   test('shouldAutoExpandCompanyDetails expands when AI populated contact/legal fields or flagged missing info', () => {
@@ -573,6 +698,112 @@ describe('AI Brief Builder UI components (SSR VI & EN)', () => {
       const submitBtn = buttons.find((b) =>
         decodeHtmlEntities(b).includes(msgs.createDraftBtn)
       );
+      assert.ok(submitBtn);
+      assert.equal(isHtmlButtonDisabled(submitBtn), true);
+    }
+  });
+
+  test('AiBriefPreviewEditor displays maxLength errors (not minLength/required copy) when the 7 preview fields exceed limits', () => {
+    const overlongDraft = createValidDraft();
+    overlongDraft.campaign.title = 'T'.repeat(256);
+    overlongDraft.campaign.brandName = 'B'.repeat(256);
+    overlongDraft.campaign.companyName = 'C'.repeat(256);
+    overlongDraft.locations[0].name = 'L'.repeat(256);
+    overlongDraft.locations[0].city = 'Y'.repeat(101);
+    overlongDraft.locations[0].booths[0].name = 'N'.repeat(256);
+    overlongDraft.checklistItems[0].title = 'K'.repeat(256);
+
+    for (const locale of ['vi', 'en'] as const) {
+      const msgs =
+        (locale === 'en'
+          ? enCampaignsMessages.aiBuilder.preview
+          : viCampaignsMessages.aiBuilder.preview) as Record<string, unknown> & {
+          summary: Record<string, string>;
+          createDraftBtn: string;
+          missingBannerTitle: string;
+        };
+
+      const html = decodeHtmlEntities(
+        renderWithIntl(
+          locale,
+          React.createElement(AiBriefPreviewEditor, {
+            draft: overlongDraft,
+            onDraftChange: () => {},
+            onRequestRescan: () => {},
+          })
+        )
+      );
+
+      assert.ok(html.includes(msgs.missingBannerTitle));
+
+      const expectedInlineKeys = [
+        'errTitleMax',
+        'errBrandMax',
+        'errCompanyMax',
+        'errLocationNameMax',
+        'errLocationCityMax',
+        'errBoothNameMax',
+        'errChecklistTitleMax',
+      ];
+      for (const key of expectedInlineKeys) {
+        const expectedCopy = msgs[key];
+        assert.equal(
+          typeof expectedCopy,
+          'string',
+          `Missing i18n key ${key} in ${locale} preview catalog`
+        );
+        assert.ok(
+          html.includes(expectedCopy as string),
+          `Expected ${locale} HTML to include ${key}: "${expectedCopy}"`
+        );
+      }
+
+      const expectedSummaryKeys = [
+        'campaignTitleMax',
+        'brandNameMax',
+        'companyNameMax',
+        'locationNameMax',
+        'locationCityMax',
+        'boothNameMax',
+        'checklistTitleMax',
+      ];
+      for (const key of expectedSummaryKeys) {
+        const expectedSummaryCopy = msgs.summary[key];
+        assert.equal(
+          typeof expectedSummaryCopy,
+          'string',
+          `Missing i18n summary.${key} in ${locale} preview catalog`
+        );
+        assert.ok(
+          html.includes(expectedSummaryCopy),
+          `Expected ${locale} HTML to include summary.${key}: "${expectedSummaryCopy}"`
+        );
+      }
+
+      const misleadingKeys = [
+        'errTitleMin',
+        'errBrandMin',
+        'errCompanyMin',
+        'errLocationName',
+        'errLocationCity',
+        'errBoothName',
+        'errChecklistTitle',
+      ];
+      for (const key of misleadingKeys) {
+        assert.equal(
+          html.includes(msgs[key] as string),
+          false,
+          `Must not render misleading ${key} copy on overlong input in ${locale}`
+        );
+      }
+      assert.equal(
+        html.includes(msgs.summary.campaignTitle),
+        false,
+        `Must not render misleading summary.campaignTitle on overlong title in ${locale}`
+      );
+
+      const buttons = html.match(/<button[\s\S]*?<\/button>/g) ?? [];
+      const submitBtn = buttons.find((b) => b.includes(msgs.createDraftBtn));
       assert.ok(submitBtn);
       assert.equal(isHtmlButtonDisabled(submitBtn), true);
     }

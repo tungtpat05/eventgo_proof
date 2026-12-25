@@ -213,6 +213,47 @@ describe('gemini-brief-parser', () => {
     assert.equal(sentText.match(/<\s*\/?\s*BRIEF_DATA\b[^>]*>/gi)?.length, 2);
   });
 
+  test('neutralizes whitespace-padded brief_data tags and handles adversarial < + many spaces in linear O(N) time', async () => {
+    const capturedCalls: GenerateContentParameters[] = [];
+    const mockClient: GeminiClientLike = {
+      models: {
+        async generateContent(params) {
+          capturedCalls.push(params);
+          return { text: createValidGeminiJsonPayload() };
+        },
+      },
+    };
+
+    const adversarialPadding = '<' + ' '.repeat(29000) + 'plain_content';
+    const rawInput = [
+      '<brief_data>',
+      '<   brief_data   attr="1" >',
+      '</brief_data>',
+      '< /   brief_data >',
+      adversarialPadding,
+    ].join(' ');
+
+    const startedAt = performance.now();
+    await parseBriefWithGemini(
+      { text: rawInput, locale: 'en' },
+      { apiKey: 'test-gemini-key', client: mockClient }
+    );
+    const elapsedMs = performance.now() - startedAt;
+
+    assert.ok(
+      elapsedMs < 150,
+      `Expected linear O(N) tag neutralization (<150ms), took ${elapsedMs.toFixed(1)}ms`
+    );
+
+    const contents = capturedCalls[0].contents as Array<{ parts?: Array<{ text?: string }> }>;
+    const sentText = contents[0]?.parts?.[0]?.text ?? '';
+    const innerBody = sentText.slice('<BRIEF_DATA>\n'.length, sentText.length - '\n</BRIEF_DATA>'.length);
+
+    assert.ok(innerBody.includes('[BRIEF_DATA] [BRIEF_DATA] [/BRIEF_DATA] [/BRIEF_DATA]'));
+    assert.ok(innerBody.includes(adversarialPadding));
+    assert.equal(/<\s*(?:(\/)\s*)?brief_data\b[^>]*>/i.test(innerBody), false);
+  });
+
   test('retries malformed JSON or schema-invalid output at most once and succeeds if retry is valid', async () => {
     let attempts = 0;
     const mockClient: GeminiClientLike = {

@@ -192,7 +192,7 @@ function stripOptionalJsonFence(rawText: string): string {
 }
 
 function neutralizeBriefDelimiterTags(rawText: string): string {
-  return rawText.replace(/<\s*(\/?)\s*brief_data\b[^>]*>/gi, (_match, slash: string) =>
+  return rawText.replace(/<\s*(?:(\/)\s*)?brief_data\b[^>]*>/gi, (_match, slash?: string) =>
     slash ? '[/BRIEF_DATA]' : '[BRIEF_DATA]'
   );
 }

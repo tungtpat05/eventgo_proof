@@ -1,5 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   MAX_AI_BRIEF_FILE_BYTES,
   MAX_AI_BRIEF_TEXT_CHARS,
@@ -18,7 +20,7 @@ import {
 import {
   handleParseBriefPostWithDeps,
   type ParseBriefRouteDeps,
-} from '../src/app/api/ai/parse-brief/route';
+} from '../src/features/campaigns/lib/handle-parse-brief-post';
 
 function createSession(overrides: Partial<CurrentUserSession['user']> = {}): CurrentUserSession {
   return {
@@ -498,5 +500,16 @@ describe('POST /api/ai/parse-brief route handler', () => {
       200
     );
     assert.equal(capturedInputs[7].inlineFile?.mimeType, 'image/webp');
+  });
+
+  test('Next.js route handler exports only runtime=nodejs and POST without non-HTTP helpers', () => {
+    const routePath = path.resolve(process.cwd(), 'src/app/api/ai/parse-brief/route.ts');
+    const routeSrc = fs.readFileSync(routePath, 'utf8');
+
+    assert.match(routeSrc, /export\s+const\s+runtime\s*=\s*['"]nodejs['"]/);
+    assert.match(routeSrc, /export\s+async\s+function\s+POST\b/);
+    assert.equal(/\bexport\s+(?:interface|type|const|async\s+function|function)\s+handleParseBriefPostWithDeps\b/.test(routeSrc), false);
+    assert.equal(/\bexport\s+(?:interface|type)\s+ParseBriefRouteDeps\b/.test(routeSrc), false);
+    assert.ok(routeSrc.includes('@/features/campaigns/lib/handle-parse-brief-post'));
   });
 });
