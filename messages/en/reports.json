@@ -96,5 +96,22 @@
     "requiredYes": "Required",
     "requiredNo": "Optional",
     "statusNotSubmitted": "Not Submitted"
+  },
+  "multiExcel": {
+    "sheetCampaignSummary": "Campaign_Summary",
+    "sheetLocationRollup": "Location_Rollup",
+    "colSTT": "No.",
+    "colCampaign": "Campaign",
+    "colBrand": "Brand",
+    "colCompany": "Company",
+    "colStatus": "Status",
+    "colStartDate": "Start Date",
+    "colEndDate": "End Date",
+    "colLocationCount": "Locations",
+    "colBoothCount": "Booths",
+    "colPassed": "Passed Criteria",
+    "colCompliance": "Compliance (%)",
+    "colLocation": "Location",
+    "colCity": "City"
   }
 }

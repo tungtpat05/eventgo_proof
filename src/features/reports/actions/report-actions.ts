@@ -4,7 +4,13 @@ import * as XLSX from 'xlsx';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { requireCampaignManager } from '@/application/authorization/campaign-access';
+import { getManagedCampaignsUseCase } from '@/application/use-cases/campaigns/get-managed-campaigns';
 import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
+import {
+  getMultiCampaignReportUseCase,
+  type MultiCampaignFilterInput,
+  type MultiCampaignReportResult,
+} from '@/application/use-cases/reports/get-multi-campaign-report';
 import {
   loadSingleCampaignReportData,
   type SingleCampaignReportData,
@@ -14,14 +20,20 @@ import { PlanFeature, hasPlanFeature, type Campaign, type Location } from '@/dom
 import {
   AuthenticationError,
   AuthorizationError,
+  BusinessRuleError,
   NotFoundError,
 } from '@/domain/errors';
 import {
   CampaignRole,
+  CampaignStatus,
   ChecklistCategory,
   SubmissionStatus,
   SubscriptionPlanTier,
 } from '@/domain/enums';
+import {
+  buildMultiCampaignExcelWorkbook,
+  type MultiCampaignExcelLabels,
+} from '@/features/reports/lib/multi-campaign-export';
 import {
   buildReportExcelWorkbook,
   type LocationAuditStat,
@@ -33,6 +45,7 @@ import { defaultLocale, isValidLocale, type Locale } from '@/i18n/config';
 import { SupabaseCampaignRepository } from '@/infrastructure/repositories/supabase-campaign-repository';
 import { formatActionError } from '@/lib/action-error';
 import {
+  getCampaignStatusLabel,
   getChecklistCategoryLabel,
   getSubmissionStatusLabel,
 } from '@/lib/i18n/enum-presenters';
@@ -262,5 +275,199 @@ export async function exportSingleCampaignExcelAction(
     getEffectiveOwnerPlanTier: (ownerId) => getEffectiveUserPlanTierUseCase(ownerId),
     loadReportData: loadSingleCampaignReportData,
     getExcelLabels: resolveExcelLabels,
+  });
+}
+
+export interface ExportMultiCampaignExcelDeps {
+  getCurrentUserId: () => Promise<string | null>;
+  getEffectiveUserPlanTier: (userId: string) => Promise<SubscriptionPlanTier>;
+  getManagedCampaigns: () => Promise<Campaign[]>;
+  loadMultiCampaignReport: (
+    userId: string,
+    managedCampaigns: Campaign[],
+    filters?: MultiCampaignFilterInput
+  ) => Promise<MultiCampaignReportResult>;
+  getMultiCampaignExcelLabels: (locale: Locale) => Promise<MultiCampaignExcelLabels>;
+  buildWorkbook?: (
+    report: MultiCampaignReportResult,
+    labels: MultiCampaignExcelLabels,
+    locale: string
+  ) => XLSX.WorkBook;
+  writeWorkbookBase64?: (wb: XLSX.WorkBook) => string;
+}
+
+const multiCampaignFilterSchema = z.object({
+  brandName: z.string().trim().optional(),
+  status: z.enum(['ALL', 'ACTIVE', 'COMPLETED']).optional(),
+  dateFrom: z.string().trim().optional(),
+  dateTo: z.string().trim().optional(),
+  campaignIds: z.array(z.string().trim().min(1)).optional(),
+});
+
+async function resolveMultiCampaignExcelLabels(
+  locale: Locale
+): Promise<MultiCampaignExcelLabels> {
+  const [tMulti, tRoles] = await Promise.all([
+    getTranslations({ locale, namespace: 'reports.multiExcel' }),
+    getTranslations({ locale, namespace: 'roles' }),
+  ]);
+
+  const campaignStatusLabels: Record<CampaignStatus, string> = {
+    [CampaignStatus.DRAFT]: getCampaignStatusLabel(CampaignStatus.DRAFT, tRoles),
+    [CampaignStatus.ACTIVE]: getCampaignStatusLabel(CampaignStatus.ACTIVE, tRoles),
+    [CampaignStatus.COMPLETED]: getCampaignStatusLabel(CampaignStatus.COMPLETED, tRoles),
+    [CampaignStatus.ARCHIVED]: getCampaignStatusLabel(CampaignStatus.ARCHIVED, tRoles),
+  };
+
+  return {
+    sheetCampaignSummary: tMulti('sheetCampaignSummary'),
+    sheetLocationRollup: tMulti('sheetLocationRollup'),
+    colSTT: tMulti('colSTT'),
+    colCampaign: tMulti('colCampaign'),
+    colBrand: tMulti('colBrand'),
+    colCompany: tMulti('colCompany'),
+    colStatus: tMulti('colStatus'),
+    colStartDate: tMulti('colStartDate'),
+    colEndDate: tMulti('colEndDate'),
+    colLocationCount: tMulti('colLocationCount'),
+    colBoothCount: tMulti('colBoothCount'),
+    colPassed: tMulti('colPassed'),
+    colCompliance: tMulti('colCompliance'),
+    colLocation: tMulti('colLocation'),
+    colCity: tMulti('colCity'),
+    campaignStatusLabels,
+  };
+}
+
+export async function exportMultiCampaignExcelWithDeps(
+  filters: MultiCampaignFilterInput | undefined,
+  locale: string,
+  deps: ExportMultiCampaignExcelDeps
+): Promise<ExportExcelActionResult> {
+  try {
+    const parsedFilters = multiCampaignFilterSchema.parse(filters ?? {});
+    const safeLocale: Locale = isValidLocale(locale) ? locale : defaultLocale;
+
+    const userId = await deps.getCurrentUserId();
+    if (!userId) {
+      return {
+        success: false,
+        errorCode: 'ERR_UNAUTHORIZED',
+        error: 'Chưa xác thực người dùng. Vui lòng đăng nhập lại.',
+      };
+    }
+
+    const userPlanTier = await deps.getEffectiveUserPlanTier(userId);
+    if (!hasPlanFeature(userPlanTier, PlanFeature.MULTI_CAMPAIGN_REPORT)) {
+      return {
+        success: false,
+        errorCode: 'ERR_PLAN_UPGRADE_REQUIRED',
+        requiredPlan: SubscriptionPlanTier.PRO,
+        error: 'Báo cáo tổng hợp đa chiến dịch yêu cầu gói Pro.',
+      };
+    }
+
+    const managedCampaigns = await deps.getManagedCampaigns();
+
+    if (parsedFilters.campaignIds && parsedFilters.campaignIds.length > 0) {
+      const managedById = new Map(managedCampaigns.map((c) => [c.id, c]));
+      for (const requestedId of parsedFilters.campaignIds) {
+        const campaign = managedById.get(requestedId);
+        if (!campaign) {
+          return {
+            success: false,
+            errorCode: 'ERR_FORBIDDEN',
+            error: 'Bạn không có quyền truy cập chiến dịch được chọn.',
+          };
+        }
+        if (
+          campaign.status !== CampaignStatus.ACTIVE &&
+          campaign.status !== CampaignStatus.COMPLETED
+        ) {
+          return {
+            success: false,
+            errorCode: 'ERR_INVALID_INPUT',
+            error: 'Không thể xuất báo cáo cho chiến dịch ở trạng thái bản nháp hoặc đã lưu trữ.',
+          };
+        }
+      }
+    }
+
+    const [report, labels] = await Promise.all([
+      deps.loadMultiCampaignReport(userId, managedCampaigns, parsedFilters),
+      deps.getMultiCampaignExcelLabels(safeLocale),
+    ]);
+
+    const buildWorkbook =
+      deps.buildWorkbook ??
+      ((rep, excelLabels, activeLocale) =>
+        buildMultiCampaignExcelWorkbook(rep, excelLabels, XLSX, activeLocale));
+
+    const writeWorkbookBase64 =
+      deps.writeWorkbookBase64 ??
+      ((wb) => XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }) as string);
+
+    const workbook = buildWorkbook(report, labels, safeLocale);
+    const base64 = writeWorkbookBase64(workbook);
+    const dateStamp = new Date().toISOString().split('T')[0];
+    const fileName = `EventGo_Multi_Campaign_Report_${dateStamp}.xlsx`;
+
+    return {
+      success: true,
+      fileName,
+      base64,
+    };
+  } catch (err: unknown) {
+    if (err instanceof AuthenticationError) {
+      return {
+        success: false,
+        errorCode: 'ERR_UNAUTHORIZED',
+        error: err.message,
+      };
+    }
+    if (err instanceof AuthorizationError) {
+      return {
+        success: false,
+        errorCode: 'ERR_FORBIDDEN',
+        error: err.message,
+      };
+    }
+    if (err instanceof NotFoundError) {
+      return {
+        success: false,
+        errorCode: 'ERR_NOT_FOUND',
+        error: err.message,
+      };
+    }
+    if (err instanceof BusinessRuleError && err.code === 'ERR_PLAN_UPGRADE_REQUIRED') {
+      return {
+        success: false,
+        errorCode: err.code,
+        requiredPlan: SubscriptionPlanTier.PRO,
+        error: err.message,
+      };
+    }
+    const formatted = formatActionError(err, 'ERR_UNKNOWN');
+    return {
+      success: false,
+      errorCode: formatted.errorCode,
+      error: formatted.error,
+    };
+  }
+}
+
+export async function exportMultiCampaignExcelAction(
+  filters?: MultiCampaignFilterInput,
+  locale: string = defaultLocale
+): Promise<ExportExcelActionResult> {
+  return exportMultiCampaignExcelWithDeps(filters, locale, {
+    getCurrentUserId: async () => {
+      const session = await getCurrentUserSession();
+      return session?.user?.id ?? null;
+    },
+    getEffectiveUserPlanTier: (userId) => getEffectiveUserPlanTierUseCase(userId),
+    getManagedCampaigns: getManagedCampaignsUseCase,
+    loadMultiCampaignReport: getMultiCampaignReportUseCase,
+    getMultiCampaignExcelLabels: resolveMultiCampaignExcelLabels,
   });
 }

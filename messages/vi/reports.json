@@ -96,5 +96,22 @@
     "requiredYes": "Bắt buộc",
     "requiredNo": "Tùy chọn",
     "statusNotSubmitted": "Chưa nộp"
+  },
+  "multiExcel": {
+    "sheetCampaignSummary": "Tong_Hop_Chien_Dich",
+    "sheetLocationRollup": "Chi_Tiet_Dia_Diem",
+    "colSTT": "STT",
+    "colCampaign": "Chiến Dịch",
+    "colBrand": "Thương Hiệu",
+    "colCompany": "Đơn Vị / Công Ty",
+    "colStatus": "Trạng Thái",
+    "colStartDate": "Ngày Bắt Đầu",
+    "colEndDate": "Ngày Kết Thúc",
+    "colLocationCount": "Số Địa Điểm",
+    "colBoothCount": "Số Gian Hàng",
+    "colPassed": "Tiêu Chí Đạt",
+    "colCompliance": "Tỷ Lệ Đạt (%)",
+    "colLocation": "Địa Điểm",
+    "colCity": "Thành Phố"
   }
 }
