@@ -10,6 +10,8 @@ import { CHECKLIST_TEMPLATE_PRESETS, type ChecklistTemplatePreset } from '@/doma
 import { ChecklistCategory, CampaignStatus } from '@/domain/enums';
 import { activateCampaignUseCase } from '@/application/use-cases/campaigns/activate-campaign';
 import { cloneCampaignUseCase } from '@/application/use-cases/campaigns/clone-campaign';
+import { createCampaignFromAiDraftUseCase } from '@/application/use-cases/campaigns/create-campaign-from-ai-draft';
+import type { AiDraftSubmitInput } from '@/application/validation/ai-brief-schema';
 import {
   AuthenticationError,
   AuthorizationError,
@@ -715,6 +717,55 @@ export async function cloneCampaignAction(
 ): Promise<WizardActionResult<{ id: string }>> {
   return cloneCampaignActionWithDeps(sourceCampaignId, {
     runClone: (id) => cloneCampaignUseCase(id),
+  });
+}
+
+export interface CreateCampaignFromAiDraftActionDeps {
+  runCreate: (payload: AiDraftSubmitInput) => Promise<{ campaignId: string }>;
+  revalidate?: () => void;
+}
+
+export async function createCampaignFromAiDraftActionWithDeps(
+  payload: AiDraftSubmitInput,
+  deps: CreateCampaignFromAiDraftActionDeps
+): Promise<WizardActionResult<{ id: string }>> {
+  try {
+    const { campaignId } = await deps.runCreate(payload);
+
+    if (deps.revalidate) {
+      deps.revalidate();
+    } else {
+      revalidatePath('/campaigns');
+      revalidatePath('/campaigns/managed');
+      revalidatePath('/dashboard');
+    }
+
+    return { success: true, data: { id: campaignId } };
+  } catch (err: unknown) {
+    if (err instanceof AuthenticationError) {
+      return {
+        success: false,
+        errorCode: 'ERR_UNAUTHORIZED',
+        error: err.message,
+      };
+    }
+    if (err instanceof AuthorizationError) {
+      return {
+        success: false,
+        errorCode: 'ERR_FORBIDDEN',
+        error: err.message,
+      };
+    }
+    return formatActionError(err, 'Lỗi khi tạo chiến dịch từ AI Brief');
+  }
+}
+
+// 17. Tạo chiến dịch nháp hàng loạt từ AI Brief (Pro)
+export async function createCampaignFromAiDraftAction(
+  payload: AiDraftSubmitInput
+): Promise<WizardActionResult<{ id: string }>> {
+  return createCampaignFromAiDraftActionWithDeps(payload, {
+    runCreate: (input) => createCampaignFromAiDraftUseCase(input),
   });
 }
 

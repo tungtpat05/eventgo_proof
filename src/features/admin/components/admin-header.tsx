@@ -189,7 +189,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           </button>
 
           {isOpen && (
-            <div className="absolute right-0 top-11 z-50 w-56 rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface-overlay)] p-1 shadow-[var(--ad-shadow-popover)]">
+            <div className="absolute right-0 top-11 z-50 w-64 rounded-2xl border border-[var(--ad-border)] bg-[var(--ad-surface-overlay)] p-1 shadow-[var(--ad-shadow-popover)]">
               <div className="px-3 py-2 text-xs text-[var(--ad-muted)] border-b border-[var(--ad-border)]">
                 <p className="font-medium text-[var(--ad-fg)] truncate">{user.fullName}</p>
                 <p className="truncate mt-0.5">{user.email}</p>
@@ -199,7 +199,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <Link
                   href="/admin/profile"
                   onClick={() => setIsOpen(false)}
-                  className="flex h-9 items-center gap-2 rounded-xl px-3 text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)]"
+                  className="flex min-h-9 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)]"
                 >
                   <UserCircle className="size-4 text-[var(--ad-muted)] shrink-0" aria-hidden="true" />
                   <span>{t('accountInfo')}</span>
@@ -209,7 +209,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                   <button
                     type="submit"
                     title={t('viewClientTitle')}
-                    className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)] cursor-pointer"
+                    className="flex min-h-9 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-item-hover)] cursor-pointer"
                   >
                     <ExternalLink className="size-4 text-[var(--ad-muted)] shrink-0" aria-hidden="true" />
                     <span>{t('enterClientWorkspace')}</span>
@@ -221,7 +221,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <form action={signOutAction}>
                   <button
                     type="submit"
-                    className="group flex h-9 w-full items-center gap-2 rounded-xl px-3 text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-danger-bg)] hover:text-[var(--ad-danger)] cursor-pointer"
+                    className="group flex min-h-9 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--ad-fg)] transition-colors hover:bg-[var(--ad-danger-bg)] hover:text-[var(--ad-danger)] cursor-pointer"
                   >
                     <LogOut className="size-4 text-[var(--ad-muted)] group-hover:text-[var(--ad-danger)] shrink-0" aria-hidden="true" />
                     <span>{t('signOut')}</span>

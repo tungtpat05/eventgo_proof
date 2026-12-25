@@ -1,298 +1,277 @@
 <div align="center">
 
-# 🎪 EventGo Proof
-### Nền Tảng B2B SaaS Quản Lý & Nghiệm Thu Hiện Trường Sự Kiện
+# EventGo Proof
 
-[![Production URL](https://img.shields.io/badge/Live_Demo-eventgo--proof.stup.id.vn-2563EB?style=for-the-badge&logo=vercel&logoColor=white)](https://eventgo-proof.stup.id.vn)
+**B2B SaaS platform for event campaign management, field evidence collection, and acceptance reporting.**
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.3-black?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.2-20232A?style=flat-square&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x_Strict-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
-[![Supabase](https://img.shields.io/badge/Database-Supabase_PostgreSQL-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com/)
-[![VietQR payOS](https://img.shields.io/badge/Payment-VietQR_payOS-0052CC?style=flat-square)](https://payos.vn/)
-[![License](https://img.shields.io/badge/License-Proprietary-red?style=flat-square)](#-bản-quyền--giấy-phép)
-
-<br />
-
-> **EventGo Proof** là giải pháp phần mềm B2B SaaS số hóa toàn diện quy trình giám sát tuân thủ, thu thập bằng chứng hình ảnh hiện trường, thẩm định chất lượng và xuất biên bản nghiệm thu đối soát cho các chiến dịch kích hoạt thương hiệu (Brand Activation, Booths, Roadshows, Trade Marketing) trên quy mô lớn.
+[![Live Demo](https://img.shields.io/badge/Production-eventgo--proof.stup.id.vn-18181B?style=flat-square)](https://eventgo-proof.stup.id.vn)
+[![Next.js](https://img.shields.io/badge/Next.js-16.3-18181B?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5_Strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-0F172A?style=flat-square&logo=tailwind-css&logoColor=38BDF8)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_&_Auth-18181B?style=flat-square&logo=supabase&logoColor=3ECF8E)](https://supabase.com/)
+[![payOS](https://img.shields.io/badge/Payment-VietQR_payOS-0F172A?style=flat-square)](https://payos.vn/)
 
 </div>
 
----
-
-## 🌐 Trải nghiệm Trực tiếp (Live Production)
-
-Hệ thống đã được triển khai chính thức trên môi trường Production tại:
-
-👉 **[https://eventgo-proof.stup.id.vn](https://eventgo-proof.stup.id.vn)**
-
-> **Lưu ý đăng nhập:** Hệ thống vận hành bằng tài khoản **Google OAuth** thực tế thông qua Supabase Auth. Bạn chỉ cần dùng tài khoản Google bất kỳ để đăng nhập, hệ thống sẽ tự động khởi tạo hồ sơ người dùng để trải nghiệm tạo chiến dịch hoặc tham gia nghiệm thu.
+**EventGo Proof** digitizes the end-to-end lifecycle of brand activation campaigns (Brand Activations, Booths, Roadshows, Trade Marketing): from campaign initialization and site-level staff assignments to GPS-stamped field photo capture, multi-round compliance reviews, and A4 PDF / Excel acceptance deliverables.
 
 ---
 
-<img width="1916" height="902" alt="image" src="https://github.com/user-attachments/assets/82d98223-4a8f-45be-b490-2fe4975e426b" />
+## Production Environment
 
-## 🎯 Quy trình nghiệp vụ cốt lõi (Core Workflow)
+Live deployment is available at **[https://eventgo-proof.stup.id.vn](https://eventgo-proof.stup.id.vn)**.
 
-Hệ thống kết nối các bên tham gia trong suốt vòng đời của chiến dịch kích hoạt thương hiệu:
+> [!NOTE]
+> Authentication uses **Google OAuth 2.0** via Supabase Auth. Sign in with any Google account to provision your profile automatically and test campaign creation, field submission, or approval workflows.
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        CHIẾN DỊCH (CAMPAIGN)                           │
-│  Tạo chiến dịch, thiết lập ngày bắt đầu/kết thúc, phân quyền thành viên│
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                    ĐỊA ĐIỂM TRIỂN KHAI (LOCATIONS)                     │
-│    Khởi tạo điểm booth / Nhập hàng loạt từ danh sách Excel (.xlsx)     │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│              BỘ TIÊU CHÍ CHUẨN HÓA (CHECKLIST PRESETS)                 │
-│  Kết cấu & Khung gian hàng │ Logo & Brand Identity │ POSM & Quà tặng   │
-│  Sắp đặt & Trưng bày hàng hóa │ Nhân sự & Đồng phục PG/PB              │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│               THU THẬP BẰNG CHỨNG (EVIDENCE COLLECTION)                │
-│  Giám sát viên (Supervisor) chụp ảnh hiện trường trên Mobile           │
-│  Ảnh nén tự động trên client (< 600KB) & Upload trực tiếp Cloudinary   │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                   THẨM ĐỊNH & DUYỆT (APPROVAL FLOW)                    │
-│  Người duyệt (Approver) kiểm tra bằng chứng phóng to:                  │
-│  - Duyệt Đạt (Approve) ──► Ghi nhận kết quả nghiệm thu                 │
-│  - Yêu cầu chụp lại (Revision) ──► Kèm lý do cụ thể, gửi lại hiện trường
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│              BIÊN BẢN NGHIỆM THU & BÁO CÁO (REPORTING)                 │
-│  - Xuất Biên bản nghiệm thu tiêu chuẩn Vector PDF khổ A4 (@media print)│
-│  - Xuất Bảng kê đối soát hiện trường chi tiết định dạng Excel (.xlsx)  │
-└────────────────────────────────────────────────────────────────────────┘
+<img width="1916" height="902" alt="EventGo Proof dashboard overview" src="https://github.com/user-attachments/assets/82d98223-4a8f-45be-b490-2fe4975e426b" />
+
+---
+
+## Core Workflow
+
+```mermaid
+flowchart LR
+    A["1. Campaign Setup<br/>(5-Step Wizard / AI Brief)"] --> B["2. Locations & Booths<br/>(Manual / Excel & CSV Import)"]
+    B --> C["3. Checklists & Staffing<br/>(Presets / Supervisor & Approver)"]
+    C --> D["4. Field Evidence Capture<br/>(Mobile PWA, GPS + Watermark, Offline Queue)"]
+    D --> E["5. Multi-Round Review<br/>(Approve / Revision per Round)"]
+    E --> F["6. Acceptance & Reports<br/>(A4 PDF, 2-Sheet Excel, Multi-Campaign)"]
 ```
 
 ---
 
-## ✨ Tính năng nổi bật (Key Features)
+## Key Capabilities
 
-### 1. Vận hành hiện trường & Thu thập bằng chứng
-- **Tối ưu Mobile First**: Giao diện thao tác hiện trường mượt mà, hỗ trợ camera chụp ảnh trực tiếp và chọn từ thư viện ảnh.
-- **Nén ảnh thông minh phía Client**: Giảm kích thước ảnh xuống dưới 600KB trước khi upload, tiết kiệm 80% băng thông 4G/5G tại hiện trường.
-- **Tải ảnh an toàn (Direct Signed Upload)**: Upload trực tiếp lên Cloudinary CDN thông qua chữ ký số từ server, không làm tắc nghẽn backend.
-- **Nhập dữ liệu địa điểm hàng loạt**: Đọc và kiểm tra file Excel/CSV (`.xlsx`, `.csv` UTF-8) kèm file mẫu `.xlsx`, hỗ trợ gán gian hàng, deadline và tự động phát hiện/gộp địa điểm trùng lặp.
-- **Hàng đợi Offline & Watermark Hiện trường**: Đóng dấu Canvas (Thời gian thực GMT+7, Tọa độ GPS, Tên Booth, Tên Supervisor) trực tiếp vào ảnh và tự động lưu tạm vào `IndexedDB` (`Chưa gửi (Offline)`) khi mất mạng để đồng bộ lại khi có kết nối.
+### 1. Campaign Setup & AI Brief Builder
+- **5-Step Campaign Wizard (`/campaigns/[id]/wizard`)**: Configure campaign metadata, acceptance counterparty details, locations/booths, inspection checklists, and personnel assignments in one flow.
+- **Preset Checklist Templates**: Load standardized inspection criteria across core categories (booth structure, brand identity, POSM & giveaways, merchandising display, and PG/PB staffing).
+- **Bulk Excel / CSV Import (`/locations/import`)**: Import locations and booths using `.xlsx` / `.csv` templates (up to `2,000` rows per import), with automatic duplicate-location merging and per-booth deadlines.
+- **Clone Campaign (`STARTER`+)**: Duplicate an existing campaign skeleton (metadata, locations, booths without deadlines, and checklists) into a fresh `DRAFT` campaign without copying members or past submissions.
+- **AI Brief-to-Campaign Builder (`PRO` — `/campaigns/new?mode=ai`)**: Parse event briefs via Google Gemini from text (up to `30,000` characters) or files (`.pdf`, `.docx`, `.txt`, `.md`, and `.jpg`/`.jpeg`/`.png`/`.webp` images up to `4 MB`, with automatic client-side Canvas compression for images `> 2.5 MB`). Provides an inline editable preview and creates a `DRAFT` campaign directly at Wizard Step 4. Includes bilingual `.docx` brief templates under `public/templates/`.
 
-### 2. Thẩm định & Phê duyệt minh bạch
-- **Duyệt theo từng tiêu chí**: Kiểm tra ảnh bằng chứng độ phân giải cao, hỗ trợ phóng to (zoom preview).
-- **Luồng phản hồi hai chiều**: Cho phép trả về yêu cầu nộp lại ảnh (Revision) kèm ghi chú lý do bắt buộc (ví dụ: *ảnh mờ, góc chụp thiếu logo, POSM bị rách*).
-- **Nhật ký kiểm toán (Audit Trail)**: Lưu vết đầy đủ lịch sử duyệt, người duyệt, thời gian và lý do chỉnh sửa.
+### 2. Field Operations & Offline PWA
+- **Mobile-First Submission (`/locations/[id]/submit`)**: Streamlined on-site interface supporting direct camera capture and device gallery selection.
+- **Client-Side Compression & Canvas Watermark**: Resizes photos via HTML5 Canvas to a maximum dimension of `1600px` (JPEG quality `0.85`), burns in timestamp (`GMT+7`), GPS coordinates, location/booth name, and Supervisor name, and uploads directly to Cloudinary CDN using server-signed parameters.
+- **Offline Evidence Queue (PWA & IndexedDB)**: Backed by Web App Manifest, Service Worker (`public/sw.js`), and `/~offline` fallback; saves drafts locally in `IndexedDB` (`Not yet submitted (Offline)`) when cellular reception drops and auto-syncs once connectivity returns.
+- **Operational Independence**: Field Supervisors can submit booth evidence uninterrupted even when invited Approvers have not yet signed in with Google for the first time (`Pending Activation`).
 
-### 3. Báo cáo & Nghiệm thu chuẩn doanh nghiệp
-- **Biên bản nghiệm thu A4 Vector PDF**: Sử dụng CSS `@media print` căn chuẩn lưới A4 (`@page { size: A4 }`), kèm trang bìa, tổng kết tuân thủ, lưới ảnh bằng chứng và khung chữ ký bàn giao.
-- **Xuất bảng kê Excel 2 Sheet (`.xlsx`)**: Tích hợp SheetJS trích xuất **Sheet 1 (Tổng quan theo địa điểm)** và **Sheet 2 (Chi tiết từng gian hàng, tiêu chí, URL ảnh, người duyệt)** phục vụ đối soát.
+### 3. Multi-Round Review & Audit Trail
+- **Round-Based Inspection**: Compare evidence submissions across rounds with high-resolution zoom inspection.
+- **Two-Way Feedback & Audit History**: Approvers can mark items **Approved** or request **Revision** with mandatory feedback notes; every review action, reviewer identity, and timestamp is recorded in `approval_history`.
 
-### 4. Gói cước & Cổng thanh toán VietQR (Billing & Subscriptions)
-- **Tích hợp Open Banking VietQR (payOS)**: Tạo mã QR thanh toán động cho từng giao dịch gia hạn hoặc nâng cấp gói cước.
-- **Xác thực Webhook & Đối soát Thủ công**: Kích hoạt gói khi PayOS webhook hợp lệ hoặc qua quy trình duyệt/từ chối giao dịch thủ công tại `/admin/transactions`; tự động hạ về gói `FREE` khi thuê bao hết hạn.
-- **Phân tầng gói dịch vụ & Hạn ngạch**: Đồng bộ trực tiếp từ bảng `subscription_plan_configs` (Landing `/` và `/settings/billing`) theo hạn ngạch chiến dịch hoạt động đồng thời (`max_active_campaigns`): `FREE` (`0đ` — tối đa **2** chiến dịch), `STARTER` (`2.000đ/tháng` — tối đa **5** chiến dịch, Phổ biến nhất), `PRO` (`5.000đ/tháng` — tối đa **20** chiến dịch); không giới hạn booth hay nhân sự tham gia.
+### 4. Acceptance Reports & Reconciliation (`MANAGER`)
+- **A4 Vector Acceptance Report (`/reports`)**: Print-ready layout powered by CSS `@media print` (`@page { size: A4 }`) featuring a cover sheet, compliance summary, `eager`-loaded evidence photo grid, and sign-off blocks. Available to `MANAGER` across all tiers.
+- **2-Sheet Reconciliation Excel Export (`.xlsx` — `STARTER`+)**: Generated via SheetJS with **Sheet 1 (Location Summary)** and **Sheet 2 (Booth, Checklist, Image URL, and Approver Details)**.
+- **Multi-Campaign Aggregate Reports (`PRO` — `/reports?mode=multi`)**: Cross-campaign KPIs, `ACTIVE`/`COMPLETED` campaign comparison tables, location rollups, and consolidated Excel exports.
 
-### 5. Quản trị hệ thống (System Admin Portal)
-- Phân quyền chuyên biệt cho Quản trị viên hệ thống (`profiles.is_system_admin`) tại khu vực `/admin`.
-- Giám sát toàn bộ người dùng, đối soát giao dịch thanh toán và quản lý cấu hình các cổng thanh toán.
+### 5. Subscription Plans & PayOS VietQR Billing
+- **Unified Entitlement Matrix (`PLAN_CAPABILITIES`)**: Synchronized from `subscription_plan_configs` across Landing (`/`), Billing (`/settings/billing`), and Admin (`/admin/plans`), enforcing `max_active_campaigns` only with no secondary booth or participant caps.
 
-### 6. Đa ngôn ngữ (i18n)
-- Hỗ trợ đầy đủ song ngữ **Tiếng Việt** và **English** thông qua thư viện `next-intl`.
+| Capability / Quota | FREE (`0 VND`) | STARTER (`2,000 VND/month`) | PRO (`5,000 VND/month`) |
+| :--- | :---: | :---: | :---: |
+| Simultaneous active campaigns (`max_active_campaigns`) | **2** | **5** | **20** |
+| Booths & campaign participants | Unlimited | Unlimited | Unlimited |
+| Preset checklist templates | Included | Included | Included |
+| A4 Photo Acceptance Report (PDF) | Included | Included | Included |
+| Detailed Reconciliation Excel Export (`.xlsx`) | — | Included | Included |
+| Clone campaign | — | Included | Included |
+| Multi-campaign aggregate reports | — | — | Included |
+| AI Brief-to-Campaign Builder | — | — | Included |
+| 24/7 technical support | — | — | Included |
 
----
+- **Checkout & Lifecycle**: Dynamic VietQR payment links via `payOS`, cryptographic webhook verification (`POST /api/webhooks/payos`), cumulative `30`-day extension when renewing the same tier early, manual approve/reject reconciliation for `PENDING` transactions in Admin, and automatic downgrade to `FREE` limits upon expiration.
 
-## 🏗️ Kiến trúc kỹ thuật (Tech Stack & Architecture)
-
-### Công nghệ sử dụng
-- **Core Framework**: [Next.js 16](https://nextjs.org/) (App Router, Server Components, Server Actions).
-- **UI & Runtime**: [React 19](https://react.dev/), TypeScript Strict Mode.
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/), Lucide Icons.
-- **Cơ sở dữ liệu & Phân quyền**: [Supabase](https://supabase.com/) PostgreSQL với Row-Level Security (RLS) bảo vệ đa tầng và các hàm RPC nguyên tử (Atomic RPCs).
-- **Xác thực**: Google OAuth 2.0 qua Supabase Auth.
-- **Lưu trữ đa phương tiện**: [Cloudinary](https://cloudinary.com/) Media Storage & CDN.
-- **Cổng thanh toán**: [payOS](https://payos.vn/) (Open Banking VietQR API).
-- **Xử lý tài liệu**: [SheetJS](https://sheetjs.com/) (`xlsx`) & CSS Vector Print Engine.
-- **Thông báo Email**: [Nodemailer](https://nodemailer.com/) với giao thức SMTP bảo mật.
-
-### Mô hình kiến trúc: Pragmatic Clean Architecture
-Dự án áp dụng mô hình phân lớp rõ ràng nhằm đảm bảo khả năng kiểm thử, mở rộng và bảo mật logic nghiệp vụ:
-
-```
-src/
-├── app/                  # Next.js App Router (Dashboard, Admin, Auth, API Routes & Webhook)
-├── components/           # UI Components tái sử dụng (Buttons, Cards, Dialogs, Tables)
-├── features/             # Các khối tính năng nghiệp vụ & Server Actions
-├── domain/               # Thực thể nghiệp vụ cốt lõi, Enums, Domain Errors & Repository Ports
-├── application/          # Use cases, DTOs, tương tác nghiệp vụ & Zod Schemas
-├── infrastructure/       # Bộ chuyển đổi ngoài: Supabase, Cloudinary, payOS, SheetJS, Mailer
-├── config/               # Cấu hình biến môi trường tập trung có Zod validation
-├── lib/                  # Tiện ích chung, bộ định dạng thời gian/tiền tệ, class merger
-└── messages/             # Từ điển ngôn ngữ cho i18n (vi/, en/ — 11 namespace JSON)
-```
+### 6. System Admin Console & Bilingual i18n
+- **System Admin Portal (`/admin`)**: Isolated monochrome console (`admin.css`) for `profiles.is_system_admin`, providing revenue & conversion analytics, transaction reconciliation, subscription management, plan configuration, payout settings, checklist template library, admin directory, and one-click view switching between Admin Console and Client Workspace.
+- **Bilingual Support (`vi` / `en`)**: Full localization via `next-intl` across 11 JSON namespaces (`messages/{vi,en}/`), plus transactional invitation emails via SMTP (`Nodemailer`).
 
 ---
 
-## 👥 Mô hình Phân quyền (RBAC Model)
+## RBAC & Data Isolation
 
-Hệ thống áp dụng mô hình phân quyền chặt chẽ theo từng chiến dịch:
+Operational roles are strictly scoped per campaign via `campaign_members`, isolated from global platform administration:
 
-| Vai trò (Role) | Phạm vi & Trách nhiệm | Quyền hạn chính |
+| Role | Scope | Core Permissions |
 | :--- | :--- | :--- |
-| **MANAGER** | Quản lý Chiến dịch | Tạo & chỉnh sửa chiến dịch, import địa điểm, gán nhân sự (Supervisor / Approver), xuất biên bản PDF/Excel, quản trị gói cước. |
-| **SUPERVISOR** | Giám sát viên hiện trường | Xem danh sách booth được phân công, chụp và nộp ảnh bằng chứng theo từng tiêu chuẩn kiểm tra. |
-| **APPROVER** | Thẩm định viên | Xem xét bằng chứng các booth được phân công, duyệt Đạt (Approve) hoặc yêu cầu chụp lại (Revision). |
-| **SYSTEM ADMIN** | Quản trị viên hệ thống | Quản trị nền tảng (`/admin`), giám sát toàn bộ người dùng, đối soát giao dịch VietQR và cấu hình gói cước. |
+| `MANAGER` | Campaign-scoped | Create/edit campaigns, import locations, manage members/assignments, activate or clone campaigns, export PDF/Excel reports, and manage personal subscription quota. |
+| `SUPERVISOR` | Assigned booths | View assigned booths, capture/upload geotagged field evidence, and resubmit revisions. |
+| `APPROVER` | Assigned booths / submissions | Inspect assigned booth evidence, approve submissions, or request revisions with reasons. |
+| `System Admin` | Global (`profiles.is_system_admin`) | Access `/admin`, monitor platform metrics and subscriptions, manually reconcile VietQR transactions, and manage global plans & checklist templates. |
 
-> **Nguyên tắc cô lập dữ liệu:** Supervisor và Approver chỉ được truy cập vào đúng các địa điểm/hồ sơ nộp mà họ được chỉ định phân công, được bảo vệ nghiêm ngặt ở tầng cơ sở dữ liệu qua PostgreSQL Row Level Security (RLS).
+All queries and mutations are enforced server-side in **Server Actions / Use Cases** and backed by **PostgreSQL Row-Level Security (RLS)** policies and atomic RPCs.
 
 ---
 
-## 🚀 Hướng dẫn Cài đặt & Chạy Local (Local Development)
+## Tech Stack & Architecture
 
-### 1. Yêu cầu môi trường
-- **Node.js**: Phiên bản 18.18 trở lên (Khuyến nghị **Node.js 20 LTS** hoặc **22 LTS**).
-- **NPM**: Đi kèm với Node.js.
-- Tài khoản [Supabase](https://supabase.com/), [Cloudinary](https://cloudinary.com/), và [payOS](https://payos.vn/) (nếu thử nghiệm thanh toán).
+### Tech Stack
 
-### 2. Cài đặt mã nguồn
+| Layer | Technologies |
+| :--- | :--- |
+| Framework & Runtime | Next.js `16.3.8` (App Router, RSC, Server Actions, Turbopack), React `19.2.8`, TypeScript `5` (Strict) |
+| UI & Validation | Tailwind CSS `v4`, Lucide Icons (`lucide-react`), React Hook Form, Zod `v4` |
+| Database & Auth | Supabase PostgreSQL (RLS, Triggers, Atomic RPCs), `@supabase/ssr` (Google OAuth 2.0) |
+| AI & Document Parsing | `@google/genai` (Gemini), `mammoth` (`.docx`) |
+| Media & Payments | Cloudinary CDN (Direct Signed Upload), `@payos/node` + `qrcode` (VietQR) |
+| Reporting & Email | `xlsx` (SheetJS), CSS `@media print` A4 PDF, `nodemailer` (SMTP) |
+| i18n & Hosting | `next-intl` (`vi` / `en`), Vercel (`sin1`) |
+
+### Repository Layout (Pragmatic Clean Architecture)
+
+```text
+├── messages/                 # Bilingual vi/ and en/ catalogs (11 JSON namespaces)
+├── public/                   # Service worker (sw.js), PWA icons, and .docx brief templates
+├── src/
+│   ├── app/                  # App Router: (dashboard), (admin), (auth), ~offline, api/
+│   ├── application/          # Use cases, authorization guards, and Zod validation schemas
+│   ├── components/           # Shared UI primitives, header, sidebar, and data tables
+│   ├── config/               # Type-safe environment configuration (env.ts)
+│   ├── domain/               # Core entities, enums, domain errors, constants, and repository ports
+│   ├── features/             # Feature slices (campaigns, evidence, reports, admin, etc.)
+│   ├── i18n/                 # next-intl configuration and locale switching actions
+│   ├── infrastructure/       # Adapters: supabase, cloudinary, payos, excel, ai, services
+│   ├── lib/                  # Shared utilities, i18n presenters, and offline IndexedDB queue
+│   └── types/                # Generated Supabase database types
+├── supabase/migrations/      # 19 SQL migration files (schema, RLS, triggers, RPCs)
+└── tests/                    # Automated test suite executed with tsx
+```
+
+---
+
+## Local Development Setup
+
+### 1. Prerequisites
+- **Node.js**: `>= 18.18` (**Node.js 20 LTS** or **22 LTS** recommended)
+- **npm** (bundled with Node.js)
+- **Supabase** and **Cloudinary** accounts (required); **payOS**, **SMTP**, and **Google Gemini API** keys (optional depending on flows tested)
+
+### 2. Install Dependencies
 ```bash
 git clone https://github.com/tungtpat05/eventgo_proof.git
 cd eventgo_proof
 npm install
 ```
 
-### 3. Cấu hình biến môi trường (`.env.local`)
-Tạo file cấu hình local từ mẫu:
+### 3. Configure Environment Variables
+Copy the example environment file into `.env.local` and fill in your credentials:
+
 ```bash
 cp .env.example .env.local
 ```
 
-Mở file `.env.local` và điền các khóa API tương ứng:
-
-```bash
-# --- 1. Supabase (Bắt buộc) ---
-# Lấy tại: https://supabase.com -> Project Settings -> API
+```env
+# Supabase (Required)
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 
-# --- 2. Cloudinary (Bắt buộc) ---
-# Lấy tại: https://cloudinary.com -> Dashboard
+# Cloudinary (Required for field evidence uploads)
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-cloudinary-api-key
 CLOUDINARY_API_SECRET=your-cloudinary-api-secret
 
-# --- 3. PayOS VietQR Open Banking (Tùy chọn cho luồng thanh toán) ---
-# Lấy tại: https://payos.vn -> Kênh thanh toán
+# PayOS Open Banking VietQR (Optional for payment flows)
 PAYOS_CLIENT_ID=your-payos-client-id
 PAYOS_API_KEY=your-payos-api-key
 PAYOS_CHECKSUM_KEY=your-payos-checksum-key
 
-# --- 4. Cấu hình ứng dụng ---
+# Application URL
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
-# --- 5. Email SMTP Configuration (Tùy chọn gửi email thông báo) ---
+# SMTP Email (Optional for invitation emails)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=your-email@gmail.com
 SMTP_PASSWORD=your-google-app-password
 SMTP_FROM="EventGo Proof" <your-email@gmail.com>
+
+# Google Gemini AI (Optional for PRO AI Brief Builder)
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-> **Lưu ý xác thực Google trong Supabase:**
-> 1. Truy cập Supabase Dashboard: **Authentication** $\rightarrow$ **Providers** $\rightarrow$ Kích hoạt **Google**.
-> 2. Thêm Redirect URL: `http://localhost:3000/auth/callback` (và URL production tương ứng).
+> [!IMPORTANT]
+> In **Supabase Dashboard** -> **Authentication** -> **Providers**, enable **Google** and register `http://localhost:3000/auth/callback` under **Redirect URLs**.
 
-### 4. Khởi tạo Cơ sở dữ liệu (Supabase Database Migrations)
-
-Cơ sở dữ liệu của EventGo Proof bao gồm schema, các bảng audit, phân quyền RLS và các thủ tục RPC. Hãy thực thi các file SQL trong thư mục `supabase/migrations/` theo thứ tự thời gian trên **Supabase SQL Editor** hoặc qua Supabase CLI:
+### 4. Apply Database Migrations
+Push all migrations with the Supabase CLI:
 
 ```bash
-# Thứ tự các file migration:
-1. 20261002000001_initial_schema.sql
-2. 20261002000002_rls_policies.sql
-3. 20261002000003_seed_data.sql
-4. 20261006000001_campaign_wizard_and_templates.sql
-5. 20261007000001_add_campaign_insert_policy.sql
-6. 20261007000002_fix_all_rls_policies.sql
-7. 20261019000001_subscription_and_system_admin.sql
-8. 20261019000002_subscription_plan_configs.sql
-9. 20261019000003_fix_subscription_and_transaction_rls.sql
-10. 20261019000004_fix_system_admin_invites_constraint.sql
-11. 20261021000001_support_pending_assignments_and_invites.sql
-12. 20261026000001_secure_activation_readiness_rpc.sql
-13. 20261026000002_atomic_personnel_management_and_invites.sql
-14. 20261104000001_performance_indexes_and_rls_optimization.sql
-15. 20261106000001_evidence_geotagging_and_timestamp.sql
-16. 20261106000002_decouple_submission_approvers.sql
-17. 20261107000001_evidence_rounds_and_history_tracking.sql
-18. 20261224000001_audit_p0_security_and_activation.sql
-19. 20261225000001_allow_campaign_cascade_delete_in_manager_trigger.sql
+npx supabase db push
 ```
 
-*(Nếu sử dụng Supabase CLI: Chạy lệnh `npx supabase db push` để tự động đồng bộ toàn bộ migration).*
+<details>
+<summary>All 19 SQL migrations in <code>supabase/migrations/</code> (execution order)</summary>
 
-### 5. Khởi chạy ứng dụng
+1. `20261002000001_initial_schema.sql`
+2. `20261002000002_rls_policies.sql`
+3. `20261002000003_seed_data.sql`
+4. `20261006000001_campaign_wizard_and_templates.sql`
+5. `20261007000001_add_campaign_insert_policy.sql`
+6. `20261007000002_fix_all_rls_policies.sql`
+7. `20261019000001_subscription_and_system_admin.sql`
+8. `20261019000002_subscription_plan_configs.sql`
+9. `20261019000003_fix_subscription_and_transaction_rls.sql`
+10. `20261019000004_fix_system_admin_invites_constraint.sql`
+11. `20261021000001_support_pending_assignments_and_invites.sql`
+12. `20261026000001_secure_activation_readiness_rpc.sql`
+13. `20261026000002_atomic_personnel_management_and_invites.sql`
+14. `20261104000001_performance_indexes_and_rls_optimization.sql`
+15. `20261106000001_evidence_geotagging_and_timestamp.sql`
+16. `20261106000002_decouple_submission_approvers.sql`
+17. `20261107000001_evidence_rounds_and_history_tracking.sql`
+18. `20261224000001_audit_p0_security_and_activation.sql`
+19. `20261225000001_allow_campaign_cascade_delete_in_manager_trigger.sql`
+
+</details>
+
+### 5. Start the Development Server
 ```bash
 npm run dev
 ```
 
-Mở trình duyệt tại: **`http://localhost:3000`**
+Open `http://localhost:3000`. When running with `NODE_ENV=development`, `GET /api/dev-login?userId=<profile_uuid>&redirect=/dashboard` is available to switch local test personas quickly.
 
 ---
 
-## 🧪 Kiểm thử & Đảm bảo Chất lượng (Testing & QA)
-
-Dự án duy trì bộ kiểm thử tự động toàn diện bao gồm kiểm tra hợp đồng cơ sở dữ liệu, phân quyền bảo mật, xác thực Webhook và đồng bộ từ điển đa ngôn ngữ:
+## Testing & Quality Verification
 
 ```bash
-# Chạy toàn bộ các test cases tự động
+# Run TypeScript strict type-checking
+npx tsc --noEmit
+
+# Run the automated test suite (tests/*.test.ts)
 npm test
 
-# Kiểm tra chất lượng mã nguồn với ESLint
+# Run ESLint
 npm run lint
 
-# Kiểm tra an toàn kiểu dữ liệu với TypeScript Compiler
-npx tsc --noEmit
+# Verify production build
+npm run build
 ```
 
-Các kịch bản kiểm thử chính trong thư mục `tests/`:
-- `payos-webhook-validation.test.ts`: Kiểm tra xác thực chữ ký số webhook thanh toán VietQR.
-- `batch-assignment-protection.test.ts`: Kiểm tra bảo vệ quyền phân công hàng loạt nhân sự.
-- `campaign-member-actions.test.ts`: Kiểm tra các hành động và ràng buộc vai trò của thành viên.
-- `campaign-date-validation.test.ts`: Kiểm tra tính hợp lệ của thời gian bắt đầu/kết thúc chiến dịch.
-- `i18n-catalog-parity.test.ts`: Đảm bảo từ điển song ngữ Việt - Anh hoàn toàn khớp cấu trúc.
+Test coverage under `tests/` spans:
+- **Billing, Payments & AI Brief**: `plan-feature-matrix.test.ts`, `plan-ui-matrix.test.ts`, `payos-webhook-validation.test.ts`, `billing-queries.test.ts`, `ai-brief-schema.test.ts`, `gemini-brief-parser.test.ts`, `parse-brief-route.test.ts`, `create-campaign-from-ai-draft.test.ts`.
+- **Campaigns, RBAC & Database Contracts**: `activate-campaign.test.ts`, `clone-campaign.test.ts`, `batch-assignment-protection.test.ts`, `p0-database-migration-contract.test.ts`, `enum-presenters-and-operational-independence.test.ts`.
+- **Reporting, PWA & i18n**: `report-export.test.ts`, `reports-gating.test.ts`, `multi-campaign-reports.test.ts`, `offline-evidence-queue.test.ts`, `service-worker-contract.test.ts`, `i18n-catalog-parity.test.ts`.
 
 ---
 
-## 📦 Hướng dẫn Triển khai Production (Vercel)
+## Production Deployment (Vercel)
 
-Dự án được tối ưu hóa 100% để triển khai serverless trên **Vercel**:
+Configured for the Singapore region (`sin1` in `vercel.json`) to minimize latency with Supabase and regional traffic:
 
-1. Đẩy mã nguồn lên repository GitHub của bạn.
-2. Truy cập [Vercel Dashboard](https://vercel.com/) $\rightarrow$ Chọn **Add New Project** $\rightarrow$ Import repository `eventgo_proof`.
-3. Trong mục **Environment Variables**, sao chép toàn bộ các biến từ file `.env.example` và điền giá trị Production.
-4. Đảm bảo cấu hình biến `NEXT_PUBLIC_APP_URL` chính xác với domain của bạn (ví dụ: `https://eventgo-proof.stup.id.vn`).
-5. Thêm domain production vào **Redirect URLs** trên cấu hình Supabase Auth.
-6. Nhấn **Deploy**.
+1. Connect the repository in [Vercel](https://vercel.com/).
+2. Configure all production environment variables matching `.env.example`, setting `NEXT_PUBLIC_APP_URL` to your production domain (e.g. `https://eventgo-proof.stup.id.vn`).
+3. Add `https://<domain>/auth/callback` to Supabase Auth **Redirect URLs** and point your payOS webhook to `https://<domain>/api/webhooks/payos`.
+4. Deploy from your release branch.
 
 ---
 
-## 📄 Bản quyền & Giấy phép
+## License
 
-Dự án thuộc sở hữu của đội ngũ phát triển **EventGo Proof**. Mọi quyền được bảo lưu (All Rights Reserved).
-
-Mọi thông tin liên hệ, phản hồi tính năng hoặc yêu cầu hỗ trợ kỹ thuật, vui lòng tạo **Issue** trên repository hoặc liên hệ quản trị viên dự án.
+Proprietary software owned by the **EventGo Proof** team. All rights reserved.
+For technical issues or feedback, please open an Issue in this repository.

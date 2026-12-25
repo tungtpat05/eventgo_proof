@@ -7,6 +7,7 @@ export enum PlanFeature {
   CLONE_CAMPAIGN = 'CLONE_CAMPAIGN',
   MULTI_CAMPAIGN_REPORT = 'MULTI_CAMPAIGN_REPORT',
   SUPPORT_247 = 'SUPPORT_247',
+  AI_CAMPAIGN_BUILDER = 'AI_CAMPAIGN_BUILDER',
 }
 
 export const PLAN_CAPABILITIES: Record<SubscriptionPlanTier, Record<PlanFeature, boolean>> = {
@@ -17,6 +18,7 @@ export const PLAN_CAPABILITIES: Record<SubscriptionPlanTier, Record<PlanFeature,
     [PlanFeature.CLONE_CAMPAIGN]: false,
     [PlanFeature.MULTI_CAMPAIGN_REPORT]: false,
     [PlanFeature.SUPPORT_247]: false,
+    [PlanFeature.AI_CAMPAIGN_BUILDER]: false,
   },
   [SubscriptionPlanTier.STARTER]: {
     [PlanFeature.PRESET_TEMPLATES]: true,
@@ -25,6 +27,7 @@ export const PLAN_CAPABILITIES: Record<SubscriptionPlanTier, Record<PlanFeature,
     [PlanFeature.CLONE_CAMPAIGN]: true,
     [PlanFeature.MULTI_CAMPAIGN_REPORT]: false,
     [PlanFeature.SUPPORT_247]: false,
+    [PlanFeature.AI_CAMPAIGN_BUILDER]: false,
   },
   [SubscriptionPlanTier.PRO]: {
     [PlanFeature.PRESET_TEMPLATES]: true,
@@ -33,6 +36,7 @@ export const PLAN_CAPABILITIES: Record<SubscriptionPlanTier, Record<PlanFeature,
     [PlanFeature.CLONE_CAMPAIGN]: true,
     [PlanFeature.MULTI_CAMPAIGN_REPORT]: true,
     [PlanFeature.SUPPORT_247]: true,
+    [PlanFeature.AI_CAMPAIGN_BUILDER]: true,
   },
 };
 
@@ -110,6 +114,7 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
       '20 Chiến dịch hoạt động cùng lúc',
       'Báo cáo tổng hợp đa chiến dịch',
       'Hỗ trợ kỹ thuật 24/7',
+      'Tạo nhanh chiến dịch từ Brief (AI)',
     ],
     isPopular: false,
     isActive: true,

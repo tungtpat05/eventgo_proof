@@ -222,6 +222,7 @@ test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, an
     { label: 'Clone Campaign', feature: PlanFeature.CLONE_CAMPAIGN },
     { label: 'Multi-Campaign Aggregates', feature: PlanFeature.MULTI_CAMPAIGN_REPORT },
     { label: '24/7 Technical Support', feature: PlanFeature.SUPPORT_247 },
+    { label: 'AI Brief-to-Campaign Builder', feature: PlanFeature.AI_CAMPAIGN_BUILDER },
   ];
 
   for (const { label, feature } of expectedRows) {
@@ -240,11 +241,14 @@ test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, an
   assert.ok(mobileSections[0].includes('Preset Templates'));
   assert.ok(mobileSections[0].includes('A4 Photo Acceptance Report (PDF)'));
   assert.ok(!mobileSections[0].includes('Detailed Reconciliation Excel Export (.xlsx)'));
+  assert.ok(!mobileSections[0].includes('AI Brief-to-Campaign Builder'));
   assert.ok(mobileSections[1].includes('Detailed Reconciliation Excel Export (.xlsx)'));
   assert.ok(mobileSections[1].includes('Clone Campaign'));
   assert.ok(!mobileSections[1].includes('Multi-Campaign Aggregates'));
+  assert.ok(!mobileSections[1].includes('AI Brief-to-Campaign Builder'));
   assert.ok(mobileSections[2].includes('Multi-Campaign Aggregates'));
   assert.ok(mobileSections[2].includes('24/7 Technical Support'));
+  assert.ok(mobileSections[2].includes('AI Brief-to-Campaign Builder'));
 
   const viHtml = renderAdminPlansView('vi');
   assert.ok(!viHtml.includes('(Dự kiến)'), 'VI view must not render (Dự kiến)');
@@ -252,6 +256,7 @@ test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, an
   assert.ok(!/2[- ]?sheet/i.test(viHtml), 'AdminPlansView (vi) must not contain 2-sheet wording');
   assert.ok(viHtml.includes('Biên bản nghiệm thu A4 kèm ảnh (PDF)'));
   assert.ok(viHtml.includes('Xuất Excel đối soát chi tiết (.xlsx)'));
+  assert.ok(viHtml.includes('Tạo nhanh chiến dịch từ Brief (AI)'));
 });
 
 test('AdminPlansView Edit dialog renders read-only capability summary without editable textarea', () => {
@@ -267,9 +272,10 @@ test('AdminPlansView Edit dialog renders read-only capability summary without ed
   assert.ok(dialogHtml.includes(enAdminMessages.plans.capabilitiesReadOnlyHint), 'Edit dialog must render read-only capability hint');
   assert.ok(!dialogHtml.includes('Multi-Campaign Aggregates'), 'STARTER Edit dialog must not list PRO-only capabilities');
   assert.ok(!dialogHtml.includes('24/7 Technical Support'), 'STARTER Edit dialog must not list PRO-only support');
+  assert.ok(!dialogHtml.includes('AI Brief-to-Campaign Builder'), 'STARTER Edit dialog must not list PRO-only AI builder');
 });
 
-test('BillingPlanGrid renders all 8 ordered matrix rows inside all 3 cards matching PLAN_CAPABILITIES and zero booth strings', () => {
+test('BillingPlanGrid renders all 9 ordered matrix rows inside all 3 cards matching PLAN_CAPABILITIES and zero booth strings', () => {
   const tiers = [
     SubscriptionPlanTier.FREE,
     SubscriptionPlanTier.STARTER,
@@ -280,6 +286,10 @@ test('BillingPlanGrid renders all 8 ordered matrix rows inside all 3 cards match
     const html = renderBillingGrid(locale);
     const msgs = locale === 'en' ? enBillingMessages.plans : viBillingMessages.plans;
 
+    assert.equal(
+      msgs.featureAiCampaignBuilder,
+      locale === 'en' ? 'AI Brief-to-Campaign Builder' : 'Tạo nhanh chiến dịch từ Brief (AI)'
+    );
     assert.ok(!/gian hàng|booth/i.test(html), `BillingPlanGrid (${locale}) must not mention booth`);
     assert.ok(!/2[- ]?sheet/i.test(html), `BillingPlanGrid (${locale}) must not contain 2-sheet wording`);
 
@@ -289,7 +299,7 @@ test('BillingPlanGrid renders all 8 ordered matrix rows inside all 3 cards match
     cards.forEach((cardHtml, tierIdx) => {
       const tier = tiers[tierIdx];
       const items = extractListItems(cardHtml);
-      assert.equal(items.length, 8, `BillingPlanGrid ${tier} (${locale}) must render all 8 matrix rows`);
+      assert.equal(items.length, 9, `BillingPlanGrid ${tier} (${locale}) must render all 9 matrix rows`);
 
       const expectedRows: Array<{ text: string; included: boolean }> = [
         { text: String(PLAN_CONFIGS[tier].maxActiveCampaigns), included: true },
@@ -300,6 +310,7 @@ test('BillingPlanGrid renders all 8 ordered matrix rows inside all 3 cards match
         { text: msgs.featureCloneCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.CLONE_CAMPAIGN] },
         { text: msgs.featureMultiCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.MULTI_CAMPAIGN_REPORT] },
         { text: msgs.featureSupport, included: PLAN_CAPABILITIES[tier][PlanFeature.SUPPORT_247] },
+        { text: msgs.featureAiCampaignBuilder, included: PLAN_CAPABILITIES[tier][PlanFeature.AI_CAMPAIGN_BUILDER] },
       ];
 
       expectedRows.forEach((expected, rowIdx) => {
@@ -325,7 +336,7 @@ test('BillingPlanGrid renders all 8 ordered matrix rows inside all 3 cards match
   }
 });
 
-test('buildMarketingPricingCards and PricingSectionView render all 8 ordered matrix rows matching PLAN_CAPABILITIES in vi and en', () => {
+test('buildMarketingPricingCards and PricingSectionView render all 9 ordered matrix rows matching PLAN_CAPABILITIES in vi and en', () => {
   const configs = makePlanConfigs();
   const tiers = [
     SubscriptionPlanTier.FREE,
@@ -337,6 +348,10 @@ test('buildMarketingPricingCards and PricingSectionView render all 8 ordered mat
     ['vi', viMarketingPricing],
     ['en', enMarketingPricing],
   ] as const) {
+    assert.equal(
+      dict.featureAiCampaignBuilder,
+      locale === 'en' ? 'AI Brief-to-Campaign Builder' : 'Tạo nhanh chiến dịch từ Brief (AI)'
+    );
     const cards: MarketingPricingCard[] = buildMarketingPricingCards(
       configs,
       locale,
@@ -345,7 +360,7 @@ test('buildMarketingPricingCards and PricingSectionView render all 8 ordered mat
 
     cards.forEach((card, idx) => {
       const tier = tiers[idx];
-      assert.equal(card.featureItems.length, 8, `Marketing ${tier} (${locale}) must have 8 featureItems`);
+      assert.equal(card.featureItems.length, 9, `Marketing ${tier} (${locale}) must have 9 featureItems`);
       const expectedIncluded = [
         true,
         true,
@@ -355,6 +370,7 @@ test('buildMarketingPricingCards and PricingSectionView render all 8 ordered mat
         PLAN_CAPABILITIES[tier][PlanFeature.CLONE_CAMPAIGN],
         PLAN_CAPABILITIES[tier][PlanFeature.MULTI_CAMPAIGN_REPORT],
         PLAN_CAPABILITIES[tier][PlanFeature.SUPPORT_247],
+        PLAN_CAPABILITIES[tier][PlanFeature.AI_CAMPAIGN_BUILDER],
       ];
       assert.deepEqual(
         card.featureItems.map((i) => i.included),
@@ -396,7 +412,7 @@ test('buildMarketingPricingCards and PricingSectionView render all 8 ordered mat
     ulBlocks.forEach((ulHtml, tierIdx) => {
       const tier = tiers[tierIdx];
       const items = extractListItems(ulHtml);
-      assert.equal(items.length, 8, `PricingSectionView ${tier} (${locale}) must render 8 <li> rows`);
+      assert.equal(items.length, 9, `PricingSectionView ${tier} (${locale}) must render 9 <li> rows`);
       const expectedRows = [
         { text: String(PLAN_CONFIGS[tier].maxActiveCampaigns), included: true },
         { text: dict.featureGpsReview, included: true },
@@ -406,6 +422,7 @@ test('buildMarketingPricingCards and PricingSectionView render all 8 ordered mat
         { text: dict.featureCloneCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.CLONE_CAMPAIGN] },
         { text: dict.featureMultiCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.MULTI_CAMPAIGN_REPORT] },
         { text: dict.featureSupport, included: PLAN_CAPABILITIES[tier][PlanFeature.SUPPORT_247] },
+        { text: dict.featureAiCampaignBuilder, included: PLAN_CAPABILITIES[tier][PlanFeature.AI_CAMPAIGN_BUILDER] },
       ];
       expectedRows.forEach((expected, rowIdx) => {
         const item = items[rowIdx];
@@ -433,6 +450,7 @@ test('BillingQuotaCard renders tier-specific benefits aligned with new PDF/Excel
       !freeHtml.includes(locale === 'en' ? 'Multi-campaign' : 'đa chiến dịch'),
       `FREE (${locale}) must not mention multi-campaign`
     );
+    assert.ok(!freeHtml.includes(msgs.benefitAiCampaignBuilder), `FREE (${locale}) must not render AI builder benefit`);
 
     const starterHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.STARTER).replaceAll('&amp;', '&');
     assert.ok(!/2[- ]?sheet/i.test(starterHtml));
@@ -442,11 +460,13 @@ test('BillingQuotaCard renders tier-specific benefits aligned with new PDF/Excel
       !starterHtml.includes(locale === 'en' ? 'Multi-campaign' : 'đa chiến dịch'),
       `STARTER (${locale}) must not mention multi-campaign`
     );
+    assert.ok(!starterHtml.includes(msgs.benefitAiCampaignBuilder), `STARTER (${locale}) must not render AI builder benefit`);
 
     const proHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.PRO).replaceAll('&amp;', '&');
     assert.ok(!/2[- ]?sheet/i.test(proHtml));
     assert.ok(proHtml.includes(msgs.benefitReportBase), `PRO (${locale}) must render base A4 PDF & preset templates benefit`);
     assert.ok(proHtml.includes(msgs.benefitExcelAndClone), `PRO (${locale}) must render Excel & Clone benefit`);
     assert.ok(proHtml.includes(msgs.benefitMultiCampaign), `PRO (${locale}) must render Multi-campaign aggregate benefit`);
+    assert.ok(proHtml.includes(msgs.benefitAiCampaignBuilder), `PRO (${locale}) must render AI builder benefit`);
   }
 });

@@ -5,8 +5,10 @@ import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-
 import { getEffectivePlanTiersForOwnersUseCase } from '@/application/use-cases/subscriptions/plan-entitlement';
 import { CampaignStatsCards } from '@/features/campaigns/components/campaign-stats-cards';
 import { CampaignTable } from '@/features/campaigns/components/campaign-table';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { Plus, Sparkles } from 'lucide-react';
 import { Metadata } from 'next';
 import { PlanFeature, hasPlanFeature } from '@/domain/entities';
 import { CampaignStatus, SubscriptionPlanTier } from '@/domain/enums';
@@ -55,12 +57,35 @@ export default async function ManagedCampaignsPage() {
           </p>
         </div>
 
-        <Link href="/campaigns/new" className="self-start sm:self-auto">
-          <Button className="gap-1.5 h-10 px-4">
-            <Plus className="h-4 w-4" />
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <Link
+            href="/campaigns/new?mode=ai"
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'default' }),
+              'gap-2 h-10 px-3.5'
+            )}
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-[var(--cust-fg,#18181b)]" />
+            <span>{t('aiCreateBtn')}</span>
+            <Badge
+              variant="lime"
+              className="px-1.5 py-0 text-[10px] leading-4 tracking-wide"
+            >
+              {t('proBadge')}
+            </Badge>
+          </Link>
+
+          <Link
+            href="/campaigns/new"
+            className={cn(
+              buttonVariants({ variant: 'default', size: 'default' }),
+              'gap-1.5 h-10 px-4'
+            )}
+          >
+            <Plus className="h-4 w-4 shrink-0" />
             <span>{t('createBtn')}</span>
-          </Button>
-        </Link>
+          </Link>
+        </div>
       </div>
 
       <CampaignStatsCards

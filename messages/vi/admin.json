@@ -8,7 +8,7 @@
     "viewClientTitle": "Xem giao diện người dùng / khách hàng",
     "systemAdminBadge": "Quản trị viên Hệ thống",
     "accountInfo": "Thông tin tài khoản",
-    "enterClientWorkspace": "Vào Workspace Khách hàng",
+    "enterClientWorkspace": "Vào Workspace Khách",
     "signOut": "Đăng xuất",
     "breadcrumbs": {
       "dashboard": "Tổng quan",
@@ -125,6 +125,7 @@
     "cloneCampaign": "Nhân bản chiến dịch",
     "multiCampaignReport": "Báo cáo tổng hợp đa chiến dịch",
     "support247": "Hỗ trợ kỹ thuật 24/7",
+    "aiCampaignBuilder": "Tạo nhanh chiến dịch từ Brief (AI)",
     "featureIncluded": "Bao gồm",
     "capabilitiesReadOnlyHint": "Quyền tính năng theo gói được đồng bộ tự động từ cấu hình hệ thống (chỉ đọc).",
     "groupAdminActions": "Thao tác quản trị",

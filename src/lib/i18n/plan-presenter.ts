@@ -22,7 +22,7 @@ export function getLocalizedPlanConfig(
 }
 
 /**
- * Build the ordered 8-row capability matrix for a plan card across Marketing and Billing UIs.
+ * Build the ordered 9-row capability matrix for a plan card across Marketing and Billing UIs.
  */
 export function buildPlanMatrixFeatureItems(
   tier: SubscriptionPlanTier,
@@ -67,6 +67,11 @@ export function buildPlanMatrixFeatureItems(
       label: t('featureSupport'),
       included: hasPlanFeature(tier, PlanFeature.SUPPORT_247),
       feature: PlanFeature.SUPPORT_247,
+    },
+    {
+      label: t('featureAiCampaignBuilder'),
+      included: hasPlanFeature(tier, PlanFeature.AI_CAMPAIGN_BUILDER),
+      feature: PlanFeature.AI_CAMPAIGN_BUILDER,
     },
   ];
 }

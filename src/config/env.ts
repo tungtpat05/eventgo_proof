@@ -11,6 +11,10 @@ const serverEnvSchema = z.object({
   // Cloudinary Secrets
   CLOUDINARY_API_KEY: z.string().min(1, 'CLOUDINARY_API_KEY is required').optional(),
   CLOUDINARY_API_SECRET: z.string().min(1, 'CLOUDINARY_API_SECRET is required').optional(),
+
+  // Google Gemini AI Configuration (optional so non-AI flows/tests run without key)
+  GEMINI_API_KEY: z.string().min(1, 'GEMINI_API_KEY is required').optional(),
+  GEMINI_MODEL: z.string().min(1).optional(),
 });
 
 /**
@@ -23,7 +27,13 @@ const clientEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
 });
 
-const isServer = typeof window === 'undefined';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+function assertServerRuntime(varName: string): void {
+  if (typeof window !== 'undefined') {
+    throw new Error(`Attempted to access ${varName} from client bundle!`);
+  }
+}
 
 export const env = {
   // Client-safe variables
@@ -34,24 +44,28 @@ export const env = {
 
   // Server-only secrets
   get SUPABASE_SERVICE_ROLE_KEY(): string {
-    if (!isServer) {
-      throw new Error('Attempted to access SUPABASE_SERVICE_ROLE_KEY from client bundle!');
-    }
+    assertServerRuntime('SUPABASE_SERVICE_ROLE_KEY');
     return process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   },
 
   get CLOUDINARY_API_KEY(): string {
-    if (!isServer) {
-      throw new Error('Attempted to access CLOUDINARY_API_KEY from client bundle!');
-    }
+    assertServerRuntime('CLOUDINARY_API_KEY');
     return process.env.CLOUDINARY_API_KEY || '';
   },
 
   get CLOUDINARY_API_SECRET(): string {
-    if (!isServer) {
-      throw new Error('Attempted to access CLOUDINARY_API_SECRET from client bundle!');
-    }
+    assertServerRuntime('CLOUDINARY_API_SECRET');
     return process.env.CLOUDINARY_API_SECRET || '';
+  },
+
+  get GEMINI_API_KEY(): string {
+    assertServerRuntime('GEMINI_API_KEY');
+    return (process.env.GEMINI_API_KEY || '').trim();
+  },
+
+  get GEMINI_MODEL(): string {
+    assertServerRuntime('GEMINI_MODEL');
+    return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   },
 
   get SMTP_HOST(): string {
