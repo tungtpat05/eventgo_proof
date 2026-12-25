@@ -277,7 +277,7 @@ describe('POST /api/ai/parse-brief route handler', () => {
       400
     );
 
-    // Huge extracted .docx text exceeding post-extraction cap
+    // Huge extracted .docx text exceeding MAX_AI_BRIEF_TEXT_CHARS
     const validPkDocx = new File([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00])], 'giant.docx', {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     });
@@ -286,7 +286,7 @@ describe('POST /api/ai/parse-brief route handler', () => {
         await handleParseBriefPostWithDeps(
           createMultipartRequest({ file: validPkDocx }),
           createDeps({
-            extractDocxText: async () => 'x'.repeat(MAX_AI_BRIEF_TEXT_CHARS * 2 + 1),
+            extractDocxText: async () => 'x'.repeat(MAX_AI_BRIEF_TEXT_CHARS + 1),
           })
         )
       ).status,
@@ -332,8 +332,8 @@ describe('POST /api/ai/parse-brief route handler', () => {
       400
     );
 
-    // Oversized .txt exceeding post-extraction cap returns 400
-    const hugeTxt = new File(['a'.repeat(MAX_AI_BRIEF_TEXT_CHARS * 2 + 1)], 'huge.txt', {
+    // Oversized .txt exceeding MAX_AI_BRIEF_TEXT_CHARS returns 400
+    const hugeTxt = new File(['a'.repeat(MAX_AI_BRIEF_TEXT_CHARS + 1)], 'huge.txt', {
       type: 'text/plain',
     });
     assert.equal(
@@ -454,9 +454,9 @@ describe('POST /api/ai/parse-brief route handler', () => {
     assert.equal(capturedInputs[2].inlineFile?.mimeType, 'application/pdf');
     assert.equal(capturedInputs[2].inlineFile?.base64, pdfBytes.toString('base64'));
 
-    // 4. TXT, MD, JPG, PNG, WEBP valid inputs
+    // 4. TXT, MD, JPG, PNG, WEBP valid inputs (including MIME charset parameter)
     const txtFile = new File(['Brief: Brand activation at AEON Tan Phu'], 'brief.txt', {
-      type: 'text/plain',
+      type: 'text/plain; charset=utf-8',
     });
     assert.equal(
       (await handleParseBriefPostWithDeps(createMultipartRequest({ file: txtFile }), deps)).status,
@@ -465,7 +465,7 @@ describe('POST /api/ai/parse-brief route handler', () => {
     assert.ok(capturedInputs[3].text?.includes('AEON Tan Phu'));
 
     const mdFile = new File(['# Brief\nActivation roadshow'], 'brief.md', {
-      type: 'text/markdown',
+      type: 'text/markdown; charset=utf-8',
     });
     assert.equal(
       (await handleParseBriefPostWithDeps(createMultipartRequest({ file: mdFile }), deps)).status,

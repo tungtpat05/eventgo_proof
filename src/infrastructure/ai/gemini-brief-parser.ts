@@ -191,6 +191,12 @@ function stripOptionalJsonFence(rawText: string): string {
     .trim();
 }
 
+function neutralizeBriefDelimiterTags(rawText: string): string {
+  return rawText.replace(/<\s*(\/?)\s*brief_data\b[^>]*>/gi, (_match, slash: string) =>
+    slash ? '[/BRIEF_DATA]' : '[BRIEF_DATA]'
+  );
+}
+
 /**
  * Parses an unstructured event brief (text and/or inline PDF/image) into a hydrated
  * `AiBriefDraft` using Gemini structured JSON output.
@@ -224,8 +230,9 @@ export async function parseBriefWithGemini(
     });
   }
   if (trimmedText) {
+    const sanitizedText = neutralizeBriefDelimiterTags(trimmedText);
     parts.push({
-      text: `<BRIEF_DATA>\n${trimmedText}\n</BRIEF_DATA>`,
+      text: `<BRIEF_DATA>\n${sanitizedText}\n</BRIEF_DATA>`,
     });
   }
 

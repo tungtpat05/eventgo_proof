@@ -28,7 +28,6 @@ export interface ParseBriefRouteDeps {
 }
 
 const MIN_BRIEF_TEXT_CHARS = 10;
-const MAX_EXTRACTED_TEXT_CHARS = MAX_AI_BRIEF_TEXT_CHARS * 2;
 
 type FileKind = 'pdf' | 'docx' | 'text' | 'image';
 
@@ -301,7 +300,7 @@ export async function handleParseBriefPostWithDeps(
         return jsonError(400, 'ERR_UNSUPPORTED_FILE_TYPE', msg(locale, 'unsupportedFileType'));
       }
 
-      const declaredMime = (uploadedFile.type || '').trim().toLowerCase();
+      const declaredMime = (uploadedFile.type || '').split(';')[0].trim().toLowerCase();
       if (
         declaredMime &&
         declaredMime !== 'application/octet-stream' &&
@@ -335,7 +334,7 @@ export async function handleParseBriefPostWithDeps(
         }
 
         const combinedText = [briefText, extractedDocxText].filter(Boolean).join('\n\n');
-        if (combinedText.length > MAX_EXTRACTED_TEXT_CHARS) {
+        if (combinedText.length > MAX_AI_BRIEF_TEXT_CHARS) {
           return jsonError(400, 'ERR_BRIEF_TEXT_TOO_LONG', msg(locale, 'textTooLong'));
         }
 
@@ -350,7 +349,7 @@ export async function handleParseBriefPostWithDeps(
         }
 
         const combinedText = [briefText, decodedText].filter(Boolean).join('\n\n');
-        if (combinedText.length > MAX_EXTRACTED_TEXT_CHARS) {
+        if (combinedText.length > MAX_AI_BRIEF_TEXT_CHARS) {
           return jsonError(400, 'ERR_BRIEF_TEXT_TOO_LONG', msg(locale, 'textTooLong'));
         }
 
