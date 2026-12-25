@@ -251,6 +251,7 @@ test('cloneCampaignWithDeps allows co-MANAGER to clone STARTER/PRO owner campaig
     order_index: i + 1,
   }));
 
+  const callOrder: string[] = [];
   const createdDrafts: CloneCampaignDraftInput[] = [];
   const insertedLocationRows: Parameters<CloneCampaignDeps['insertLocations']>[0] = [];
   const boothChunkSizes: number[] = [];
@@ -268,15 +269,25 @@ test('cloneCampaignWithDeps allows co-MANAGER to clone STARTER/PRO owner campaig
       return SubscriptionPlanTier.PRO;
     },
     createCampaignDraft: async (args) => {
+      callOrder.push('createCampaignDraft');
       createdDrafts.push(args);
       return 'new-cloned-camp-99';
     },
-    fetchSourceLocations: async () => [
-      { id: 'src-loc-1', name: 'Location 1', address: 'Addr 1', city: 'HN' },
-      { id: 'src-loc-2', name: 'Location 2', address: 'Addr 2', city: 'HCMC' },
-    ],
-    fetchSourceBooths: async () => manyBooths,
-    fetchSourceChecklistItems: async () => manyChecklistItems,
+    fetchSourceLocations: async () => {
+      callOrder.push('fetchSourceLocations');
+      return [
+        { id: 'src-loc-1', name: 'Location 1', address: 'Addr 1', city: 'HN' },
+        { id: 'src-loc-2', name: 'Location 2', address: 'Addr 2', city: 'HCMC' },
+      ];
+    },
+    fetchSourceBooths: async () => {
+      callOrder.push('fetchSourceBooths');
+      return manyBooths;
+    },
+    fetchSourceChecklistItems: async () => {
+      callOrder.push('fetchSourceChecklistItems');
+      return manyChecklistItems;
+    },
     insertLocations: async (rows) => {
       insertedLocationRows.push(...rows);
       return rows.map((_, idx) => ({ id: `dst-loc-${idx + 1}` }));
@@ -298,6 +309,12 @@ test('cloneCampaignWithDeps allows co-MANAGER to clone STARTER/PRO owner campaig
   );
 
   assert.equal(result.clonedCampaignId, 'new-cloned-camp-99');
+  assert.deepEqual(callOrder, [
+    'fetchSourceLocations',
+    'fetchSourceBooths',
+    'fetchSourceChecklistItems',
+    'createCampaignDraft',
+  ]);
   assert.equal(createdDrafts.length, 1);
   const createdDraftArgs = createdDrafts[0];
   assert.equal(createdDraftArgs.status, CampaignStatus.DRAFT);
@@ -552,4 +569,79 @@ test('CampaignWorkspace gates Clone action to active non-admin MANAGER and rende
   );
   assert.ok(!sysAdminHtml.includes(enCampaignsMessages.clone.btnClone));
   assert.ok(!sysAdminHtml.includes('/settings/billing'));
+});
+
+test('cloneCampaignWithDeps reads source skeleton before createCampaignDraft and aborts without creating draft on read error', async () => {
+  let draftCreated = false;
+  const deps = makeDefaultDeps({
+    fetchSourceBooths: async () => {
+      throw new Error('Source booths read failed');
+    },
+    createCampaignDraft: async () => {
+      draftCreated = true;
+      return 'should-not-create';
+    },
+  });
+
+  await assert.rejects(
+    () => cloneCampaignWithDeps({ sourceCampaignId: 'camp-source-1', copySuffix: '(Copy)' }, deps),
+    (err: unknown) => err instanceof Error && err.message === 'Source booths read failed'
+  );
+  assert.equal(draftCreated, false);
+});
+
+test('cloneCampaignWithDeps logs rollback failure via console.error and preserves original error', async () => {
+  const loggedArgs: unknown[][] = [];
+  const originalConsoleError = console.error;
+  console.error = (...args: unknown[]) => {
+    loggedArgs.push(args);
+  };
+
+  try {
+    const deps = makeDefaultDeps({
+      createCampaignDraft: async () => 'new-camp-rollback-err',
+      insertBooths: async () => {
+        throw new Error('Primary insert error');
+      },
+      deleteCampaignById: async () => {
+        throw new Error('Rollback delete error');
+      },
+    });
+
+    await assert.rejects(
+      () => cloneCampaignWithDeps({ sourceCampaignId: 'camp-source-1', copySuffix: '(Copy)' }, deps),
+      (err: unknown) => err instanceof Error && err.message === 'Primary insert error'
+    );
+
+    assert.equal(loggedArgs.length, 1);
+    assert.ok(String(loggedArgs[0][0]).includes('new-camp-rollback-err'));
+  } finally {
+    console.error = originalConsoleError;
+  }
+});
+
+test('Migration 20261225000001 allows ON DELETE CASCADE in protect_last_campaign_manager while preserving live manager guard', () => {
+  const migrationPath = path.resolve(
+    process.cwd(),
+    'supabase/migrations/20261225000001_allow_campaign_cascade_delete_in_manager_trigger.sql'
+  );
+  assert.ok(fs.existsSync(migrationPath), 'Migration 20261225000001 must exist');
+  const sql = fs.readFileSync(migrationPath, 'utf8');
+
+  assert.match(
+    sql,
+    /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.protect_last_campaign_manager\(\)/i
+  );
+  assert.match(sql, /RETURNS\s+TRIGGER/i);
+  assert.match(sql, /LANGUAGE\s+plpgsql/i);
+  assert.match(sql, /SET\s+search_path\s*=\s*public/i);
+  assert.ok(
+    sql.includes("TG_OP = 'DELETE'") &&
+      sql.includes('NOT EXISTS (SELECT 1 FROM campaigns WHERE id = OLD.campaign_id)'),
+    'Must bypass manager count check when parent campaign row no longer exists during CASCADE delete'
+  );
+  assert.ok(
+    sql.includes("RAISE EXCEPTION 'Campaign must retain at least one active manager'"),
+    'Must still enforce >= 1 active manager on live campaigns'
+  );
 });

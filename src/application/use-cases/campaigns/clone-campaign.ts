@@ -185,6 +185,17 @@ export async function cloneCampaignWithDeps(
   const copySuffix = input.copySuffix ?? '(Bản sao)';
   const clonedTitle = buildClonedCampaignTitle(sourceCampaign.title, copySuffix);
 
+  // Read full source skeleton before inserting any draft row so source read errors abort cleanly.
+  const sourceLocations = await deps.fetchSourceLocations(sourceCampaign.id);
+  const sourceBooths =
+    sourceLocations.length > 0
+      ? await deps.fetchSourceBooths(sourceLocations.map((loc) => loc.id))
+      : [];
+  const sourceChecklistItems =
+    sourceBooths.length > 0
+      ? await deps.fetchSourceChecklistItems(sourceBooths.map((booth) => booth.id))
+      : [];
+
   const newCampaignId = await deps.createCampaignDraft({
     title: clonedTitle,
     brandName: sourceCampaign.brandName,
@@ -200,12 +211,11 @@ export async function cloneCampaignWithDeps(
     status: CampaignStatus.DRAFT,
   });
 
-  try {
-    const sourceLocations = await deps.fetchSourceLocations(sourceCampaign.id);
-    if (sourceLocations.length === 0) {
-      return { clonedCampaignId: newCampaignId };
-    }
+  if (sourceLocations.length === 0) {
+    return { clonedCampaignId: newCampaignId };
+  }
 
+  try {
     const locationIdMap = new Map<string, string>();
     for (const locChunk of chunkArray(sourceLocations, BATCH_CHUNK_SIZE)) {
       const insertedLocs = await deps.insertLocations(
@@ -228,9 +238,6 @@ export async function cloneCampaignWithDeps(
       }
     }
 
-    const sourceBooths = await deps.fetchSourceBooths(
-      sourceLocations.map((loc) => loc.id)
-    );
     const mappedBoothEntries = sourceBooths.flatMap((booth) => {
       const newLocationId = locationIdMap.get(booth.location_id);
       if (!newLocationId) return [];
@@ -267,9 +274,6 @@ export async function cloneCampaignWithDeps(
       }
     }
 
-    const sourceChecklistItems = await deps.fetchSourceChecklistItems(
-      Array.from(boothIdMap.keys())
-    );
     const checklistRows = sourceChecklistItems.flatMap((item) => {
       const newBoothId = boothIdMap.get(item.booth_id);
       if (!newBoothId) return [];
@@ -291,7 +295,14 @@ export async function cloneCampaignWithDeps(
 
     return { clonedCampaignId: newCampaignId };
   } catch (err: unknown) {
-    await deps.deleteCampaignById(newCampaignId).catch(() => undefined);
+    try {
+      await deps.deleteCampaignById(newCampaignId);
+    } catch (rollbackErr: unknown) {
+      console.error(
+        `[cloneCampaignWithDeps] Failed to roll back draft campaign ${newCampaignId}:`,
+        rollbackErr
+      );
+    }
     throw err;
   }
 }
