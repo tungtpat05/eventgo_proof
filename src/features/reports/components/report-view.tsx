@@ -743,6 +743,7 @@ export function ReportView({
                                                     })}
                                                     fill
                                                     unoptimized
+                                                    loading="eager"
                                                     sizes="(max-width: 640px) 50vw, 33vw"
                                                     className="object-cover"
                                                   />

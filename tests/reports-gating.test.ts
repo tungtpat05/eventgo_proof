@@ -404,3 +404,51 @@ test('ReportView with canExportExcel=true enables Export Excel and hides upgrade
   assert.ok(!isHtmlButtonDisabled(excelBtn), 'Export Excel button must be enabled when canExportExcel=true');
   assert.ok(!html.includes('href="/settings/billing"'), 'Upgrade lock banner should not render when entitled');
 });
+
+test('ReportView renders evidence images with loading="eager" so immediate A4 printing includes all photos', () => {
+  const html = renderReportViewHtml('en', {
+    canExportExcel: false,
+    detailRows: [
+      {
+        locationId: 'loc-1',
+        locationName: 'Vincom Center',
+        locationAddress: '72 Le Thanh Ton',
+        locationCity: 'Ho Chi Minh City',
+        boothId: 'booth-1',
+        boothName: 'Booth Alpha',
+        boothCode: 'A1',
+        checklistItemId: 'chk-1',
+        checklistCategory: ChecklistCategory.BRANDING,
+        checklistTitle: 'Main Backdrop',
+        isRequired: true,
+        status: SubmissionStatus.APPROVED,
+        currentRound: 1,
+        capturedAt: '2026-12-10T08:00:00.000Z',
+        latitude: 10.77,
+        longitude: 106.7,
+        approverName: 'Approver A',
+        notes: null,
+        photos: [
+          {
+            imageUrl: 'https://cdn.example.com/evidence-1.jpg',
+            thumbnailUrl: null,
+            capturedAt: '2026-12-10T08:00:00.000Z',
+            latitude: 10.77,
+            longitude: 106.7,
+          },
+        ],
+      },
+    ],
+  });
+
+  const imgTags = html.match(/<img[^>]*>/g) ?? [];
+  assert.equal(imgTags.length, 1, 'Expected 1 rendered evidence <img> tag');
+  assert.ok(
+    imgTags[0].includes('loading="eager"'),
+    'Evidence <img> must render with loading="eager" for immediate A4 print'
+  );
+  assert.ok(
+    !imgTags[0].includes('loading="lazy"'),
+    'Evidence <img> must not render with loading="lazy"'
+  );
+});
