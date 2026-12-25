@@ -9,6 +9,13 @@ import { assignBoothPersonnelUseCase } from '@/application/use-cases/booths/mana
 import { CHECKLIST_TEMPLATE_PRESETS, type ChecklistTemplatePreset } from '@/domain/constants/checklist-templates';
 import { ChecklistCategory, CampaignStatus } from '@/domain/enums';
 import { activateCampaignUseCase } from '@/application/use-cases/campaigns/activate-campaign';
+import { cloneCampaignUseCase } from '@/application/use-cases/campaigns/clone-campaign';
+import {
+  AuthenticationError,
+  AuthorizationError,
+  BusinessRuleError,
+  NotFoundError,
+} from '@/domain/errors';
 import { formatActionError } from '@/lib/action-error';
 import type { Database } from '@/types/database.types';
 
@@ -16,6 +23,7 @@ export interface WizardActionResult<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  errorCode?: string;
 }
 
 function getActionErrorMessage(err: unknown, fallback = 'Lỗi hệ thống.'): string {
@@ -639,5 +647,74 @@ export async function updateWizardStepAction(
   } catch (err: unknown) {
     return { success: false, error: getActionErrorMessage(err) };
   }
+}
+
+export interface CloneCampaignActionDeps {
+  runClone: (sourceCampaignId: string) => Promise<{ clonedCampaignId: string }>;
+  revalidate?: () => void;
+}
+
+export async function cloneCampaignActionWithDeps(
+  sourceCampaignId: string,
+  deps: CloneCampaignActionDeps
+): Promise<WizardActionResult<{ id: string }>> {
+  try {
+    const { clonedCampaignId } = await deps.runClone(sourceCampaignId);
+
+    if (deps.revalidate) {
+      deps.revalidate();
+    } else {
+      revalidatePath('/campaigns');
+      revalidatePath('/campaigns/managed');
+      revalidatePath('/dashboard');
+    }
+
+    return { success: true, data: { id: clonedCampaignId } };
+  } catch (err: unknown) {
+    if (err instanceof AuthenticationError) {
+      return {
+        success: false,
+        errorCode: 'ERR_UNAUTHORIZED',
+        error: err.message,
+      };
+    }
+    if (err instanceof AuthorizationError) {
+      return {
+        success: false,
+        errorCode: 'ERR_FORBIDDEN',
+        error: err.message,
+      };
+    }
+    if (err instanceof NotFoundError) {
+      return {
+        success: false,
+        errorCode: 'ERR_NOT_FOUND',
+        error: err.message,
+      };
+    }
+    if (err instanceof BusinessRuleError) {
+      return {
+        success: false,
+        errorCode: err.code || 'ERR_BUSINESS_RULE',
+        error: err.message,
+      };
+    }
+
+    const formatted = formatActionError(err, 'Lỗi khi sao chép chiến dịch');
+    return {
+      success: false,
+      errorCode: formatted.errorCode,
+      error: formatted.error,
+    };
+  }
+}
+
+// 16. Sao chép khung chiến dịch (Starter+)
+export async function cloneCampaignAction(
+  sourceCampaignId: string
+): Promise<WizardActionResult<{ id: string }>> {
+  return cloneCampaignActionWithDeps(sourceCampaignId, {
+    runClone: (id) => cloneCampaignUseCase(id),
+  });
 }
 

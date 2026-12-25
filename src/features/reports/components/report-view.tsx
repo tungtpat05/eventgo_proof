@@ -1,40 +1,53 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { Campaign, Location } from '@/domain/entities';
-import { ChecklistCategory, SubmissionStatus } from '@/domain/enums';
-import { Button } from '@/components/ui/button';
+import { SubmissionStatus } from '@/domain/enums';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SelectMenu } from '@/components/ui/select-menu';
 import { ProductMark } from '@/components/product-brand/product-brand';
-import { formatDate, formatDateTime } from '@/lib/utils';
+import { cn, formatDate, formatDateTime } from '@/lib/utils';
 import {
   getChecklistCategoryLabel,
   getSubmissionStatusLabel,
 } from '@/lib/i18n/enum-presenters';
-import {
-  buildReportExcelWorkbook,
-  type LocationAuditStat,
-  type ReportDetailRow,
-  type ReportDetailStatus,
-  type ReportExcelLabels,
+import { exportSingleCampaignExcelAction } from '@/features/reports/actions/report-actions';
+import { ReportModeSwitcher } from '@/features/reports/components/multi-campaign-report-view';
+import type {
+  LocationAuditStat,
+  ReportDetailRow,
+  ReportDetailStatus,
 } from '@/features/reports/lib/report-export';
 import {
+  AlertCircle,
+  ArrowRight,
   Camera,
   CheckCircle2,
   Clock,
   Download,
+  Loader2,
+  Lock,
   MapPin,
   Printer,
   UserCheck,
 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
 
 export type { LocationAuditStat, ReportDetailRow };
 
-interface ReportViewProps {
+export interface ReportViewProps {
   campaign: Campaign;
+  campaigns?: Campaign[];
   locations: Location[];
   locationStats?: Record<string, LocationAuditStat>;
   detailRows?: ReportDetailRow[];
+  canExportExcel?: boolean;
+  /** Reserved extension hook point for Task 6 (PRO Multi-Campaign mode tab). */
+  canAccessMultiCampaign?: boolean;
+  multiCampaignSlot?: React.ReactNode;
 }
 
 interface GroupedBoothSection {
@@ -64,16 +77,44 @@ function getDetailStatusBadgeClass(status: ReportDetailStatus): string {
   }
 }
 
+function decodeBase64ToUint8Array(base64: string): Uint8Array {
+  const binary = window.atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
 export function ReportView({
   campaign,
+  campaigns,
   locations,
   locationStats,
   detailRows = [],
+  canExportExcel = false,
+  canAccessMultiCampaign = false,
+  multiCampaignSlot,
 }: ReportViewProps) {
   const t = useTranslations('reports.view');
-  const tExcel = useTranslations('reports.excel');
   const tRoles = useTranslations('roles');
   const locale = useLocale();
+  const router = useRouter();
+
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<{
+    message: string;
+    requiresUpgrade: boolean;
+  } | null>(null);
+
+  const campaignOptions = useMemo(() => {
+    const list = campaigns && campaigns.length > 0 ? campaigns : [campaign];
+    return list.map((item) => ({
+      value: item.id,
+      label: item.title,
+      description: item.brandName,
+    }));
+  }, [campaigns, campaign]);
 
   const summaryTotals = useMemo(() => {
     let totalBooths = 0;
@@ -139,104 +180,189 @@ export function ReportView({
     return sections;
   }, [locations, detailRows]);
 
+  const handleCampaignChange = (nextCampaignId: string) => {
+    if (!nextCampaignId || nextCampaignId === campaign.id) return;
+    router.push(`/reports?campaignId=${encodeURIComponent(nextCampaignId)}`);
+  };
+
   const handlePrint = () => {
     window.print();
   };
 
   const handleExportExcel = async () => {
-    const categoryLabels: Record<ChecklistCategory, string> = {
-      [ChecklistCategory.STRUCTURE]: getChecklistCategoryLabel(ChecklistCategory.STRUCTURE, tRoles),
-      [ChecklistCategory.BRANDING]: getChecklistCategoryLabel(ChecklistCategory.BRANDING, tRoles),
-      [ChecklistCategory.POSM]: getChecklistCategoryLabel(ChecklistCategory.POSM, tRoles),
-      [ChecklistCategory.STAFFING]: getChecklistCategoryLabel(ChecklistCategory.STAFFING, tRoles),
-      [ChecklistCategory.CONDITION]: getChecklistCategoryLabel(ChecklistCategory.CONDITION, tRoles),
-      [ChecklistCategory.OTHER]: getChecklistCategoryLabel(ChecklistCategory.OTHER, tRoles),
-    };
+    if (!canExportExcel || isExporting) return;
 
-    const statusLabels: Record<ReportDetailStatus, string> = {
-      [SubmissionStatus.DRAFT]: getSubmissionStatusLabel(SubmissionStatus.DRAFT, tRoles),
-      [SubmissionStatus.SUBMITTED]: getSubmissionStatusLabel(SubmissionStatus.SUBMITTED, tRoles),
-      [SubmissionStatus.NEEDS_REVISION]: getSubmissionStatusLabel(
-        SubmissionStatus.NEEDS_REVISION,
-        tRoles
-      ),
-      [SubmissionStatus.APPROVED]: getSubmissionStatusLabel(SubmissionStatus.APPROVED, tRoles),
-      NOT_SUBMITTED: tExcel('statusNotSubmitted'),
-    };
+    setIsExporting(true);
+    setExportError(null);
 
-    const labels: ReportExcelLabels = {
-      sheetName: tExcel('sheetName'),
-      detailSheetName: tExcel('detailSheetName'),
-      colSTT: tExcel('colSTT'),
-      colCampaign: tExcel('colCampaign'),
-      colBrand: tExcel('colBrand'),
-      colBoothName: tExcel('colBoothName'),
-      colAddress: tExcel('colAddress'),
-      colCity: tExcel('colCity'),
-      colDeadline: tExcel('colDeadline'),
-      colPassed: tExcel('colPassed'),
-      colStatus: tExcel('colStatus'),
-      statusNotConfigured: tExcel('statusNotConfigured'),
-      statusExcelCompleted: tExcel('statusExcelCompleted'),
-      formatStatusInProgress: ({ percent, approved, total }) =>
-        tExcel('statusExcelInProgress', { percent, approved, total }),
-      statusExcelNoCriteria: tExcel('statusExcelNoCriteria'),
-      colLocation: tExcel('colLocation'),
-      colBooth: tExcel('colBooth'),
-      colCategory: tExcel('colCategory'),
-      colChecklist: tExcel('colChecklist'),
-      colRequired: tExcel('colRequired'),
-      colDetailStatus: tExcel('colDetailStatus'),
-      colRound: tExcel('colRound'),
-      colCapturedAt: tExcel('colCapturedAt'),
-      colGps: tExcel('colGps'),
-      colApprover: tExcel('colApprover'),
-      colNotes: tExcel('colNotes'),
-      colImageUrls: tExcel('colImageUrls'),
-      requiredYes: tExcel('requiredYes'),
-      requiredNo: tExcel('requiredNo'),
-      categoryLabels,
-      statusLabels,
-    };
+    try {
+      const res = await exportSingleCampaignExcelAction(campaign.id, locale);
+      if (!res.success || !res.base64 || !res.fileName) {
+        if (res.errorCode === 'ERR_PLAN_UPGRADE_REQUIRED') {
+          setExportError({
+            message: t('exportErrorUpgradeRequired'),
+            requiresUpgrade: true,
+          });
+        } else if (res.errorCode === 'ERR_FORBIDDEN' || res.errorCode === 'ERR_UNAUTHORIZED') {
+          setExportError({
+            message: t('exportErrorForbidden'),
+            requiresUpgrade: false,
+          });
+        } else {
+          setExportError({
+            message: t('exportErrorGeneric'),
+            requiresUpgrade: false,
+          });
+        }
+        return;
+      }
 
-    const XLSX = await import('xlsx');
-    const wb = buildReportExcelWorkbook(
-      campaign,
-      locations,
-      locationStats ?? {},
-      detailRows,
-      labels,
-      XLSX,
-      locale
-    );
-    XLSX.writeFile(
-      wb,
-      `EventGo_Report_${campaign.brandName}_${new Date().toISOString().split('T')[0]}.xlsx`
-    );
+      const bytes = decodeBase64ToUint8Array(res.base64);
+      const blob = new Blob([bytes.buffer as ArrayBuffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = res.fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+    } catch {
+      setExportError({
+        message: t('exportErrorGeneric'),
+        requiresUpgrade: false,
+      });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-multi-campaign-enabled={canAccessMultiCampaign ? 'true' : 'false'}>
       {/* Action Toolbar (hidden when printing) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
-            {t('title')}
-          </h1>
-          <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">{t('subtitle')}</p>
+      <div className="flex flex-col gap-4 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ReportModeSwitcher
+            mode="single"
+            canAccessMultiCampaign={canAccessMultiCampaign}
+            singleCampaignId={campaign.id}
+          />
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <Button variant="outline" size="sm" onClick={handleExportExcel} className="gap-1.5 h-9.5">
-            <Download className="h-4 w-4 text-emerald-700" />
-            {t('btnExportExcel')}
-          </Button>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
+              {t('title')}
+            </h1>
+            <p className="text-sm text-[var(--cust-muted,#52525b)] mt-1">{t('subtitle')}</p>
+          </div>
 
-          <Button size="sm" onClick={handlePrint} className="gap-1.5 h-9.5">
-            <Printer className="h-4 w-4" />
-            {t('btnPrint')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              disabled={!canExportExcel || isExporting}
+              className="gap-1.5 h-9.5"
+            >
+              {isExporting ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--cust-muted,#52525b)]" />
+              ) : canExportExcel ? (
+                <Download className="h-4 w-4 text-emerald-700" />
+              ) : (
+                <Lock className="h-4 w-4 text-[var(--cust-muted,#52525b)]" />
+              )}
+              <span>{isExporting ? t('exportingExcel') : t('btnExportExcel')}</span>
+              {!canExportExcel && (
+                <span className="ml-0.5 rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cust-muted,#52525b)] border border-[var(--cust-border-strong,#e4e4e7)]">
+                  {t('starterBadge')}
+                </span>
+              )}
+            </Button>
+
+            <Button size="sm" onClick={handlePrint} className="gap-1.5 h-9.5">
+              <Printer className="h-4 w-4" />
+              {t('btnPrint')}
+            </Button>
+          </div>
         </div>
+
+        {/* Managed Campaign Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] px-4 py-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <label
+              htmlFor="report-campaign-switcher"
+              className="text-xs font-semibold text-[var(--cust-muted,#52525b)] shrink-0"
+            >
+              {t('campaignSwitcherLabel')}
+            </label>
+            <div className="w-full sm:max-w-sm">
+              <SelectMenu
+                id="report-campaign-switcher"
+                size="sm"
+                value={campaign.id}
+                onValueChange={handleCampaignChange}
+                options={campaignOptions}
+                placeholder={t('campaignSwitcherPlaceholder')}
+                aria-label={t('campaignSwitcherLabel')}
+              />
+            </div>
+          </div>
+
+          {canAccessMultiCampaign && multiCampaignSlot ? multiCampaignSlot : null}
+        </div>
+
+        {/* Starter+ Upgrade Banner for FREE campaign owner */}
+        {!canExportExcel && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-2.5">
+              <Lock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+              <div className="text-xs space-y-0.5">
+                <p className="font-semibold">{t('upgradeBannerTitle')}</p>
+                <p className="text-amber-800">{t('upgradeBannerDesc')}</p>
+              </div>
+            </div>
+            <Link
+              href="/settings/billing"
+              className={cn(
+                buttonVariants({ size: 'sm', variant: 'outline' }),
+                'self-start sm:self-auto shrink-0 h-8 text-xs gap-1.5 bg-white border-amber-300 text-amber-950 hover:bg-amber-100/70'
+              )}
+            >
+              <span>{t('upgradeCta')}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
+
+        {/* Runtime Action Error Banner */}
+        {exportError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-rose-700 shrink-0" />
+              <span className="font-medium">{exportError.message}</span>
+            </div>
+            {exportError.requiresUpgrade && (
+              <Link
+                href="/settings/billing"
+                className={cn(
+                  buttonVariants({ size: 'sm', variant: 'outline' }),
+                  'self-start sm:self-auto shrink-0 h-8 text-xs gap-1.5 bg-white border-rose-300 text-rose-900'
+                )}
+              >
+                <span>{t('upgradeCta')}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Audit Document Canvas */}
@@ -619,41 +745,49 @@ export function ReportView({
 
                                     {item.photos.length > 0 ? (
                                       <div className="grid grid-cols-2 sm:grid-cols-3 print:grid-cols-3 gap-2.5 pt-1">
-                                        {item.photos.map((photo, photoIdx) => (
-                                          <figure
-                                            key={`${item.checklistItemId}-photo-${photoIdx}`}
-                                            className="rounded-lg border border-[var(--cust-border-strong,#e4e4e7)] overflow-hidden bg-[var(--cust-surface-2,#f1f1f3)] break-inside-avoid"
-                                          >
-                                            <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-100">
-                                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                                              <img
-                                                src={photo.imageUrl || photo.thumbnailUrl || undefined}
-                                                alt={t('photoAlt', {
-                                                  title: item.checklistTitle,
-                                                  index: photoIdx + 1,
-                                                })}
-                                                className="h-full w-full object-cover"
-                                              />
-                                            </div>
-                                            {(photo.capturedAt ||
-                                              (photo.latitude != null &&
-                                                photo.longitude != null)) && (
-                                              <figcaption className="px-2 py-1 text-[10px] text-[var(--cust-muted,#52525b)] tabular-nums truncate">
-                                                {photo.capturedAt
-                                                  ? formatDateTime(photo.capturedAt, true, locale)
-                                                  : ''}
-                                                {photo.capturedAt &&
-                                                photo.latitude != null &&
-                                                photo.longitude != null
-                                                  ? ' • '
-                                                  : ''}
-                                                {photo.latitude != null && photo.longitude != null
-                                                  ? `${photo.latitude.toFixed(5)}, ${photo.longitude.toFixed(5)}`
-                                                  : ''}
-                                              </figcaption>
-                                            )}
-                                          </figure>
-                                        ))}
+                                        {item.photos.map((photo, photoIdx) => {
+                                          const photoSrc = photo.imageUrl || photo.thumbnailUrl || '';
+                                          return (
+                                            <figure
+                                              key={`${item.checklistItemId}-photo-${photoIdx}`}
+                                              className="rounded-lg border border-[var(--cust-border-strong,#e4e4e7)] overflow-hidden bg-[var(--cust-surface-2,#f1f1f3)] break-inside-avoid"
+                                            >
+                                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100">
+                                                {photoSrc ? (
+                                                  <Image
+                                                    src={photoSrc}
+                                                    alt={t('photoAlt', {
+                                                      title: item.checklistTitle,
+                                                      index: photoIdx + 1,
+                                                    })}
+                                                    fill
+                                                    unoptimized
+                                                    loading="eager"
+                                                    sizes="(max-width: 640px) 50vw, 33vw"
+                                                    className="object-cover"
+                                                  />
+                                                ) : null}
+                                              </div>
+                                              {(photo.capturedAt ||
+                                                (photo.latitude != null &&
+                                                  photo.longitude != null)) && (
+                                                <figcaption className="px-2 py-1 text-[10px] text-[var(--cust-muted,#52525b)] tabular-nums truncate">
+                                                  {photo.capturedAt
+                                                    ? formatDateTime(photo.capturedAt, true, locale)
+                                                    : ''}
+                                                  {photo.capturedAt &&
+                                                  photo.latitude != null &&
+                                                  photo.longitude != null
+                                                    ? ' • '
+                                                    : ''}
+                                                  {photo.latitude != null && photo.longitude != null
+                                                    ? `${photo.latitude.toFixed(5)}, ${photo.longitude.toFixed(5)}`
+                                                    : ''}
+                                                </figcaption>
+                                              )}
+                                            </figure>
+                                          );
+                                        })}
                                       </div>
                                     ) : (
                                       <div className="flex items-center gap-1.5 rounded-lg border border-dashed border-[var(--cust-border-strong,#e4e4e7)] px-3 py-2 text-[11px] text-[var(--cust-muted,#52525b)]">

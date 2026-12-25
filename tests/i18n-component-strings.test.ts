@@ -295,12 +295,15 @@ test('phase 9 reports page and report view are fully localized with multilingual
   const reportViewPath = path.resolve(process.cwd(), 'src/features/reports/components/report-view.tsx');
   const reportView = fs.readFileSync(reportViewPath, 'utf8');
   assert.ok(reportView.includes("useTranslations('reports.view')"));
-  assert.ok(reportView.includes("useTranslations('reports.excel')"));
   assert.ok(!reportView.includes('>Báo Cáo Nghiệm Thu Chiến Dịch<'));
   assert.ok(!reportView.includes('>Xuất Báo Cáo Excel<'));
   assert.ok(!reportView.includes('>In / Lưu PDF<'));
   assert.ok(!reportView.includes("'Chiến Dịch'"));
   assert.ok(!reportView.includes("'Thương Hiệu'"));
+
+  const reportActionsPath = path.resolve(process.cwd(), 'src/features/reports/actions/report-actions.ts');
+  const reportActions = fs.readFileSync(reportActionsPath, 'utf8');
+  assert.ok(reportActions.includes("namespace: 'reports.excel'"));
 });
 
 test('phase 10 admin portal components and pages are fully localized', () => {

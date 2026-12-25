@@ -11,7 +11,7 @@ import {
   CampaignMemberHistory,
 } from '@/domain/entities';
 import { CampaignRole, CampaignStatus, CampaignMemberStatus } from '@/domain/enums';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { SelectMenu } from '@/components/ui/select-menu';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
@@ -27,9 +27,12 @@ import {
   Sparkles,
   ExternalLink,
   RefreshCw,
+  Lock,
+  Loader2,
 } from 'lucide-react';
 import { CampaignHierarchyView } from '../campaign-hierarchy-view';
 import { QuickInviteModal } from '../wizard/quick-invite-modal';
+import { cloneCampaignAction } from '../../actions/campaign-wizard-actions';
 import {
   updateCampaignMemberAction,
   resendCampaignInviteEmailAction,
@@ -52,6 +55,8 @@ interface CampaignWorkspaceProps {
     missingStaffCount: number;
   };
   isManager: boolean;
+  canClone?: boolean;
+  isSystemAdmin?: boolean;
 }
 
 type WorkspaceTab = 'OVERVIEW' | 'LOCATIONS' | 'TEAM' | 'APPROVALS';
@@ -64,6 +69,8 @@ export function CampaignWorkspace({
   history,
   stats,
   isManager,
+  canClone = false,
+  isSystemAdmin = false,
 }: CampaignWorkspaceProps) {
   const router = useRouter();
   const tCamp = useTranslations('campaigns');
@@ -75,6 +82,7 @@ export function CampaignWorkspace({
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
   const [resendingInviteId, setResendingInviteId] = useState<string | null>(null);
   const [updatingMemberId, setUpdatingMemberId] = useState<string | null>(null);
+  const [isCloning, setIsCloning] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const isDraft = campaign.status === CampaignStatus.DRAFT;
@@ -136,6 +144,30 @@ export function CampaignWorkspace({
     }
   };
 
+  const handleCloneCampaign = async () => {
+    if (isCloning) return;
+    setIsCloning(true);
+    try {
+      const res = await cloneCampaignAction(campaign.id);
+      if (!res.success || !res.data?.id) {
+        if (res.errorCode === 'ERR_PLAN_UPGRADE_REQUIRED') {
+          showNotice('error', tCamp('clone.errUpgradeRequired'));
+        } else if (res.errorCode === 'ERR_FORBIDDEN' || res.errorCode === 'ERR_UNAUTHORIZED') {
+          showNotice('error', tCamp('clone.errForbidden'));
+        } else {
+          showNotice('error', res.error || tCamp('clone.errGeneric'));
+        }
+        return;
+      }
+
+      router.push(`/campaigns/${res.data.id}/wizard?step=1`);
+    } catch {
+      showNotice('error', tCamp('clone.errGeneric'));
+    } finally {
+      setIsCloning(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {actionNotice && (
@@ -168,85 +200,128 @@ export function CampaignWorkspace({
             </div>
           </div>
 
-          <Link href={`/campaigns/${campaign.id}/wizard?step=${campaign.wizardStep || 1}`} className="shrink-0">
-            <Button size="sm" variant="brand" className="gap-1.5 text-xs font-semibold">
-              <span>{tCamp('workspace.btnContinueWizard')}</span>
-            </Button>
+          <Link
+            href={`/campaigns/${campaign.id}/wizard?step=${campaign.wizardStep || 1}`}
+            className={cn(
+              buttonVariants({ size: 'sm', variant: 'brand' }),
+              'shrink-0 gap-1.5 text-xs font-semibold'
+            )}
+          >
+            <span>{tCamp('workspace.btnContinueWizard')}</span>
           </Link>
         </div>
       )}
 
-      {/* Workspace Tab Navigation */}
-      <div className="flex items-center gap-1 border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-1.5 rounded-2xl shadow-[var(--cust-shadow-card)] overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => setActiveTab('OVERVIEW')}
-          className={cn(
-            'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
-            activeTab === 'OVERVIEW'
-              ? 'bg-[#18181b] text-white font-semibold'
-              : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
-          )}
-        >
-          <LayoutDashboard className="h-3.5 w-3.5" />
-          <span>{tCamp('tabs.overview')}</span>
-        </button>
+      {/* Workspace Tab Navigation & Manager Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] p-1.5 rounded-2xl shadow-[var(--cust-shadow-card)]">
+        <div className="flex items-center gap-1 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('OVERVIEW')}
+            className={cn(
+              'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
+              activeTab === 'OVERVIEW'
+                ? 'bg-[#18181b] text-white font-semibold'
+                : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
+            )}
+          >
+            <LayoutDashboard className="h-3.5 w-3.5" />
+            <span>{tCamp('tabs.overview')}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('LOCATIONS')}
-          className={cn(
-            'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
-            activeTab === 'LOCATIONS'
-              ? 'bg-[#18181b] text-white font-semibold'
-              : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
-          )}
-        >
-          <Building2 className="h-3.5 w-3.5" />
-          <span>
-            {tCamp('tabs.locations')} ({locations.length})
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('TEAM')}
-          className={cn(
-            'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
-            activeTab === 'TEAM'
-              ? 'bg-[#18181b] text-white font-semibold'
-              : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
-          )}
-        >
-          <Users className="h-3.5 w-3.5" />
-          <span>
-            {tCamp('tabs.team')} ({members.length + invites.length})
-          </span>
-          {invites.length > 0 && (
-            <span className="rounded-full bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] text-[10px] px-1.5 py-0.5 leading-none font-bold">
-              {invites.length}
+          <button
+            type="button"
+            onClick={() => setActiveTab('LOCATIONS')}
+            className={cn(
+              'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
+              activeTab === 'LOCATIONS'
+                ? 'bg-[#18181b] text-white font-semibold'
+                : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
+            )}
+          >
+            <Building2 className="h-3.5 w-3.5" />
+            <span>
+              {tCamp('tabs.locations')} ({locations.length})
             </span>
-          )}
-        </button>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('APPROVALS')}
-          className={cn(
-            'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
-            activeTab === 'APPROVALS'
-              ? 'bg-[#18181b] text-white font-semibold'
-              : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
-          )}
-        >
-          <CheckCheck className="h-3.5 w-3.5" />
-          <span>{tCamp('tabs.approvals')}</span>
-          {stats.pendingReviewsCount > 0 && (
-            <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] px-1.5 py-0.5 leading-none font-bold">
-              {stats.pendingReviewsCount}
+          <button
+            type="button"
+            onClick={() => setActiveTab('TEAM')}
+            className={cn(
+              'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
+              activeTab === 'TEAM'
+                ? 'bg-[#18181b] text-white font-semibold'
+                : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
+            )}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>
+              {tCamp('tabs.team')} ({members.length + invites.length})
             </span>
-          )}
-        </button>
+            {invites.length > 0 && (
+              <span className="rounded-full bg-[var(--cust-brand-tile,#e2f051)] text-[var(--cust-brand-ink,#18181b)] text-[10px] px-1.5 py-0.5 leading-none font-bold">
+                {invites.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('APPROVALS')}
+            className={cn(
+              'flex items-center gap-2 py-2 px-3.5 text-xs font-medium rounded-xl transition-colors cursor-pointer whitespace-nowrap',
+              activeTab === 'APPROVALS'
+                ? 'bg-[#18181b] text-white font-semibold'
+                : 'text-[var(--cust-muted,#52525b)] hover:bg-[var(--cust-hover,#f0f0f3)] hover:text-[var(--cust-fg,#18181b)]'
+            )}
+          >
+            <CheckCheck className="h-3.5 w-3.5" />
+            <span>{tCamp('tabs.approvals')}</span>
+            {stats.pendingReviewsCount > 0 && (
+              <span className="rounded-full bg-amber-100 text-amber-900 text-[10px] px-1.5 py-0.5 leading-none font-bold">
+                {stats.pendingReviewsCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {isManager && !isSystemAdmin && (
+          <div className="flex items-center justify-end px-1.5 pb-1 sm:pb-0 shrink-0">
+            {canClone ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isCloning}
+                onClick={handleCloneCampaign}
+                className="h-8 text-xs gap-1.5"
+              >
+                {isCloning ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{isCloning ? tCamp('clone.btnCloning') : tCamp('clone.btnClone')}</span>
+              </Button>
+            ) : (
+              <Link
+                href="/settings/billing"
+                title={tCamp('clone.lockedTooltip')}
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'h-8 text-xs gap-1.5 text-[var(--cust-muted,#52525b)]'
+                )}
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>{tCamp('clone.btnClone')}</span>
+                <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
+                  {tCamp('clone.starterBadge')}
+                </span>
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       {/* TAB 1: OVERVIEW */}
@@ -337,10 +412,11 @@ export function CampaignWorkspace({
                       {tCamp('workspace.pendingReviewsPrompt', { count: stats.pendingReviewsCount })}
                     </span>
                   </div>
-                  <Link href="/campaigns/approvals" className="shrink-0">
-                    <Button size="sm" className="h-8 text-xs">
-                      {tCamp('workspace.openApprovalQueue')}
-                    </Button>
+                  <Link
+                    href="/campaigns/approvals"
+                    className={cn(buttonVariants({ size: 'sm' }), 'shrink-0 h-8 text-xs')}
+                  >
+                    {tCamp('workspace.openApprovalQueue')}
                   </Link>
                 </div>
               )}
@@ -650,11 +726,12 @@ export function CampaignWorkspace({
             {tCamp('workspace.approvalsTabDesc')}
           </p>
           <div className="pt-1">
-            <Link href="/campaigns/approvals">
-              <Button size="sm" className="text-xs gap-1.5">
-                <span>{tCamp('workspace.btnOpenApprovalsHub')}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
+            <Link
+              href="/campaigns/approvals"
+              className={cn(buttonVariants({ size: 'sm' }), 'text-xs gap-1.5')}
+            >
+              <span>{tCamp('workspace.btnOpenApprovalsHub')}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </div>
         </Card>

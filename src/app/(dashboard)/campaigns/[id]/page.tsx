@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCampaignDetailsUseCase } from '@/application/use-cases/campaigns/get-campaign-details';
 import { computeCampaignBoothStats } from '@/application/use-cases/campaigns/compute-campaign-booth-stats';
+import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
+import { getEffectivePlanTiersForOwnersUseCase } from '@/application/use-cases/subscriptions/plan-entitlement';
 import { SupabaseLocationRepository } from '@/infrastructure/repositories/supabase-location-repository';
 import { SupabaseCampaignMemberRepository } from '@/infrastructure/repositories/supabase-campaign-member-repository';
 import { createAdminSupabaseClient } from '@/infrastructure/supabase/server';
@@ -21,7 +23,13 @@ import {
   Building2,
   Sparkles,
 } from 'lucide-react';
-import { CampaignRole, CampaignStatus, SubmissionStatus } from '@/domain/enums';
+import { PlanFeature, hasPlanFeature } from '@/domain/entities';
+import {
+  CampaignRole,
+  CampaignStatus,
+  SubmissionStatus,
+  SubscriptionPlanTier,
+} from '@/domain/enums';
 import { Badge } from '@/components/ui/badge';
 import { CampaignWorkspace } from '@/features/campaigns/components/workspace/campaign-workspace';
 import { CustomerCampaignDetailSkeleton } from '@/features/dashboard/components/customer-skeletons';
@@ -33,10 +41,11 @@ interface CampaignDetailPageProps {
 }
 
 async function CampaignDetailContent({ id }: { id: string }) {
-  const [t, tRoles, locale] = await Promise.all([
+  const [t, tRoles, locale, session] = await Promise.all([
     getTranslations('campaigns.detail'),
     getTranslations('roles'),
     getLocale(),
+    getCurrentUserSession(),
   ]);
 
   let campaign;
@@ -50,12 +59,22 @@ async function CampaignDetailContent({ id }: { id: string }) {
   const isDraft = campaign.status === CampaignStatus.DRAFT;
 
   const memberRepo = new SupabaseCampaignMemberRepository();
-  const [locations, members, invites, history] = await Promise.all([
+  const [locations, members, invites, history, ownerTierMap] = await Promise.all([
     new SupabaseLocationRepository().findByCampaign(id),
     isManager ? memberRepo.findByCampaign(id) : Promise.resolve([]),
     isManager ? memberRepo.findInvitesByCampaign(id) : Promise.resolve([]),
     isManager ? memberRepo.findHistoryByCampaign(id) : Promise.resolve([]),
+    isManager
+      ? getEffectivePlanTiersForOwnersUseCase([campaign.createdBy])
+      : Promise.resolve(new Map<string, SubscriptionPlanTier>()),
   ]);
+
+  const isSystemAdmin = Boolean(session?.user?.isSystemAdmin);
+  const ownerPlanTier = ownerTierMap.get(campaign.createdBy) ?? SubscriptionPlanTier.FREE;
+  const canClone =
+    isManager &&
+    !isSystemAdmin &&
+    hasPlanFeature(ownerPlanTier, PlanFeature.CLONE_CAMPAIGN);
 
   const allBooths = locations.flatMap((l) => l.booths || []);
   const boothIds = allBooths.map((b) => b.id);
@@ -155,6 +174,8 @@ async function CampaignDetailContent({ id }: { id: string }) {
         history={history}
         stats={stats}
         isManager={isManager}
+        canClone={canClone}
+        isSystemAdmin={isSystemAdmin}
       />
     </div>
   );

@@ -79,9 +79,15 @@
     "planStarterCta": "Chọn gói Khởi Nghiệp",
     "planProCta": "Chọn gói Chuyên Nghiệp",
     "featureCampaigns": "{count} chiến dịch hoạt động",
-    "featurePhotos": "Lưu trữ ảnh Cloudinary an toàn",
-    "featureReports": "Xuất báo cáo Excel chuyên nghiệp",
-    "featureSupport": "Hỗ trợ kỹ thuật 24/7"
+    "featureGpsReview": "Nghiệm thu ảnh GPS & duyệt 2 cấp",
+    "featurePresetTemplates": "Mẫu checklist dựng sẵn",
+    "featurePrintPdf": "Biên bản nghiệm thu A4 kèm ảnh (PDF)",
+    "featureExcelExport": "Xuất Excel đối soát chi tiết (.xlsx)",
+    "featureCloneCampaign": "Nhân bản chiến dịch",
+    "featureMultiCampaign": "Báo cáo tổng hợp đa chiến dịch",
+    "featureSupport": "Hỗ trợ kỹ thuật 24/7",
+    "featureIncludedLabel": "Bao gồm:",
+    "featureExcludedLabel": "Chưa bao gồm:"
   },
   "faq": {
     "badge": "Hỏi đáp",
@@ -92,7 +98,7 @@
     "q2": "Khi ở hiện trường sóng 4G yếu, app có hoạt động được không?",
     "a2": "EventGo Proof tự động nén ảnh trực tiếp trên thiết bị xuống chuẩn dung lượng nhẹ trước khi gửi, giúp tải ảnh thành công ngay cả ở điều kiện mạng chập chờn.",
     "q3": "Có thể xuất báo cáo nghiệm thu gửi cho khách hàng nhãn hàng không?",
-    "a3": "Hoàn toàn được. Hệ thống hỗ trợ xuất file Excel đầy đủ thống kê tiến độ, danh sách nhân sự phụ trách và liên kết ảnh bằng chứng nghiệm thu."
+    "a3": "Hoàn toàn được. Hệ thống hỗ trợ xuất biên bản nghiệm thu A4 kèm ảnh (PDF) và file Excel đối soát chi tiết (.xlsx) đầy đủ thống kê tiến độ, danh sách nhân sự phụ trách và liên kết ảnh bằng chứng."
   },
   "footer": {
     "brandSubtitle": "Nền tảng Nghiệm thu Gian hàng B2B",

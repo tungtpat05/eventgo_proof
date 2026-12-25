@@ -191,12 +191,22 @@ test('buildMarketingPricingCards orders tiers, preserves CTAs, switches isPopula
   assert.equal(starterPopular[1].badge, viMarketingPricing.popularBadge);
   assert.equal(starterPopular[2].highlighted, false);
   assert.equal(starterPopular[2].badge, undefined);
+  assert.equal(starterPopular[0].featureItems.length, 8);
+  assert.equal(starterPopular[1].featureItems.length, 8);
+  assert.equal(starterPopular[2].featureItems.length, 8);
+  assert.ok(starterPopular[0].features.includes(viMarketingPricing.featurePrintPdf));
+  assert.ok(!starterPopular[0].features.includes(viMarketingPricing.featureExcelExport));
   assert.ok(starterPopular[1].features.some((f) => f.includes('7')));
+  assert.ok(starterPopular[1].features.includes(viMarketingPricing.featureExcelExport));
+  assert.ok(starterPopular[1].features.includes(viMarketingPricing.featureCloneCampaign));
+  assert.ok(!starterPopular[1].features.includes(viMarketingPricing.featureSupport));
   assert.ok(starterPopular[2].features.some((f) => f.includes('25')));
+  assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureMultiCampaign));
+  assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureSupport));
   for (const card of starterPopular) {
     assert.ok(
-      card.features.every((f) => !/gian hàng|booth/i.test(f)),
-      `Card ${card.tier} must not list booth quotas: ${card.features.join(', ')}`
+      card.featureItems.every((f) => !/gian hàng|booth|2[- ]?sheet/i.test(f.label)),
+      `Card ${card.tier} must not list booth quotas or 2-sheet wording: ${card.featureItems.map((i) => i.label).join(', ')}`
     );
   }
 
@@ -309,8 +319,13 @@ test('PLAN_CONFIGS, BillingQuotaCard, AdminPlansView, and specs keep only maxAct
 
   const viMarketing = fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/marketing.json'), 'utf8');
   const enMarketing = fs.readFileSync(path.resolve(process.cwd(), 'messages/en/marketing.json'), 'utf8');
-  assert.ok(!/499\.000|1\.499\.000|featureBooths/.test(viMarketing), 'vi/marketing.json must drop legacy prices and featureBooths');
-  assert.ok(!/499,000|1,499,000|featureBooths/.test(enMarketing), 'en/marketing.json must drop legacy prices and featureBooths');
+  assert.ok(!/499\.000|1\.499\.000|featureBooths|2[- ]?sheet/i.test(viMarketing), 'vi/marketing.json must drop legacy prices, featureBooths, and 2-sheet wording');
+  assert.ok(!/499,000|1,499,000|featureBooths|2[- ]?sheet/i.test(enMarketing), 'en/marketing.json must drop legacy prices, featureBooths, and 2-sheet wording');
+  for (const config of Object.values(PLAN_CONFIGS)) {
+    for (const feature of config.features) {
+      assert.ok(!/2[- ]?sheet/i.test(feature), `PLAN_CONFIGS.${config.tier} must not mention 2-sheet: "${feature}"`);
+    }
+  }
 });
 
 test('evidence demo card has no hardcoded Vietnamese or unlocalized technical jargon', () => {
