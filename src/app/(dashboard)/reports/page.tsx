@@ -2,9 +2,22 @@ import React from 'react';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
 import { getManagedCampaignsUseCase } from '@/application/use-cases/campaigns/get-managed-campaigns';
+import {
+  getMultiCampaignReportUseCase,
+  type MultiCampaignFilterInput,
+} from '@/application/use-cases/reports/get-multi-campaign-report';
 import { loadSingleCampaignReportData } from '@/application/use-cases/reports/get-single-campaign-report';
+import { getEffectiveUserPlanTierUseCase } from '@/application/use-cases/subscriptions/plan-entitlement';
+import { PlanFeature, hasPlanFeature } from '@/domain/entities';
+import { SubscriptionPlanTier } from '@/domain/enums';
 import { Button } from '@/components/ui/button';
+import {
+  MultiCampaignLockedView,
+  MultiCampaignReportView,
+  type MultiCampaignFiltersState,
+} from '@/features/reports/components/multi-campaign-report-view';
 import { ReportView } from '@/features/reports/components/report-view';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,19 +27,94 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+interface ReportsPageSearchParams {
+  campaignId?: string;
+  mode?: string;
+  brand?: string;
+  status?: string;
+  from?: string;
+  to?: string;
+  campaignIds?: string | string[];
+}
+
 interface ReportsPageProps {
-  searchParams: Promise<{ campaignId?: string }>;
+  searchParams: Promise<ReportsPageSearchParams>;
+}
+
+function parseCampaignIdsParam(raw: string | string[] | undefined): string[] {
+  if (!raw) return [];
+  const parts = Array.isArray(raw) ? raw : [raw];
+  return Array.from(
+    new Set(
+      parts
+        .flatMap((part) => part.split(','))
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0)
+    )
+  );
 }
 
 export default async function ReportsPage({ searchParams }: ReportsPageProps) {
-  const [t, { campaignId }, managedCampaigns] = await Promise.all([
+  const [t, params, managedCampaigns, session] = await Promise.all([
     getTranslations('reports.page'),
     searchParams,
     getManagedCampaignsUseCase(),
+    getCurrentUserSession(),
   ]);
 
+  const userPlanTier = session?.user
+    ? await getEffectiveUserPlanTierUseCase(session.user.id)
+    : SubscriptionPlanTier.FREE;
+  const canAccessMultiCampaign = hasPlanFeature(
+    userPlanTier,
+    PlanFeature.MULTI_CAMPAIGN_REPORT
+  );
+
+  const mode: 'single' | 'multi' = params.mode === 'multi' ? 'multi' : 'single';
   const selectedCampaign =
-    managedCampaigns.find((c) => c.id === campaignId) || managedCampaigns[0] || null;
+    managedCampaigns.find((c) => c.id === params.campaignId) || managedCampaigns[0] || null;
+
+  if (mode === 'multi') {
+    if (!canAccessMultiCampaign || !session?.user) {
+      return <MultiCampaignLockedView singleCampaignId={selectedCampaign?.id} />;
+    }
+
+    const parsedStatus: MultiCampaignFiltersState['status'] =
+      params.status === 'ACTIVE' || params.status === 'COMPLETED' ? params.status : 'ALL';
+    const parsedCampaignIds = parseCampaignIdsParam(params.campaignIds);
+    const initialFilters: MultiCampaignFiltersState = {
+      brand: params.brand?.trim() || 'ALL',
+      status: parsedStatus,
+      from: params.from?.trim() || '',
+      to: params.to?.trim() || '',
+      campaignIds: parsedCampaignIds,
+    };
+
+    const filterInput: MultiCampaignFilterInput = {
+      brandName: initialFilters.brand !== 'ALL' ? initialFilters.brand : undefined,
+      status: initialFilters.status,
+      dateFrom: initialFilters.from || undefined,
+      dateTo: initialFilters.to || undefined,
+      campaignIds:
+        initialFilters.campaignIds.length > 0 ? initialFilters.campaignIds : undefined,
+    };
+
+    const multiReport = await getMultiCampaignReportUseCase(
+      session.user.id,
+      managedCampaigns,
+      filterInput
+    );
+
+    return (
+      <MultiCampaignReportView
+        key={JSON.stringify(initialFilters)}
+        report={multiReport}
+        initialFilters={initialFilters}
+        canAccessMultiCampaign={canAccessMultiCampaign}
+        singleCampaignId={selectedCampaign?.id}
+      />
+    );
+  }
 
   if (!selectedCampaign) {
     return (
@@ -54,7 +142,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       locationStats={reportData.locationStats}
       detailRows={reportData.detailRows}
       canExportExcel={reportData.canExportExcel}
-      canAccessMultiCampaign={false}
+      canAccessMultiCampaign={canAccessMultiCampaign}
     />
   );
 }

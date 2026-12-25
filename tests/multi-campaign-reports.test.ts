@@ -1,5 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { NextIntlClientProvider } from 'next-intl';
+import {
+  AppRouterContext,
+  type AppRouterInstance,
+} from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import * as XLSX from 'xlsx';
 import type { Campaign } from '../src/domain/entities';
 import {
@@ -23,6 +32,11 @@ import {
   exportMultiCampaignExcelWithDeps,
   type ExportMultiCampaignExcelDeps,
 } from '../src/features/reports/actions/report-actions';
+import {
+  MultiCampaignLockedView,
+  MultiCampaignReportView,
+} from '../src/features/reports/components/multi-campaign-report-view';
+import { ReportView } from '../src/features/reports/components/report-view';
 
 const now = new Date('2026-12-01T00:00:00.000Z');
 
@@ -493,4 +507,215 @@ test('exportMultiCampaignExcelWithDeps succeeds for PRO user over authorized ACT
     parsedWb.Sheets['Campaign_Summary']
   );
   assert.equal(summaryRows.length, 2);
+});
+
+const viReportsMessages = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/reports.json'), 'utf8')
+);
+const enReportsMessages = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'messages/en/reports.json'), 'utf8')
+);
+const viRolesMessages = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/roles.json'), 'utf8')
+);
+const enRolesMessages = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'messages/en/roles.json'), 'utf8')
+);
+const viCommonMessages = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/common.json'), 'utf8')
+);
+const enCommonMessages = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'messages/en/common.json'), 'utf8')
+);
+
+const mockRouter: AppRouterInstance = {
+  back: () => {},
+  forward: () => {},
+  refresh: () => {},
+  push: () => {},
+  replace: () => {},
+  prefetch: () => {},
+  bfcacheId: 'test-bfcache',
+};
+
+function renderWithIntl(locale: 'vi' | 'en', element: React.ReactElement): string {
+  const messages =
+    locale === 'en'
+      ? { reports: enReportsMessages, roles: enRolesMessages, common: enCommonMessages }
+      : { reports: viReportsMessages, roles: viRolesMessages, common: viCommonMessages };
+
+  const Provider = NextIntlClientProvider as unknown as React.ComponentType<{
+    locale: string;
+    timeZone: string;
+    messages: typeof messages;
+    children?: React.ReactNode;
+  }>;
+
+  return renderToStaticMarkup(
+    React.createElement(
+      AppRouterContext.Provider,
+      { value: mockRouter },
+      React.createElement(Provider, { locale, timeZone: 'Asia/Ho_Chi_Minh', messages }, element)
+    )
+  );
+}
+
+test('MultiCampaignReportView renders 4 KPIs, filters, Campaign Comparison table, Location Rollup table, and print/export controls in vi & en without raw keys', () => {
+  const c1 = makeCampaign({
+    id: 'camp-alpha',
+    title: 'Winter Activation 2026',
+    brandName: 'Brand Alpha',
+    status: CampaignStatus.ACTIVE,
+  });
+  const c2 = makeCampaign({
+    id: 'camp-beta',
+    title: 'Autumn Roadshow 2026',
+    brandName: 'Brand Beta',
+    status: CampaignStatus.COMPLETED,
+  });
+
+  const report = buildMultiCampaignAggregateData({
+    eligibleCampaigns: [c1, c2],
+    selectedCampaigns: [c1, c2],
+    locations: [
+      { id: 'loc-1', campaignId: 'camp-alpha', name: 'Vincom Dong Khoi', city: 'Ho Chi Minh' },
+      { id: 'loc-2', campaignId: 'camp-beta', name: 'Lotte Center', city: 'Hanoi' },
+    ],
+    booths: [
+      { id: 'b1', locationId: 'loc-1' },
+      { id: 'b2', locationId: 'loc-1' },
+      { id: 'b3', locationId: 'loc-2' },
+    ],
+    checklistItems: [
+      { id: 'chk1', boothId: 'b1' },
+      { id: 'chk2', boothId: 'b2' },
+      { id: 'chk3', boothId: 'b3' },
+      { id: 'chk4', boothId: 'b3' },
+    ],
+    submissions: [
+      { id: 's1', boothId: 'b1', checklistItemId: 'chk1', status: SubmissionStatus.APPROVED },
+      { id: 's2', boothId: 'b2', checklistItemId: 'chk2', status: SubmissionStatus.APPROVED },
+      { id: 's3', boothId: 'b3', checklistItemId: 'chk3', status: SubmissionStatus.APPROVED },
+      { id: 's4', boothId: 'b3', checklistItemId: 'chk4', status: SubmissionStatus.SUBMITTED },
+    ],
+  });
+
+  for (const locale of ['vi', 'en'] as const) {
+    const msgs = locale === 'en' ? enReportsMessages : viReportsMessages;
+    const html = renderWithIntl(
+      locale,
+      React.createElement(MultiCampaignReportView, {
+        report,
+        initialFilters: {
+          brand: 'ALL',
+          status: 'ALL',
+          from: '2026-12-01',
+          to: '2026-12-31',
+          campaignIds: [],
+        },
+        canAccessMultiCampaign: true,
+        singleCampaignId: 'camp-alpha',
+      })
+    );
+
+    // Mode switcher visible
+    assert.ok(html.includes(msgs.modeSwitcher.singleTab));
+    assert.ok(html.includes(msgs.modeSwitcher.multiTab));
+    assert.ok(html.includes(msgs.modeSwitcher.proBadge));
+
+    // Filter controls (SelectMenu + date inputs + campaign checkboxes, no native <select>)
+    assert.ok(!html.includes('<select'), 'Must use SelectMenu instead of native <select>');
+    assert.ok(html.includes('type="date"'), 'Must render date range inputs');
+    assert.ok(html.includes(msgs.multi.filterBrandLabel));
+    assert.ok(html.includes(msgs.multi.filterStatusLabel));
+    assert.ok(html.includes(msgs.multi.filterCampaignsLabel));
+
+    // Summary KPIs: 2 campaigns, 2 locations, 3 booths, 75% compliance (3/4)
+    assert.ok(html.includes(msgs.multi.kpiCampaigns));
+    assert.ok(html.includes(msgs.multi.kpiLocations));
+    assert.ok(html.includes(msgs.multi.kpiBooths));
+    assert.ok(html.includes(msgs.multi.kpiCompliance));
+    assert.ok(html.includes('75%'));
+
+    // Per-Campaign Comparison table & links back to single campaign report
+    assert.ok(html.includes(msgs.multi.campaignTableTitle));
+    assert.ok(html.includes('Winter Activation 2026'));
+    assert.ok(html.includes('Autumn Roadshow 2026'));
+    assert.ok(html.includes('href="/reports?campaignId=camp-alpha"'));
+    assert.ok(html.includes('href="/reports?campaignId=camp-beta"'));
+
+    // Per-Location Rollup table
+    assert.ok(html.includes(msgs.multi.locationTableTitle));
+    assert.ok(html.includes('Vincom Dong Khoi'));
+    assert.ok(html.includes('Lotte Center'));
+    assert.ok(html.includes('Ho Chi Minh'));
+    assert.ok(html.includes('Hanoi'));
+
+    // Print & Excel Export controls with print:hidden toolbar
+    assert.ok(html.includes(msgs.multi.btnExportExcel));
+    assert.ok(html.includes(msgs.multi.btnPrint));
+    assert.ok(html.includes('print:hidden'));
+
+    // Zero leaked raw translation keys
+    assert.ok(!html.includes('reports.multi.'));
+    assert.ok(!html.includes('reports.modeSwitcher.'));
+    assert.ok(!html.includes('campaignStatus.'));
+  }
+});
+
+test('MultiCampaignLockedView renders Upgrade CTA pointing to /settings/billing in vi & en', () => {
+  for (const locale of ['vi', 'en'] as const) {
+    const msgs = locale === 'en' ? enReportsMessages : viReportsMessages;
+    const html = renderWithIntl(
+      locale,
+      React.createElement(MultiCampaignLockedView, {
+        singleCampaignId: 'camp-1',
+      })
+    );
+
+    assert.ok(html.includes('href="/settings/billing"'));
+    assert.ok(html.includes(msgs.multi.lockedTitle));
+    assert.ok(html.includes(msgs.multi.lockedUpgradeCta));
+    assert.ok(html.includes(msgs.modeSwitcher.singleTab));
+    assert.ok(html.includes(msgs.modeSwitcher.multiTab));
+  }
+});
+
+test('ReportView renders mode switcher linking to /reports?mode=multi', () => {
+  const camp = makeCampaign({ id: 'camp-single' });
+  const html = renderWithIntl(
+    'en',
+    React.createElement(ReportView, {
+      campaign: camp,
+      campaigns: [camp],
+      locations: [],
+      locationStats: {},
+      detailRows: [],
+      canExportExcel: true,
+      canAccessMultiCampaign: false,
+    })
+  );
+
+  assert.ok(html.includes(enReportsMessages.modeSwitcher.singleTab));
+  assert.ok(html.includes(enReportsMessages.modeSwitcher.multiTab));
+  assert.ok(html.includes('href="/reports?mode=multi"'));
+});
+
+test('reports/page.tsx resolves user plan tier and gates getMultiCampaignReportUseCase behind canAccessMultiCampaign', () => {
+  const pageContent = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/(dashboard)/reports/page.tsx'),
+    'utf8'
+  );
+
+  assert.ok(pageContent.includes('getCurrentUserSession'));
+  assert.ok(pageContent.includes('getEffectiveUserPlanTierUseCase'));
+  assert.ok(pageContent.includes('PlanFeature.MULTI_CAMPAIGN_REPORT'));
+  assert.ok(pageContent.includes('getMultiCampaignReportUseCase'));
+  assert.ok(pageContent.includes('MultiCampaignLockedView'));
+  assert.ok(pageContent.includes('MultiCampaignReportView'));
+
+  // Ensure getMultiCampaignReportUseCase is guarded by canAccessMultiCampaign
+  const gateIndex = pageContent.indexOf('canAccessMultiCampaign');
+  const multiCallIndex = pageContent.indexOf('getMultiCampaignReportUseCase(');
+  assert.ok(gateIndex !== -1 && multiCallIndex > gateIndex, 'getMultiCampaignReportUseCase must be gated by canAccessMultiCampaign');
 });

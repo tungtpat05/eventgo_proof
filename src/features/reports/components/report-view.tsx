@@ -16,6 +16,7 @@ import {
   getSubmissionStatusLabel,
 } from '@/lib/i18n/enum-presenters';
 import { exportSingleCampaignExcelAction } from '@/features/reports/actions/report-actions';
+import { ReportModeSwitcher } from '@/features/reports/components/multi-campaign-report-view';
 import type {
   LocationAuditStat,
   ReportDetailRow,
@@ -242,6 +243,14 @@ export function ReportView({
     <div className="space-y-6" data-multi-campaign-enabled={canAccessMultiCampaign ? 'true' : 'false'}>
       {/* Action Toolbar (hidden when printing) */}
       <div className="flex flex-col gap-4 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ReportModeSwitcher
+            mode="single"
+            canAccessMultiCampaign={canAccessMultiCampaign}
+            singleCampaignId={campaign.id}
+          />
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--cust-fg,#18181b)]">
