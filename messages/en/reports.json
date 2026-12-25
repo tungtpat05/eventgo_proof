@@ -1,12 +1,24 @@
 {
   "page": {
     "metaTitle": "Acceptance Report — EventGo Proof",
-    "empty": "No campaigns available to generate an acceptance report."
+    "empty": "You do not manage any campaigns yet to generate an acceptance report.",
+    "emptyHint": "Only Campaign Managers have access to view and export acceptance reports.",
+    "emptyAction": "Go to Managed Campaigns"
   },
   "view": {
     "title": "Campaign Acceptance Report",
     "subtitle": "Compliance audit documentation and payment reconciliation for partners & clients",
     "btnExportExcel": "Export Excel (.xlsx)",
+    "exportingExcel": "Exporting Excel...",
+    "starterBadge": "Starter+",
+    "campaignSwitcherLabel": "Report Campaign:",
+    "campaignSwitcherPlaceholder": "Select campaign...",
+    "upgradeBannerTitle": "2-Sheet Excel export requires Starter or higher",
+    "upgradeBannerDesc": "The campaign owner is currently on the Free plan. A4 PDF printing remains available for all plans, or upgrade to unlock Excel export.",
+    "upgradeCta": "Upgrade Plan",
+    "exportErrorUpgradeRequired": "The campaign owner must upgrade to Starter or higher to export the 2-sheet Excel report.",
+    "exportErrorForbidden": "Only Campaign Managers are allowed to export reports.",
+    "exportErrorGeneric": "Could not export Excel file. Please try again.",
     "btnPrint": "Print / Export PDF",
     "systemSub": "Digital multi-location campaign acceptance platform",
     "reportCode": "Report Code: PROOF-{code}",

@@ -52,14 +52,21 @@ test('DashboardPage fetches campaigns and pendingReviews in Promise.all', () => 
   assert.ok(content.includes('Promise.all(['), 'DashboardPage must parallelize getCampaignsUseCase and findPendingReviews');
 });
 
-test('ReportsPage does not invoke N+1 booth enrichment just to count locations/checklists', () => {
-  const content = fs.readFileSync(
+test('ReportsPage delegates to getManagedCampaignsUseCase and loadSingleCampaignReportData without N+1 booth enrichment', () => {
+  const pageContent = fs.readFileSync(
     path.resolve(process.cwd(), 'src/app/(dashboard)/reports/page.tsx'),
     'utf8'
   );
-  assert.ok(!content.includes('getLocationsUseCase'), 'ReportsPage should query locations directly without redundant booth enrichment');
-  assert.ok(content.includes('locations!inner(campaign_id)'), 'ReportsPage should fetch booths via locations inner join in parallel with locations');
-  assert.ok(content.includes('Promise.all(['), 'ReportsPage must execute independent queries in Promise.all');
+  assert.ok(pageContent.includes('getManagedCampaignsUseCase'), 'ReportsPage must scope to managed campaigns');
+  assert.ok(pageContent.includes('loadSingleCampaignReportData'), 'ReportsPage must delegate data loading to loadSingleCampaignReportData');
+
+  const loaderContent = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/application/use-cases/reports/get-single-campaign-report.ts'),
+    'utf8'
+  );
+  assert.ok(!loaderContent.includes('getLocationsUseCase'), 'loadSingleCampaignReportData should query locations directly without redundant booth enrichment');
+  assert.ok(loaderContent.includes('locations!inner(campaign_id)'), 'loadSingleCampaignReportData should fetch booths via locations inner join in parallel with locations');
+  assert.ok(loaderContent.includes('Promise.all(['), 'loadSingleCampaignReportData must execute independent queries in Promise.all');
 });
 
 test('CampaignDetailPage reuses locations.booths instead of re-querying booths and assignment tables', () => {
@@ -234,7 +241,7 @@ test('shared pagination helper is reused across booth repo, reports, campaign de
 
   for (const relPath of [
     'src/infrastructure/repositories/supabase-booth-repository.ts',
-    'src/app/(dashboard)/reports/page.tsx',
+    'src/application/use-cases/reports/get-single-campaign-report.ts',
     'src/app/(dashboard)/campaigns/[id]/page.tsx',
     'src/application/use-cases/campaigns/get-managed-campaigns-with-progress.ts',
   ]) {

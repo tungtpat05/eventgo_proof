@@ -1,12 +1,24 @@
 {
   "page": {
     "metaTitle": "Báo Cáo Nghiệm Thu — EventGo Proof",
-    "empty": "Chưa có chiến dịch nào để lập biên bản báo cáo."
+    "empty": "Bạn chưa có chiến dịch nào ở vai trò Quản lý để lập biên bản báo cáo.",
+    "emptyHint": "Chỉ Quản lý chiến dịch mới có quyền xem và xuất biên bản nghiệm thu.",
+    "emptyAction": "Về Chiến dịch quản lý"
   },
   "view": {
     "title": "Biên Bản Nghiệm Thu Chiến Dịch",
     "subtitle": "Hồ sơ kiểm soát tuân thủ và đối soát thanh toán cho đối tác & nhãn hàng",
     "btnExportExcel": "Xuất Excel (.xlsx)",
+    "exportingExcel": "Đang xuất Excel...",
+    "starterBadge": "Starter+",
+    "campaignSwitcherLabel": "Chiến dịch báo cáo:",
+    "campaignSwitcherPlaceholder": "Chọn chiến dịch...",
+    "upgradeBannerTitle": "Xuất Excel 2 sheet yêu cầu gói Starter trở lên",
+    "upgradeBannerDesc": "Chủ sở hữu chiến dịch đang ở gói Free. Bạn vẫn có thể in hoặc xuất PDF chuẩn A4 miễn phí, hoặc nâng cấp gói để mở khóa file Excel.",
+    "upgradeCta": "Nâng cấp gói",
+    "exportErrorUpgradeRequired": "Chủ sở hữu chiến dịch cần nâng cấp lên gói Starter trở lên để xuất file Excel 2 sheet.",
+    "exportErrorForbidden": "Chỉ Quản lý chiến dịch mới có quyền xuất báo cáo.",
+    "exportErrorGeneric": "Không thể xuất file Excel. Vui lòng thử lại.",
     "btnPrint": "In / Xuất PDF",
     "systemSub": "Hệ thống nghiệm thu số hóa chiến dịch đa địa điểm",
     "reportCode": "Mã biên bản: PROOF-{code}",
