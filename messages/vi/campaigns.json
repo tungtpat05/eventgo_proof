@@ -561,6 +561,17 @@
     "subtitle": "Theo dõi tiến độ thiết lập và vận hành các chiến dịch của bạn.",
     "createBtn": "Tạo chiến dịch"
   },
+  "clone": {
+    "copySuffix": "(Bản sao)",
+    "btnClone": "Nhân bản",
+    "btnCloning": "Đang nhân bản...",
+    "starterBadge": "Starter+",
+    "lockedTooltip": "Tính năng sao chép chiến dịch yêu cầu gói Starter trở lên",
+    "upgradeCta": "Nâng cấp gói",
+    "errUpgradeRequired": "Chủ sở hữu chiến dịch cần nâng cấp lên gói Starter trở lên để sao chép chiến dịch.",
+    "errForbidden": "Bạn không có quyền sao chép chiến dịch này.",
+    "errGeneric": "Không thể sao chép chiến dịch. Vui lòng thử lại."
+  },
   "stats": {
     "totalCampaigns": "Tổng chiến dịch",
     "inYear": "Trong năm {year}",

@@ -561,6 +561,17 @@
     "subtitle": "Track setup progress and active operations across your campaigns.",
     "createBtn": "Create Campaign"
   },
+  "clone": {
+    "copySuffix": "(Copy)",
+    "btnClone": "Clone",
+    "btnCloning": "Cloning...",
+    "starterBadge": "Starter+",
+    "lockedTooltip": "Cloning campaigns requires the Starter plan or higher",
+    "upgradeCta": "Upgrade Plan",
+    "errUpgradeRequired": "The campaign owner must upgrade to Starter or higher to clone this campaign.",
+    "errForbidden": "You do not have permission to clone this campaign.",
+    "errGeneric": "Could not clone campaign. Please try again."
+  },
   "stats": {
     "totalCampaigns": "Total Campaigns",
     "inYear": "In {year}",

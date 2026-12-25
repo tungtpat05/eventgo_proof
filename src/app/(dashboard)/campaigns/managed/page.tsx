@@ -1,12 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { getManagedCampaignsWithProgressUseCase } from '@/application/use-cases/campaigns/get-managed-campaigns-with-progress';
+import { getCurrentUserSession } from '@/application/use-cases/auth/get-current-user';
+import { getEffectivePlanTiersForOwnersUseCase } from '@/application/use-cases/subscriptions/plan-entitlement';
 import { CampaignStatsCards } from '@/features/campaigns/components/campaign-stats-cards';
 import { CampaignTable } from '@/features/campaigns/components/campaign-table';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { Metadata } from 'next';
-import { CampaignStatus } from '@/domain/enums';
+import { PlanFeature, hasPlanFeature } from '@/domain/entities';
+import { CampaignStatus, SubscriptionPlanTier } from '@/domain/enums';
 import { getTranslations } from 'next-intl/server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,10 +18,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ManagedCampaignsPage() {
-  const [campaigns, t] = await Promise.all([
+  const [campaigns, session, t] = await Promise.all([
     getManagedCampaignsWithProgressUseCase(),
+    getCurrentUserSession(),
     getTranslations('campaigns.managed'),
   ]);
+
+  const ownerTierMap = await getEffectivePlanTiersForOwnersUseCase(
+    campaigns.map((c) => c.createdBy)
+  );
+  const canCloneByCampaignId: Record<string, boolean> = {};
+  for (const campaign of campaigns) {
+    const ownerTier = ownerTierMap.get(campaign.createdBy) ?? SubscriptionPlanTier.FREE;
+    canCloneByCampaignId[campaign.id] = hasPlanFeature(ownerTier, PlanFeature.CLONE_CAMPAIGN);
+  }
+  const isSystemAdmin = Boolean(session?.user?.isSystemAdmin);
 
   const totalCampaigns = campaigns.length;
   const activeCampaigns = campaigns.filter((c) => c.status === CampaignStatus.ACTIVE).length;
@@ -57,7 +71,11 @@ export default async function ManagedCampaignsPage() {
         totalLocations={totalLocations}
       />
 
-      <CampaignTable campaigns={campaigns} />
+      <CampaignTable
+        campaigns={campaigns}
+        canCloneByCampaignId={canCloneByCampaignId}
+        isSystemAdmin={isSystemAdmin}
+      />
     </div>
   );
 }

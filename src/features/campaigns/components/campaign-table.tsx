@@ -2,11 +2,13 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CampaignWithProgress } from '@/application/use-cases/campaigns/get-managed-campaigns-with-progress';
 import { CampaignStatus } from '@/domain/enums';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { cloneCampaignAction } from '../actions/campaign-wizard-actions';
 import {
   Briefcase,
   Calendar,
@@ -16,24 +18,76 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  Lock,
+  Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import { cn, formatDate } from '@/lib/utils';
 import { useTranslations, useLocale } from 'next-intl';
 
 interface CampaignTableProps {
   campaigns: CampaignWithProgress[];
+  canCloneByCampaignId?: Record<string, boolean>;
+  isSystemAdmin?: boolean;
 }
 
 type TabType = 'ALL' | 'DRAFT' | 'ACTIVE' | 'COMPLETED';
 
-export function CampaignTable({ campaigns }: CampaignTableProps) {
+export function CampaignTable({
+  campaigns,
+  canCloneByCampaignId = {},
+  isSystemAdmin = false,
+}: CampaignTableProps) {
+  const router = useRouter();
   const t = useTranslations('campaigns.table');
+  const tClone = useTranslations('campaigns.clone');
   const locale = useLocale();
 
   const [activeTab, setActiveTab] = useState<TabType>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [cloningCampaignId, setCloningCampaignId] = useState<string | null>(null);
+  const [cloneError, setCloneError] = useState<{ message: string; requiresUpgrade: boolean } | null>(null);
   const itemsPerPage = 6;
+
+  const handleCloneCampaign = async (campaignId: string) => {
+    if (cloningCampaignId) return;
+    setCloningCampaignId(campaignId);
+    setCloneError(null);
+
+    try {
+      const res = await cloneCampaignAction(campaignId);
+      if (!res.success || !res.data?.id) {
+        if (res.errorCode === 'ERR_PLAN_UPGRADE_REQUIRED') {
+          setCloneError({
+            message: tClone('errUpgradeRequired'),
+            requiresUpgrade: true,
+          });
+        } else if (res.errorCode === 'ERR_FORBIDDEN' || res.errorCode === 'ERR_UNAUTHORIZED') {
+          setCloneError({
+            message: tClone('errForbidden'),
+            requiresUpgrade: false,
+          });
+        } else {
+          setCloneError({
+            message: res.error || tClone('errGeneric'),
+            requiresUpgrade: false,
+          });
+        }
+        return;
+      }
+
+      router.push(`/campaigns/${res.data.id}/wizard?step=1`);
+    } catch {
+      setCloneError({
+        message: tClone('errGeneric'),
+        requiresUpgrade: false,
+      });
+    } finally {
+      setCloningCampaignId(null);
+    }
+  };
 
   const counts = useMemo(() => {
     return {
@@ -127,6 +181,27 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
         </div>
       </div>
 
+      {/* Clone Error Notice */}
+      {cloneError && (
+        <div
+          role="alert"
+          className="mx-4 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-rose-700 shrink-0" />
+            <span>{cloneError.message}</span>
+          </div>
+          {cloneError.requiresUpgrade && (
+            <Link href="/settings/billing" className="self-start sm:self-auto shrink-0">
+              <Button size="sm" variant="outline" className="h-7.5 text-xs gap-1 bg-white border-rose-300 text-rose-900 hover:bg-rose-100">
+                <span>{tClone('upgradeCta')}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* 2A. Mobile Card Stack (< md) */}
       <div className="md:hidden divide-y divide-[var(--cust-border,#e4e4e7)]">
         {paginatedCampaigns.length === 0 ? (
@@ -192,15 +267,50 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
                       />
                     </div>
                   </div>
-                  <Link
-                    href={isDraft ? `/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}` : `/campaigns/${c.id}`}
-                    className="shrink-0"
-                  >
-                    <Button variant={isDraft ? 'default' : 'outline'} size="sm" className="h-8 text-xs gap-1">
-                      <span>{isDraft ? t('btnContinueStep', { step: c.wizardStep || 1 }) : t('btnOpenWorkspace')}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {!isSystemAdmin &&
+                      (canCloneByCampaignId[c.id] ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={cloningCampaignId !== null}
+                          onClick={() => handleCloneCampaign(c.id)}
+                          className="h-8 text-xs gap-1 px-2.5"
+                        >
+                          {cloningCampaignId === c.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {cloningCampaignId === c.id ? tClone('btnCloning') : tClone('btnClone')}
+                          </span>
+                        </Button>
+                      ) : (
+                        <Link href="/settings/billing" title={tClone('lockedTooltip')}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs gap-1 px-2.5 text-[var(--cust-muted,#52525b)]"
+                          >
+                            <Lock className="h-3.5 w-3.5" />
+                            <span>{tClone('btnClone')}</span>
+                            <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
+                              {tClone('starterBadge')}
+                            </span>
+                          </Button>
+                        </Link>
+                      ))}
+                    <Link
+                      href={isDraft ? `/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}` : `/campaigns/${c.id}`}
+                      className="shrink-0"
+                    >
+                      <Button variant={isDraft ? 'default' : 'outline'} size="sm" className="h-8 text-xs gap-1">
+                        <span>{isDraft ? t('btnContinueStep', { step: c.wizardStep || 1 }) : t('btnOpenWorkspace')}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             );
@@ -320,21 +430,56 @@ export function CampaignTable({ campaigns }: CampaignTableProps) {
                     </td>
 
                     <td className="py-3.5 px-3 xl:px-4 text-right whitespace-nowrap">
-                      {isDraft ? (
-                        <Link href={`/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}`}>
-                          <Button size="sm" className="text-xs h-8 gap-1 px-2.5">
-                            {t('btnContinueStep', { step: c.wizardStep || 1 })}
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                      ) : (
-                        <Link href={`/campaigns/${c.id}`}>
-                          <Button variant="outline" size="sm" className="text-xs h-8 gap-1 px-2.5">
-                            {t('btnOpenWorkspace')}
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                      )}
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        {!isSystemAdmin &&
+                          (canCloneByCampaignId[c.id] ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={cloningCampaignId !== null}
+                              onClick={() => handleCloneCampaign(c.id)}
+                              className="text-xs h-8 gap-1 px-2.5"
+                            >
+                              {cloningCampaignId === c.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {cloningCampaignId === c.id ? tClone('btnCloning') : tClone('btnClone')}
+                              </span>
+                            </Button>
+                          ) : (
+                            <Link href="/settings/billing" title={tClone('lockedTooltip')}>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-xs h-8 gap-1 px-2.5 text-[var(--cust-muted,#52525b)]"
+                              >
+                                <Lock className="h-3.5 w-3.5" />
+                                <span>{tClone('btnClone')}</span>
+                                <span className="rounded-full bg-[var(--cust-surface-2,#f1f1f3)] px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--cust-border,#e4e4e7)]">
+                                  {tClone('starterBadge')}
+                                </span>
+                              </Button>
+                            </Link>
+                          ))}
+                        {isDraft ? (
+                          <Link href={`/campaigns/${c.id}/wizard?step=${c.wizardStep || 1}`}>
+                            <Button size="sm" className="text-xs h-8 gap-1 px-2.5">
+                              {t('btnContinueStep', { step: c.wizardStep || 1 })}
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Button>
+                          </Link>
+                        ) : (
+                          <Link href={`/campaigns/${c.id}`}>
+                            <Button variant="outline" size="sm" className="text-xs h-8 gap-1 px-2.5">
+                              {t('btnOpenWorkspace')}
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Button>
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
