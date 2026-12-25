@@ -33,6 +33,7 @@ export function BillingQuotaCard({ summary }: BillingQuotaCardProps) {
     hasPlanFeature(planTier, PlanFeature.EXCEL_2SHEET_EXPORT) &&
     hasPlanFeature(planTier, PlanFeature.CLONE_CAMPAIGN);
   const hasMultiCampaign = hasPlanFeature(planTier, PlanFeature.MULTI_CAMPAIGN_REPORT);
+  const hasAiCampaignBuilder = hasPlanFeature(planTier, PlanFeature.AI_CAMPAIGN_BUILDER);
 
   return (
     <Card className="border-[var(--cust-border,#e4e4e7)] bg-[var(--cust-surface,#ffffff)] shadow-[var(--cust-shadow-card)] rounded-2xl overflow-hidden">
@@ -143,6 +144,7 @@ export function BillingQuotaCard({ summary }: BillingQuotaCardProps) {
               {hasReportBase && <span>{t('benefitReportBase')}</span>}
               {hasExcelAndClone && <span>{t('benefitExcelAndClone')}</span>}
               {hasMultiCampaign && <span>{t('benefitMultiCampaign')}</span>}
+              {hasAiCampaignBuilder && <span>{t('benefitAiCampaignBuilder')}</span>}
             </div>
           </div>
         </div>

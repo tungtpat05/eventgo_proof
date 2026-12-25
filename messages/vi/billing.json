@@ -38,6 +38,7 @@
     "featureCloneCampaign": "Nhân bản chiến dịch",
     "featureMultiCampaign": "Báo cáo tổng hợp đa chiến dịch",
     "featureSupport": "Hỗ trợ kỹ thuật 24/7",
+    "featureAiCampaignBuilder": "Tạo nhanh chiến dịch từ Brief (AI)",
     "featureIncludedLabel": "Bao gồm:",
     "featureExcludedLabel": "Chưa bao gồm:",
     "btnCurrent": "Đang sử dụng",
@@ -66,7 +67,8 @@
     "benefitGps": "• Nghiệm thu ảnh GPS & duyệt 2 cấp",
     "benefitReportBase": "• Mẫu checklist dựng sẵn & biên bản nghiệm thu A4 kèm ảnh (PDF)",
     "benefitExcelAndClone": "• Xuất Excel đối soát chi tiết (.xlsx) & nhân bản chiến dịch",
-    "benefitMultiCampaign": "• Báo cáo tổng hợp đa chiến dịch"
+    "benefitMultiCampaign": "• Báo cáo tổng hợp đa chiến dịch",
+    "benefitAiCampaignBuilder": "• Tạo nhanh chiến dịch từ Brief (AI)"
   },
   "payosModal": {
     "title": "Thanh toán {plan}",

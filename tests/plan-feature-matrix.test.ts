@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { env } from '../src/config/env';
 import {
   PLAN_CAPABILITIES,
   PlanFeature,
@@ -17,7 +18,7 @@ const FIXED_NOW = Date.UTC(2026, 11, 25, 8, 0, 0);
 
 test('hasPlanFeature and PLAN_CAPABILITIES match the Part 1 tier matrix', () => {
   const allFeatures = Object.values(PlanFeature);
-  assert.equal(allFeatures.length, 6);
+  assert.equal(allFeatures.length, 7);
 
   // FREE: only PRESET_TEMPLATES and PRINT_PDF_REPORT
   assert.equal(hasPlanFeature(SubscriptionPlanTier.FREE, PlanFeature.PRESET_TEMPLATES), true);
@@ -26,6 +27,7 @@ test('hasPlanFeature and PLAN_CAPABILITIES match the Part 1 tier matrix', () => 
   assert.equal(hasPlanFeature(SubscriptionPlanTier.FREE, PlanFeature.CLONE_CAMPAIGN), false);
   assert.equal(hasPlanFeature(SubscriptionPlanTier.FREE, PlanFeature.MULTI_CAMPAIGN_REPORT), false);
   assert.equal(hasPlanFeature(SubscriptionPlanTier.FREE, PlanFeature.SUPPORT_247), false);
+  assert.equal(hasPlanFeature(SubscriptionPlanTier.FREE, PlanFeature.AI_CAMPAIGN_BUILDER), false);
 
   // STARTER: FREE + EXCEL_2SHEET_EXPORT + CLONE_CAMPAIGN
   assert.equal(hasPlanFeature(SubscriptionPlanTier.STARTER, PlanFeature.PRESET_TEMPLATES), true);
@@ -34,12 +36,14 @@ test('hasPlanFeature and PLAN_CAPABILITIES match the Part 1 tier matrix', () => 
   assert.equal(hasPlanFeature(SubscriptionPlanTier.STARTER, PlanFeature.CLONE_CAMPAIGN), true);
   assert.equal(hasPlanFeature(SubscriptionPlanTier.STARTER, PlanFeature.MULTI_CAMPAIGN_REPORT), false);
   assert.equal(hasPlanFeature(SubscriptionPlanTier.STARTER, PlanFeature.SUPPORT_247), false);
+  assert.equal(hasPlanFeature(SubscriptionPlanTier.STARTER, PlanFeature.AI_CAMPAIGN_BUILDER), false);
 
-  // PRO: all 6 features
+  // PRO: all 7 features
   for (const feature of allFeatures) {
     assert.equal(hasPlanFeature(SubscriptionPlanTier.PRO, feature), true);
     assert.equal(PLAN_CAPABILITIES[SubscriptionPlanTier.PRO][feature], true);
   }
+  assert.equal(hasPlanFeature(SubscriptionPlanTier.PRO, PlanFeature.AI_CAMPAIGN_BUILDER), true);
 });
 
 test('assertPlanFeature throws BusinessRuleError with ERR_PLAN_UPGRADE_REQUIRED when blocked and passes when allowed', () => {
@@ -50,6 +54,7 @@ test('assertPlanFeature throws BusinessRuleError with ERR_PLAN_UPGRADE_REQUIRED 
     assertPlanFeature(SubscriptionPlanTier.STARTER, PlanFeature.CLONE_CAMPAIGN);
     assertPlanFeature(SubscriptionPlanTier.PRO, PlanFeature.MULTI_CAMPAIGN_REPORT);
     assertPlanFeature(SubscriptionPlanTier.PRO, PlanFeature.SUPPORT_247);
+    assertPlanFeature(SubscriptionPlanTier.PRO, PlanFeature.AI_CAMPAIGN_BUILDER);
   });
 
   assert.throws(
@@ -61,6 +66,18 @@ test('assertPlanFeature throws BusinessRuleError with ERR_PLAN_UPGRADE_REQUIRED 
       return true;
     }
   );
+
+  for (const blockedTier of [SubscriptionPlanTier.FREE, SubscriptionPlanTier.STARTER]) {
+    assert.throws(
+      () => assertPlanFeature(blockedTier, PlanFeature.AI_CAMPAIGN_BUILDER),
+      (err: unknown) => {
+        assert.ok(err instanceof BusinessRuleError);
+        assert.equal(err.code, 'ERR_PLAN_UPGRADE_REQUIRED');
+        assert.ok(err.message.length > 0);
+        return true;
+      }
+    );
+  }
 
   assert.throws(
     () =>
@@ -157,4 +174,46 @@ test('resolveEffectivePlanTiersMap resolves active, missing, expired, boundary, 
 
   const emptyResult = resolveEffectivePlanTiersMap(rows, [], FIXED_NOW);
   assert.equal(emptyResult.size, 0);
+});
+
+test('env.GEMINI_API_KEY and env.GEMINI_MODEL read server env safely, remain optional, and block client access', () => {
+  const prevApiKey = process.env.GEMINI_API_KEY;
+  const prevModel = process.env.GEMINI_MODEL;
+  const globalWithWindow = globalThis as { window?: unknown };
+  const hadWindow = 'window' in globalWithWindow;
+  const prevWindow = globalWithWindow.window;
+
+  try {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+
+    assert.equal(env.validateServerEnv(), true);
+    assert.equal(env.GEMINI_API_KEY, '');
+    assert.equal(env.GEMINI_MODEL, 'gemini-3.5-flash-lite');
+
+    process.env.GEMINI_API_KEY = 'ai-test-key';
+    process.env.GEMINI_MODEL = 'gemini-3.8-flash';
+    assert.equal(env.GEMINI_API_KEY, 'ai-test-key');
+    assert.equal(env.GEMINI_MODEL, 'gemini-3.8-flash');
+
+    globalWithWindow.window = {};
+    assert.throws(() => env.GEMINI_API_KEY, /client bundle/i);
+    assert.throws(() => env.GEMINI_MODEL, /client bundle/i);
+  } finally {
+    if (prevApiKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = prevApiKey;
+    }
+    if (prevModel === undefined) {
+      delete process.env.GEMINI_MODEL;
+    } else {
+      process.env.GEMINI_MODEL = prevModel;
+    }
+    if (hadWindow) {
+      globalWithWindow.window = prevWindow;
+    } else {
+      delete globalWithWindow.window;
+    }
+  }
 });

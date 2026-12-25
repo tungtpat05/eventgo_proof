@@ -63,6 +63,11 @@ const PLAN_FEATURE_ROWS = [
     labelKey: 'support247' as const,
     feature: PlanFeature.SUPPORT_247,
   },
+  {
+    key: PlanFeature.AI_CAMPAIGN_BUILDER,
+    labelKey: 'aiCampaignBuilder' as const,
+    feature: PlanFeature.AI_CAMPAIGN_BUILDER,
+  },
 ] as const;
 
 function isCapabilityEnabled(

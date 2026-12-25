@@ -191,18 +191,23 @@ test('buildMarketingPricingCards orders tiers, preserves CTAs, switches isPopula
   assert.equal(starterPopular[1].badge, viMarketingPricing.popularBadge);
   assert.equal(starterPopular[2].highlighted, false);
   assert.equal(starterPopular[2].badge, undefined);
-  assert.equal(starterPopular[0].featureItems.length, 8);
-  assert.equal(starterPopular[1].featureItems.length, 8);
-  assert.equal(starterPopular[2].featureItems.length, 8);
+  assert.equal(starterPopular[0].featureItems.length, 9);
+  assert.equal(starterPopular[1].featureItems.length, 9);
+  assert.equal(starterPopular[2].featureItems.length, 9);
+  assert.equal(viMarketingPricing.featureAiCampaignBuilder, 'Tạo nhanh chiến dịch từ Brief (AI)');
+  assert.equal(enMarketingPricing.featureAiCampaignBuilder, 'AI Brief-to-Campaign Builder');
   assert.ok(starterPopular[0].features.includes(viMarketingPricing.featurePrintPdf));
   assert.ok(!starterPopular[0].features.includes(viMarketingPricing.featureExcelExport));
+  assert.ok(!starterPopular[0].features.includes(viMarketingPricing.featureAiCampaignBuilder));
   assert.ok(starterPopular[1].features.some((f) => f.includes('7')));
   assert.ok(starterPopular[1].features.includes(viMarketingPricing.featureExcelExport));
   assert.ok(starterPopular[1].features.includes(viMarketingPricing.featureCloneCampaign));
   assert.ok(!starterPopular[1].features.includes(viMarketingPricing.featureSupport));
+  assert.ok(!starterPopular[1].features.includes(viMarketingPricing.featureAiCampaignBuilder));
   assert.ok(starterPopular[2].features.some((f) => f.includes('25')));
   assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureMultiCampaign));
   assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureSupport));
+  assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureAiCampaignBuilder));
   for (const card of starterPopular) {
     assert.ok(
       card.featureItems.every((f) => !/gian hàng|booth|2[- ]?sheet/i.test(f.label)),
