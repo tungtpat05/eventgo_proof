@@ -1,11 +1,13 @@
 import {
-  PLAN_CAPABILITIES,
   PLAN_CONFIGS,
   PlanFeature,
-  hasPlanFeature,
   type PlanConfig,
 } from '@/domain/entities';
 import { SubscriptionPlanTier } from '@/domain/enums';
+import {
+  buildPlanMatrixFeatureItems,
+  type PlanMatrixFeatureItem,
+} from '@/lib/i18n/plan-presenter';
 
 export const MARKETING_PLAN_TIERS: readonly SubscriptionPlanTier[] = [
   SubscriptionPlanTier.FREE,
@@ -18,6 +20,12 @@ export type MarketingPricingTranslator = (
   values?: Record<string, string | number>
 ) => string;
 
+export interface MarketingPricingFeatureItem extends PlanMatrixFeatureItem {
+  label: string;
+  included: boolean;
+  feature?: PlanFeature;
+}
+
 export interface MarketingPricingCard {
   tier: SubscriptionPlanTier;
   name: string;
@@ -26,6 +34,7 @@ export interface MarketingPricingCard {
   highlighted: boolean;
   badge?: string;
   href: string;
+  featureItems: MarketingPricingFeatureItem[];
   features: string[];
   buttonText: string;
 }
@@ -90,29 +99,8 @@ export function buildMarketingPricingCards(
     const config = planConfigs.find((item) => item.tier === tier) ?? PLAN_CONFIGS[tier];
     const meta = tierMeta[tier];
     const highlighted = Boolean(config.isPopular);
-    const capabilities = PLAN_CAPABILITIES[tier];
-    const features = [
-      t('featureCampaigns', { count: config.maxActiveCampaigns }),
-      t('featurePhotos'),
-    ];
-    if (
-      capabilities[PlanFeature.PRESET_TEMPLATES] &&
-      hasPlanFeature(tier, PlanFeature.PRINT_PDF_REPORT)
-    ) {
-      features.push(t('featurePresetAndPdf'));
-    }
-    if (
-      hasPlanFeature(tier, PlanFeature.EXCEL_2SHEET_EXPORT) &&
-      hasPlanFeature(tier, PlanFeature.CLONE_CAMPAIGN)
-    ) {
-      features.push(t('featureExcelAndClone'));
-    }
-    if (hasPlanFeature(tier, PlanFeature.MULTI_CAMPAIGN_REPORT)) {
-      features.push(t('featureMultiCampaign'));
-    }
-    if (hasPlanFeature(tier, PlanFeature.SUPPORT_247)) {
-      features.push(t('featureSupport'));
-    }
+    const featureItems = buildPlanMatrixFeatureItems(tier, config.maxActiveCampaigns, t);
+    const features = featureItems.filter((item) => item.included).map((item) => item.label);
 
     return {
       tier,
@@ -122,6 +110,7 @@ export function buildMarketingPricingCards(
       highlighted,
       badge: highlighted ? t('popularBadge') : undefined,
       href: meta.href,
+      featureItems,
       features,
       buttonText: t(meta.ctaKey),
     };

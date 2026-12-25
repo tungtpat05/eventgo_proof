@@ -13,10 +13,10 @@
     "starterBadge": "Starter+",
     "campaignSwitcherLabel": "Chiến dịch báo cáo:",
     "campaignSwitcherPlaceholder": "Chọn chiến dịch...",
-    "upgradeBannerTitle": "Xuất Excel 2 sheet yêu cầu gói Starter trở lên",
-    "upgradeBannerDesc": "Chủ sở hữu chiến dịch đang ở gói Free. Bạn vẫn có thể in hoặc xuất PDF chuẩn A4 miễn phí, hoặc nâng cấp gói để mở khóa file Excel.",
+    "upgradeBannerTitle": "Xuất Excel đối soát chi tiết (.xlsx) yêu cầu gói Starter trở lên",
+    "upgradeBannerDesc": "Chủ sở hữu chiến dịch đang ở gói Free. Bạn vẫn có thể xem và xuất biên bản nghiệm thu A4 kèm ảnh (PDF) miễn phí, hoặc nâng cấp gói để mở khóa file Excel đối soát chi tiết.",
     "upgradeCta": "Nâng cấp gói",
-    "exportErrorUpgradeRequired": "Chủ sở hữu chiến dịch cần nâng cấp lên gói Starter trở lên để xuất file Excel 2 sheet.",
+    "exportErrorUpgradeRequired": "Chủ sở hữu chiến dịch cần nâng cấp lên gói Starter trở lên để xuất Excel đối soát chi tiết (.xlsx).",
     "exportErrorForbidden": "Chỉ Quản lý chiến dịch mới có quyền xuất báo cáo.",
     "exportErrorGeneric": "Không thể xuất file Excel. Vui lòng thử lại.",
     "btnPrint": "In / Xuất PDF",
@@ -177,7 +177,7 @@
     "lockedDesc": "Nâng cấp lên gói Pro để theo dõi KPI tổng hợp, so sánh hiệu suất nhiều chiến dịch theo thương hiệu/thời gian và xuất file Excel đa chiến dịch.",
     "lockedFeature1": "Tổng hợp KPI và tỷ lệ nghiệm thu trên toàn bộ chiến dịch đang chạy & đã hoàn thành",
     "lockedFeature2": "Lọc linh hoạt theo thương hiệu, trạng thái, khoảng ngày và danh sách chiến dịch",
-    "lockedFeature3": "Xuất Excel tổng hợp 2 sheet (Tổng hợp chiến dịch + Chi tiết địa điểm) & In tóm tắt A4",
+    "lockedFeature3": "Xuất Excel tổng hợp (Tổng hợp chiến dịch & Chi tiết địa điểm) & In tóm tắt A4",
     "lockedUpgradeCta": "Nâng cấp lên Pro",
     "lockedBackToSingle": "Quay lại Báo cáo đơn chiến dịch"
   }

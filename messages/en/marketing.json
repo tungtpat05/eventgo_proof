@@ -79,11 +79,15 @@
     "planStarterCta": "Choose Starter Plan",
     "planProCta": "Choose Professional Plan",
     "featureCampaigns": "{count} active campaigns",
-    "featurePhotos": "Secure Cloudinary photo storage",
-    "featurePresetAndPdf": "Preset checklist templates & A4 PDF print report",
-    "featureExcelAndClone": "Excel 2-sheet report export & clone campaign",
+    "featureGpsReview": "GPS photo acceptance & 2-step review",
+    "featurePresetTemplates": "Preset checklist templates",
+    "featurePrintPdf": "A4 Photo Acceptance Report (PDF)",
+    "featureExcelExport": "Detailed Reconciliation Excel Export (.xlsx)",
+    "featureCloneCampaign": "Clone campaign",
     "featureMultiCampaign": "Multi-campaign aggregate reports",
-    "featureSupport": "24/7 technical support"
+    "featureSupport": "24/7 technical support",
+    "featureIncludedLabel": "Included:",
+    "featureExcludedLabel": "Not included:"
   },
   "faq": {
     "badge": "FAQ",
@@ -94,7 +98,7 @@
     "q2": "Does the app work in venues with weak mobile signal?",
     "a2": "EventGo Proof automatically compresses images on-device before uploading, ensuring reliable uploads even under weak 4G or event venue signals.",
     "q3": "Can I export inspection reports for brand clients?",
-    "a3": "Yes. The platform exports full Excel spreadsheets containing progress metrics, assigned personnel, and verified evidence photo links."
+    "a3": "Yes. The platform exports A4 photo acceptance reports (PDF) and detailed reconciliation Excel files (.xlsx) with progress metrics, assigned personnel, and verified evidence photo links."
   },
   "footer": {
     "brandSubtitle": "B2B Booth Acceptance Platform",

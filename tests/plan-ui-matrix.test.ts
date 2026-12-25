@@ -21,7 +21,8 @@ import { BillingPlanGrid } from '../src/features/subscriptions/components/billin
 import { BillingQuotaCard } from '../src/features/subscriptions/components/billing-quota-card';
 import { type UserSubscriptionSummary } from '../src/application/use-cases/subscriptions/subscription-summary';
 import { SubscriptionStatus } from '../src/domain/enums';
-import { buildMarketingPricingCards } from '../src/features/marketing/lib/pricing-cards';
+import { buildMarketingPricingCards, type MarketingPricingCard } from '../src/features/marketing/lib/pricing-cards';
+import { PricingSectionView } from '../src/features/marketing/components/pricing-section-view';
 
 const viCommonMessages = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'messages/vi/common.json'), 'utf8')
@@ -57,6 +58,17 @@ const mockRouter: AppRouterInstance = {
   prefetch: () => {},
   bfcacheId: 'test-bfcache',
 };
+
+function extractListItems(ulHtml: string): Array<{ included: string | null; html: string }> {
+  const matches = ulHtml.match(/<li[\s\S]*?<\/li>/g) ?? [];
+  return matches.map((li) => {
+    const attrMatch = li.match(/data-included="(true|false)"/);
+    return {
+      included: attrMatch ? attrMatch[1] : null,
+      html: li.replaceAll('&amp;', '&'),
+    };
+  });
+}
 
 function makePlanConfigs(): PlanConfig[] {
   return [
@@ -196,16 +208,17 @@ function extractBillingCards(html: string): string[] {
   return sections.slice(1).map((s) => `<ul ${s.split('</ul>')[0]}</ul>`.replaceAll('&amp;', '&'));
 }
 
-test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, and omits legacy Planned/Excel labels', () => {
+test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, and uses clear PDF/Excel labels', () => {
   const enHtml = renderAdminPlansView('en');
 
   assert.ok(!enHtml.includes('(Planned)'), 'Must not render (Planned)');
   assert.ok(!enHtml.includes('(Excel Supported)'), 'Must not render (Excel Supported)');
+  assert.ok(!/2[- ]?sheet/i.test(enHtml), 'AdminPlansView (en) must not contain 2-sheet wording');
 
   const expectedRows: Array<{ label: string; feature: PlanFeature }> = [
     { label: 'Preset Templates', feature: PlanFeature.PRESET_TEMPLATES },
-    { label: 'A4 Print PDF', feature: PlanFeature.PRINT_PDF_REPORT },
-    { label: 'Excel 2 Sheet Export', feature: PlanFeature.EXCEL_2SHEET_EXPORT },
+    { label: 'A4 Photo Acceptance Report (PDF)', feature: PlanFeature.PRINT_PDF_REPORT },
+    { label: 'Detailed Reconciliation Excel Export (.xlsx)', feature: PlanFeature.EXCEL_2SHEET_EXPORT },
     { label: 'Clone Campaign', feature: PlanFeature.CLONE_CAMPAIGN },
     { label: 'Multi-Campaign Aggregates', feature: PlanFeature.MULTI_CAMPAIGN_REPORT },
     { label: '24/7 Technical Support', feature: PlanFeature.SUPPORT_247 },
@@ -225,9 +238,9 @@ test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, an
   const mobileSections = enHtml.match(/<section[\s\S]*?<\/section>/g) ?? [];
   assert.equal(mobileSections.length, 3, 'Should render 3 mobile plan cards');
   assert.ok(mobileSections[0].includes('Preset Templates'));
-  assert.ok(mobileSections[0].includes('A4 Print PDF'));
-  assert.ok(!mobileSections[0].includes('Excel 2 Sheet Export'));
-  assert.ok(mobileSections[1].includes('Excel 2 Sheet Export'));
+  assert.ok(mobileSections[0].includes('A4 Photo Acceptance Report (PDF)'));
+  assert.ok(!mobileSections[0].includes('Detailed Reconciliation Excel Export (.xlsx)'));
+  assert.ok(mobileSections[1].includes('Detailed Reconciliation Excel Export (.xlsx)'));
   assert.ok(mobileSections[1].includes('Clone Campaign'));
   assert.ok(!mobileSections[1].includes('Multi-Campaign Aggregates'));
   assert.ok(mobileSections[2].includes('Multi-Campaign Aggregates'));
@@ -236,6 +249,9 @@ test('AdminPlansView matrix matches PLAN_CAPABILITIES across desktop, mobile, an
   const viHtml = renderAdminPlansView('vi');
   assert.ok(!viHtml.includes('(Dự kiến)'), 'VI view must not render (Dự kiến)');
   assert.ok(!viHtml.includes('(Excel hỗ trợ)'), 'VI view must not render (Excel hỗ trợ)');
+  assert.ok(!/2[- ]?sheet/i.test(viHtml), 'AdminPlansView (vi) must not contain 2-sheet wording');
+  assert.ok(viHtml.includes('Biên bản nghiệm thu A4 kèm ảnh (PDF)'));
+  assert.ok(viHtml.includes('Xuất Excel đối soát chi tiết (.xlsx)'));
 });
 
 test('AdminPlansView Edit dialog renders read-only capability summary without editable textarea', () => {
@@ -244,8 +260,8 @@ test('AdminPlansView Edit dialog renders read-only capability summary without ed
   assert.ok(html.includes('role="dialog"'), 'Edit dialog must render when initialEditingTier is set');
   assert.ok(!html.includes('<textarea'), 'Edit dialog must not render editable <textarea> for features');
   assert.ok(html.includes('Preset Templates'), 'Edit dialog must list enabled Preset Templates capability');
-  assert.ok(html.includes('A4 Print PDF'), 'Edit dialog must list enabled A4 Print PDF capability');
-  assert.ok(html.includes('Excel 2 Sheet Export'), 'Edit dialog must list enabled Excel 2 Sheet Export capability');
+  assert.ok(html.includes('A4 Photo Acceptance Report (PDF)'), 'Edit dialog must list enabled A4 Photo Acceptance Report (PDF) capability');
+  assert.ok(html.includes('Detailed Reconciliation Excel Export (.xlsx)'), 'Edit dialog must list enabled Detailed Reconciliation Excel Export (.xlsx) capability');
   assert.ok(html.includes('Clone Campaign'), 'Edit dialog must list enabled Clone Campaign capability');
   const dialogHtml = html.slice(html.indexOf('role="dialog"'));
   assert.ok(dialogHtml.includes(enAdminMessages.plans.capabilitiesReadOnlyHint), 'Edit dialog must render read-only capability hint');
@@ -253,76 +269,164 @@ test('AdminPlansView Edit dialog renders read-only capability summary without ed
   assert.ok(!dialogHtml.includes('24/7 Technical Support'), 'STARTER Edit dialog must not list PRO-only support');
 });
 
-test('BillingPlanGrid renders distinct PLAN_CAPABILITIES feature sets per tier and zero booth strings', () => {
+test('BillingPlanGrid renders all 8 ordered matrix rows inside all 3 cards matching PLAN_CAPABILITIES and zero booth strings', () => {
+  const tiers = [
+    SubscriptionPlanTier.FREE,
+    SubscriptionPlanTier.STARTER,
+    SubscriptionPlanTier.PRO,
+  ] as const;
+
   for (const locale of ['vi', 'en'] as const) {
     const html = renderBillingGrid(locale);
     const msgs = locale === 'en' ? enBillingMessages.plans : viBillingMessages.plans;
 
     assert.ok(!/gian hàng|booth/i.test(html), `BillingPlanGrid (${locale}) must not mention booth`);
+    assert.ok(!/2[- ]?sheet/i.test(html), `BillingPlanGrid (${locale}) must not contain 2-sheet wording`);
 
     const cards = extractBillingCards(html);
     assert.equal(cards.length, 3, 'BillingPlanGrid must render 3 cards');
-    const [freeCard, starterCard, proCard] = cards;
 
-    // FREE
-    assert.ok(freeCard.includes(msgs.featurePresetAndPdf));
-    assert.ok(!freeCard.includes(msgs.featureExcelAndClone));
-    assert.ok(!freeCard.includes(msgs.featureMultiCampaign));
-    assert.ok(!freeCard.includes(msgs.featureSupport));
+    cards.forEach((cardHtml, tierIdx) => {
+      const tier = tiers[tierIdx];
+      const items = extractListItems(cardHtml);
+      assert.equal(items.length, 8, `BillingPlanGrid ${tier} (${locale}) must render all 8 matrix rows`);
 
-    // STARTER
-    assert.ok(starterCard.includes(msgs.featurePresetAndPdf));
-    assert.ok(starterCard.includes(msgs.featureExcelAndClone));
-    assert.ok(!starterCard.includes(msgs.featureMultiCampaign));
-    assert.ok(!starterCard.includes(msgs.featureSupport));
+      const expectedRows: Array<{ text: string; included: boolean }> = [
+        { text: String(PLAN_CONFIGS[tier].maxActiveCampaigns), included: true },
+        { text: msgs.featureGpsReview, included: true },
+        { text: msgs.featurePresetTemplates, included: PLAN_CAPABILITIES[tier][PlanFeature.PRESET_TEMPLATES] },
+        { text: msgs.featurePrintPdf, included: PLAN_CAPABILITIES[tier][PlanFeature.PRINT_PDF_REPORT] },
+        { text: msgs.featureExcelExport, included: PLAN_CAPABILITIES[tier][PlanFeature.EXCEL_2SHEET_EXPORT] },
+        { text: msgs.featureCloneCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.CLONE_CAMPAIGN] },
+        { text: msgs.featureMultiCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.MULTI_CAMPAIGN_REPORT] },
+        { text: msgs.featureSupport, included: PLAN_CAPABILITIES[tier][PlanFeature.SUPPORT_247] },
+      ];
 
-    // PRO
-    assert.ok(proCard.includes(msgs.featurePresetAndPdf));
-    assert.ok(proCard.includes(msgs.featureExcelAndClone));
-    assert.ok(proCard.includes(msgs.featureMultiCampaign));
-    assert.ok(proCard.includes(msgs.featureSupport));
+      expectedRows.forEach((expected, rowIdx) => {
+        const item = items[rowIdx];
+        assert.equal(
+          item.included,
+          String(expected.included),
+          `BillingPlanGrid ${tier} (${locale}) row ${rowIdx + 1} data-included mismatch`
+        );
+        assert.ok(
+          item.html.includes(expected.text),
+          `BillingPlanGrid ${tier} (${locale}) row ${rowIdx + 1} expected "${expected.text}", got "${item.html}"`
+        );
+        const expectedSrLabel = expected.included
+          ? msgs.featureIncludedLabel
+          : msgs.featureExcludedLabel;
+        assert.ok(
+          item.html.includes(expectedSrLabel),
+          `BillingPlanGrid ${tier} (${locale}) row ${rowIdx + 1} must include accessible label "${expectedSrLabel}"`
+        );
+      });
+    });
   }
 });
 
-test('buildMarketingPricingCards aligns STARTER vs PRO feature bullets with PLAN_CAPABILITIES in vi and en', () => {
+test('buildMarketingPricingCards and PricingSectionView render all 8 ordered matrix rows matching PLAN_CAPABILITIES in vi and en', () => {
   const configs = makePlanConfigs();
+  const tiers = [
+    SubscriptionPlanTier.FREE,
+    SubscriptionPlanTier.STARTER,
+    SubscriptionPlanTier.PRO,
+  ] as const;
 
   for (const [locale, dict] of [
     ['vi', viMarketingPricing],
     ['en', enMarketingPricing],
   ] as const) {
-    const cards = buildMarketingPricingCards(configs, locale, makeMarketingTranslator(dict));
-    const [freeCard, starterCard, proCard] = cards;
+    const cards: MarketingPricingCard[] = buildMarketingPricingCards(
+      configs,
+      locale,
+      makeMarketingTranslator(dict)
+    );
 
-    assert.ok(freeCard.features.includes(dict.featurePresetAndPdf));
-    assert.ok(!freeCard.features.includes(dict.featureExcelAndClone));
-    assert.ok(!freeCard.features.includes(dict.featureMultiCampaign));
-    assert.ok(!freeCard.features.includes(dict.featureSupport));
-
-    assert.ok(starterCard.features.includes(dict.featurePresetAndPdf));
-    assert.ok(starterCard.features.includes(dict.featureExcelAndClone));
-    assert.ok(!starterCard.features.includes(dict.featureMultiCampaign));
-    assert.ok(!starterCard.features.includes(dict.featureSupport));
-
-    assert.ok(proCard.features.includes(dict.featurePresetAndPdf));
-    assert.ok(proCard.features.includes(dict.featureExcelAndClone));
-    assert.ok(proCard.features.includes(dict.featureMultiCampaign));
-    assert.ok(proCard.features.includes(dict.featureSupport));
-
-    for (const card of cards) {
-      assert.ok(
-        card.features.every((f) => !/gian hàng|booth/i.test(f)),
-        `Marketing card ${card.tier} (${locale}) must not mention booth`
+    cards.forEach((card, idx) => {
+      const tier = tiers[idx];
+      assert.equal(card.featureItems.length, 8, `Marketing ${tier} (${locale}) must have 8 featureItems`);
+      const expectedIncluded = [
+        true,
+        true,
+        PLAN_CAPABILITIES[tier][PlanFeature.PRESET_TEMPLATES],
+        PLAN_CAPABILITIES[tier][PlanFeature.PRINT_PDF_REPORT],
+        PLAN_CAPABILITIES[tier][PlanFeature.EXCEL_2SHEET_EXPORT],
+        PLAN_CAPABILITIES[tier][PlanFeature.CLONE_CAMPAIGN],
+        PLAN_CAPABILITIES[tier][PlanFeature.MULTI_CAMPAIGN_REPORT],
+        PLAN_CAPABILITIES[tier][PlanFeature.SUPPORT_247],
+      ];
+      assert.deepEqual(
+        card.featureItems.map((i) => i.included),
+        expectedIncluded,
+        `Marketing ${tier} (${locale}) included flags must match PLAN_CAPABILITIES`
       );
-    }
+      assert.deepEqual(
+        card.features,
+        card.featureItems.filter((i) => i.included).map((i) => i.label),
+        `Marketing ${tier} (${locale}) legacy features array must equal included labels`
+      );
+      assert.ok(
+        card.featureItems.every((f) => !/gian hàng|booth|2[- ]?sheet/i.test(f.label)),
+        `Marketing card ${card.tier} (${locale}) must not mention booth or 2-sheet`
+      );
+    });
+
+    const sectionHtml = renderToStaticMarkup(
+      React.createElement(PricingSectionView, {
+        plans: cards,
+        labels: {
+          b2bBadge: dict.b2bBadge,
+          title: dict.title,
+          subtitle: dict.subtitle,
+          perMonth: dict.perMonth,
+          includedLabel: dict.includedLabel,
+          featureIncludedLabel: dict.featureIncludedLabel,
+          featureExcludedLabel: dict.featureExcludedLabel,
+        },
+      })
+    );
+
+    assert.ok(!/gian hàng|booth/i.test(sectionHtml), `PricingSectionView (${locale}) must not mention booth`);
+    assert.ok(!/2[- ]?sheet/i.test(sectionHtml), `PricingSectionView (${locale}) must not mention 2-sheet`);
+
+    const ulBlocks = extractBillingCards(sectionHtml);
+    assert.equal(ulBlocks.length, 3, 'PricingSectionView must render 3 plan lists');
+
+    ulBlocks.forEach((ulHtml, tierIdx) => {
+      const tier = tiers[tierIdx];
+      const items = extractListItems(ulHtml);
+      assert.equal(items.length, 8, `PricingSectionView ${tier} (${locale}) must render 8 <li> rows`);
+      const expectedRows = [
+        { text: String(PLAN_CONFIGS[tier].maxActiveCampaigns), included: true },
+        { text: dict.featureGpsReview, included: true },
+        { text: dict.featurePresetTemplates, included: PLAN_CAPABILITIES[tier][PlanFeature.PRESET_TEMPLATES] },
+        { text: dict.featurePrintPdf, included: PLAN_CAPABILITIES[tier][PlanFeature.PRINT_PDF_REPORT] },
+        { text: dict.featureExcelExport, included: PLAN_CAPABILITIES[tier][PlanFeature.EXCEL_2SHEET_EXPORT] },
+        { text: dict.featureCloneCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.CLONE_CAMPAIGN] },
+        { text: dict.featureMultiCampaign, included: PLAN_CAPABILITIES[tier][PlanFeature.MULTI_CAMPAIGN_REPORT] },
+        { text: dict.featureSupport, included: PLAN_CAPABILITIES[tier][PlanFeature.SUPPORT_247] },
+      ];
+      expectedRows.forEach((expected, rowIdx) => {
+        const item = items[rowIdx];
+        assert.equal(item.included, String(expected.included));
+        assert.ok(item.html.includes(expected.text));
+        assert.ok(
+          item.html.includes(
+            expected.included ? dict.featureIncludedLabel : dict.featureExcludedLabel
+          )
+        );
+      });
+    });
   }
 });
 
-test('BillingQuotaCard renders tier-specific benefits aligned with PLAN_CAPABILITIES in vi and en', () => {
+test('BillingQuotaCard renders tier-specific benefits aligned with new PDF/Excel wording in vi and en', () => {
   for (const locale of ['vi', 'en'] as const) {
     const msgs = locale === 'en' ? enBillingMessages.quota : viBillingMessages.quota;
 
     const freeHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.FREE).replaceAll('&amp;', '&');
+    assert.ok(!/2[- ]?sheet/i.test(freeHtml));
     assert.ok(freeHtml.includes(msgs.benefitReportBase), `FREE (${locale}) must render base A4 PDF & preset templates benefit`);
     assert.ok(!freeHtml.includes('Excel'), `FREE (${locale}) must not mention Excel`);
     assert.ok(
@@ -331,16 +435,18 @@ test('BillingQuotaCard renders tier-specific benefits aligned with PLAN_CAPABILI
     );
 
     const starterHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.STARTER).replaceAll('&amp;', '&');
+    assert.ok(!/2[- ]?sheet/i.test(starterHtml));
     assert.ok(starterHtml.includes(msgs.benefitReportBase), `STARTER (${locale}) must render base A4 PDF & preset templates benefit`);
-    assert.ok(starterHtml.includes(msgs.benefitExcelAndClone), `STARTER (${locale}) must render Excel 2-sheet & Clone benefit`);
+    assert.ok(starterHtml.includes(msgs.benefitExcelAndClone), `STARTER (${locale}) must render Excel & Clone benefit`);
     assert.ok(
       !starterHtml.includes(locale === 'en' ? 'Multi-campaign' : 'đa chiến dịch'),
       `STARTER (${locale}) must not mention multi-campaign`
     );
 
     const proHtml = renderBillingQuotaCard(locale, SubscriptionPlanTier.PRO).replaceAll('&amp;', '&');
+    assert.ok(!/2[- ]?sheet/i.test(proHtml));
     assert.ok(proHtml.includes(msgs.benefitReportBase), `PRO (${locale}) must render base A4 PDF & preset templates benefit`);
-    assert.ok(proHtml.includes(msgs.benefitExcelAndClone), `PRO (${locale}) must render Excel 2-sheet & Clone benefit`);
+    assert.ok(proHtml.includes(msgs.benefitExcelAndClone), `PRO (${locale}) must render Excel & Clone benefit`);
     assert.ok(proHtml.includes(msgs.benefitMultiCampaign), `PRO (${locale}) must render Multi-campaign aggregate benefit`);
   }
 });

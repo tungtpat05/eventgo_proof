@@ -76,7 +76,7 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     features: [
       '2 Chiến dịch hoạt động cùng lúc',
       'Mẫu checklist dựng sẵn',
-      'Xuất báo cáo in / PDF',
+      'Biên bản nghiệm thu A4 kèm ảnh (PDF)',
     ],
     isPopular: false,
     isActive: true,
@@ -91,8 +91,8 @@ export const PLAN_CONFIGS: Record<SubscriptionPlanTier, PlanConfig> = {
     description: 'Dành cho Agency sự kiện vừa & nhỏ chạy đồng thời',
     features: [
       '5 Chiến dịch hoạt động cùng lúc',
-      'Xuất báo cáo Excel 2 sheet',
-      'Sao chép chiến dịch (Clone)',
+      'Xuất Excel đối soát chi tiết (.xlsx)',
+      'Nhân bản chiến dịch',
       'Cộng dồn thời gian khi thanh toán sớm',
     ],
     isPopular: true,

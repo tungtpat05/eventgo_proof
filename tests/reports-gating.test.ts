@@ -334,6 +334,7 @@ test('exportSingleCampaignExcelWithDeps rejects FREE campaign owner with ERR_PLA
   assert.equal(res.success, false);
   assert.equal(res.errorCode, 'ERR_PLAN_UPGRADE_REQUIRED');
   assert.equal(res.requiredPlan, SubscriptionPlanTier.STARTER);
+  assert.ok(res.error && !/2[- ]?sheet/i.test(res.error), `FREE error must not contain 2-sheet wording: ${res.error}`);
   assert.equal(workbookBuilt, false);
   assert.equal(calls.some((c) => c.startsWith('loadReportData')), false);
   assert.ok(calls.includes('getEffectiveOwnerPlanTier:owner-user-1'));
@@ -391,6 +392,8 @@ test('ReportView with canExportExcel=false keeps Print A4 active, locks Export E
 
     assert.ok(html.includes('href="/settings/billing"'), `Upgrade CTA must link to /settings/billing (${locale})`);
     assert.ok(html.includes(viewMsgs.upgradeCta), `Upgrade CTA label must render (${locale})`);
+    assert.ok(!/2[- ]?sheet/i.test(html), `ReportView (${locale}) must not contain 2-sheet wording`);
+    assert.ok(!/2[- ]?sheet/i.test(viewMsgs.exportErrorUpgradeRequired), `exportErrorUpgradeRequired (${locale}) must not contain 2-sheet wording`);
     assert.ok(!html.includes('<select'), 'ReportView must use SelectMenu instead of native <select>');
   }
 });

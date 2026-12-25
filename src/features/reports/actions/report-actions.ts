@@ -191,7 +191,7 @@ export async function exportSingleCampaignExcelWithDeps(
         success: false,
         errorCode: 'ERR_PLAN_UPGRADE_REQUIRED',
         requiredPlan: SubscriptionPlanTier.STARTER,
-        error: 'Gói hiện tại chưa hỗ trợ xuất báo cáo Excel 2 sheet.',
+        error: 'Gói hiện tại chưa hỗ trợ xuất Excel đối soát chi tiết (.xlsx).',
       };
     }
 

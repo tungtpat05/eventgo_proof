@@ -13,10 +13,10 @@
     "starterBadge": "Starter+",
     "campaignSwitcherLabel": "Report Campaign:",
     "campaignSwitcherPlaceholder": "Select campaign...",
-    "upgradeBannerTitle": "2-Sheet Excel export requires Starter or higher",
-    "upgradeBannerDesc": "The campaign owner is currently on the Free plan. A4 PDF printing remains available for all plans, or upgrade to unlock Excel export.",
+    "upgradeBannerTitle": "Detailed Reconciliation Excel Export (.xlsx) requires Starter or higher",
+    "upgradeBannerDesc": "The campaign owner is currently on the Free plan. A4 Photo Acceptance Report (PDF) remains available for all plans, or upgrade to unlock detailed reconciliation Excel export.",
     "upgradeCta": "Upgrade Plan",
-    "exportErrorUpgradeRequired": "The campaign owner must upgrade to Starter or higher to export the 2-sheet Excel report.",
+    "exportErrorUpgradeRequired": "The campaign owner must upgrade to Starter or higher to export the Detailed Reconciliation Excel (.xlsx) report.",
     "exportErrorForbidden": "Only Campaign Managers are allowed to export reports.",
     "exportErrorGeneric": "Could not export Excel file. Please try again.",
     "btnPrint": "Print / Export PDF",
@@ -177,7 +177,7 @@
     "lockedDesc": "Upgrade to Pro to track cross-campaign compliance KPIs, filter by brand, status, and date range, and export multi-campaign Excel workbooks.",
     "lockedFeature1": "Cross-campaign KPI summary and compliance rates across Active & Completed campaigns",
     "lockedFeature2": "Interactive filtering by brand, campaign status, date overlap, and custom campaign selection",
-    "lockedFeature3": "2-sheet Aggregate Excel export (Campaign Summary + Location Rollup) and compact A4 Print summary",
+    "lockedFeature3": "Aggregate Excel export (Campaign Summary & Location Rollup) and compact A4 Print summary",
     "lockedUpgradeCta": "Upgrade to Pro",
     "lockedBackToSingle": "Back to Single Campaign Report"
   }

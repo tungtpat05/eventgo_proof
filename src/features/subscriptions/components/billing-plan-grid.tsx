@@ -2,18 +2,16 @@
 
 import React from 'react';
 import {
-  PLAN_CAPABILITIES,
   PLAN_CONFIGS,
-  PlanFeature,
   SubscriptionPlanTier,
-  hasPlanFeature,
   type PlanConfig,
 } from '@/domain/entities';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Check, Sparkles, ArrowRight } from 'lucide-react';
+import { Check, X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { buildPlanMatrixFeatureItems } from '@/lib/i18n/plan-presenter';
 import { useTranslations, useLocale } from 'next-intl';
 
 export interface BillingPlanGridProps {
@@ -67,15 +65,7 @@ export function BillingPlanGrid({
           const isHigher = tierLevel > currentTierLevel;
           const isLower = isCurrentSubActive && tierLevel < currentTierLevel;
           const isHighlighted = Boolean(config.isPopular);
-          const capabilities = PLAN_CAPABILITIES[tier];
-          const hasPresetAndPdf =
-            capabilities[PlanFeature.PRESET_TEMPLATES] &&
-            hasPlanFeature(tier, PlanFeature.PRINT_PDF_REPORT);
-          const hasExcelAndClone =
-            hasPlanFeature(tier, PlanFeature.EXCEL_2SHEET_EXPORT) &&
-            hasPlanFeature(tier, PlanFeature.CLONE_CAMPAIGN);
-          const hasMultiCampaign = hasPlanFeature(tier, PlanFeature.MULTI_CAMPAIGN_REPORT);
-          const hasSupport247 = hasPlanFeature(tier, PlanFeature.SUPPORT_247);
+          const featureItems = buildPlanMatrixFeatureItems(tier, config.maxActiveCampaigns, t);
           const localizedName = tBilling(`tiers.${tier}.name`);
           const localizedDesc = tBilling(`tiers.${tier}.description`);
 
@@ -150,50 +140,49 @@ export function BillingPlanGrid({
                 >
                   {t('featuresHeading')}
                 </div>
-                <ul className={cn('space-y-2.5 text-xs', isHighlighted ? 'text-zinc-300' : 'text-[var(--cust-muted,#52525b)]')}>
-                  <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                    <span>{t('featureCampaigns', { count: config.maxActiveCampaigns })}</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                    <span>{t('featureGps')}</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                    <span>{t('featureReview')}</span>
-                  </li>
-                  {hasPresetAndPdf && (
-                    <li className="flex items-center gap-2">
-                      <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                      <span>{t('featurePresetAndPdf')}</span>
-                    </li>
-                  )}
-                  {hasExcelAndClone && (
-                    <li className="flex items-center gap-2">
-                      <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                      <span>{t('featureExcelAndClone')}</span>
-                    </li>
-                  )}
-                  {hasMultiCampaign && (
-                    <li className="flex items-center gap-2">
-                      <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
-                      <span>{t('featureMultiCampaign')}</span>
-                    </li>
-                  )}
-                  {hasSupport247 && (
-                    <li
-                      className={cn(
-                        'flex items-center gap-2 font-semibold',
-                        isHighlighted ? 'text-[#e2f051]' : 'text-[var(--cust-fg,#18181b)]'
-                      )}
-                    >
-                      <Sparkles
-                        className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')}
-                      />
-                      <span>{t('featureSupport')}</span>
-                    </li>
-                  )}
+                <ul className="space-y-2.5 text-xs">
+                  {featureItems.map((item, idx) => {
+                    const statusLabel = item.included
+                      ? t('featureIncludedLabel')
+                      : t('featureExcludedLabel');
+                    return (
+                      <li
+                        key={idx}
+                        data-included={item.included ? 'true' : 'false'}
+                        title={statusLabel}
+                        className={cn(
+                          'flex items-start gap-2',
+                          isHighlighted
+                            ? item.included
+                              ? 'text-zinc-100'
+                              : 'text-zinc-400'
+                            : item.included
+                              ? 'text-[var(--cust-fg,#18181b)]'
+                              : 'text-zinc-500'
+                        )}
+                      >
+                        {item.included ? (
+                          <Check
+                            className={cn(
+                              'h-4 w-4 shrink-0 mt-0.5',
+                              isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700'
+                            )}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <X
+                            className={cn(
+                              'h-4 w-4 shrink-0 mt-0.5',
+                              isHighlighted ? 'text-zinc-500' : 'text-zinc-400'
+                            )}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="sr-only">{statusLabel} </span>
+                        <span>{item.label}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </CardContent>
 
