@@ -191,8 +191,14 @@ test('buildMarketingPricingCards orders tiers, preserves CTAs, switches isPopula
   assert.equal(starterPopular[1].badge, viMarketingPricing.popularBadge);
   assert.equal(starterPopular[2].highlighted, false);
   assert.equal(starterPopular[2].badge, undefined);
+  assert.ok(starterPopular[0].features.includes(viMarketingPricing.featurePresetAndPdf));
+  assert.ok(!starterPopular[0].features.includes(viMarketingPricing.featureExcelAndClone));
   assert.ok(starterPopular[1].features.some((f) => f.includes('7')));
+  assert.ok(starterPopular[1].features.includes(viMarketingPricing.featureExcelAndClone));
+  assert.ok(!starterPopular[1].features.includes(viMarketingPricing.featureSupport));
   assert.ok(starterPopular[2].features.some((f) => f.includes('25')));
+  assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureMultiCampaign));
+  assert.ok(starterPopular[2].features.includes(viMarketingPricing.featureSupport));
   for (const card of starterPopular) {
     assert.ok(
       card.features.every((f) => !/gian hàng|booth/i.test(f)),

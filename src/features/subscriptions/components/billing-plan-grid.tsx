@@ -1,7 +1,14 @@
 'use client';
 
 import React from 'react';
-import { SubscriptionPlanTier, PlanConfig, PLAN_CONFIGS } from '@/domain/entities';
+import {
+  PLAN_CAPABILITIES,
+  PLAN_CONFIGS,
+  PlanFeature,
+  SubscriptionPlanTier,
+  hasPlanFeature,
+  type PlanConfig,
+} from '@/domain/entities';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +16,7 @@ import { Check, Sparkles, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslations, useLocale } from 'next-intl';
 
-interface BillingPlanGridProps {
+export interface BillingPlanGridProps {
   planConfigs: PlanConfig[];
   currentTier: SubscriptionPlanTier;
   isCurrentSubActive: boolean;
@@ -60,7 +67,15 @@ export function BillingPlanGrid({
           const isHigher = tierLevel > currentTierLevel;
           const isLower = isCurrentSubActive && tierLevel < currentTierLevel;
           const isHighlighted = Boolean(config.isPopular);
-          const isPro = tier === SubscriptionPlanTier.PRO;
+          const capabilities = PLAN_CAPABILITIES[tier];
+          const hasPresetAndPdf =
+            capabilities[PlanFeature.PRESET_TEMPLATES] &&
+            hasPlanFeature(tier, PlanFeature.PRINT_PDF_REPORT);
+          const hasExcelAndClone =
+            hasPlanFeature(tier, PlanFeature.EXCEL_2SHEET_EXPORT) &&
+            hasPlanFeature(tier, PlanFeature.CLONE_CAMPAIGN);
+          const hasMultiCampaign = hasPlanFeature(tier, PlanFeature.MULTI_CAMPAIGN_REPORT);
+          const hasSupport247 = hasPlanFeature(tier, PlanFeature.SUPPORT_247);
           const localizedName = tBilling(`tiers.${tier}.name`);
           const localizedDesc = tBilling(`tiers.${tier}.description`);
 
@@ -148,7 +163,25 @@ export function BillingPlanGrid({
                     <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
                     <span>{t('featureReview')}</span>
                   </li>
-                  {isPro && (
+                  {hasPresetAndPdf && (
+                    <li className="flex items-center gap-2">
+                      <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                      <span>{t('featurePresetAndPdf')}</span>
+                    </li>
+                  )}
+                  {hasExcelAndClone && (
+                    <li className="flex items-center gap-2">
+                      <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                      <span>{t('featureExcelAndClone')}</span>
+                    </li>
+                  )}
+                  {hasMultiCampaign && (
+                    <li className="flex items-center gap-2">
+                      <Check className={cn('h-4 w-4 shrink-0', isHighlighted ? 'text-[#e2f051]' : 'text-emerald-700')} />
+                      <span>{t('featureMultiCampaign')}</span>
+                    </li>
+                  )}
+                  {hasSupport247 && (
                     <li
                       className={cn(
                         'flex items-center gap-2 font-semibold',

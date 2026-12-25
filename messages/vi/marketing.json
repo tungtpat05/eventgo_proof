@@ -80,7 +80,9 @@
     "planProCta": "Chọn gói Chuyên Nghiệp",
     "featureCampaigns": "{count} chiến dịch hoạt động",
     "featurePhotos": "Lưu trữ ảnh Cloudinary an toàn",
-    "featureReports": "Xuất báo cáo Excel chuyên nghiệp",
+    "featurePresetAndPdf": "Mẫu checklist dựng sẵn & in báo cáo PDF A4",
+    "featureExcelAndClone": "Xuất báo cáo Excel 2 sheet & nhân bản chiến dịch",
+    "featureMultiCampaign": "Báo cáo tổng hợp đa chiến dịch",
     "featureSupport": "Hỗ trợ kỹ thuật 24/7"
   },
   "faq": {

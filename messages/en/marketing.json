@@ -80,7 +80,9 @@
     "planProCta": "Choose Professional Plan",
     "featureCampaigns": "{count} active campaigns",
     "featurePhotos": "Secure Cloudinary photo storage",
-    "featureReports": "Professional Excel report export",
+    "featurePresetAndPdf": "Preset checklist templates & A4 PDF print report",
+    "featureExcelAndClone": "Excel 2-sheet report export & clone campaign",
+    "featureMultiCampaign": "Multi-campaign aggregate reports",
     "featureSupport": "24/7 technical support"
   },
   "faq": {

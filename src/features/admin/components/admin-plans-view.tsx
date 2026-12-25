@@ -7,7 +7,13 @@ import {
   updateAdminPlanConfigAction,
 } from '@/features/admin/actions/admin-actions';
 import { SubscriptionPlanTier } from '@/domain/enums';
-import { PlanConfig, PLAN_CONFIGS } from '@/domain/entities';
+import {
+  PLAN_CAPABILITIES,
+  PLAN_CONFIGS,
+  PlanFeature,
+  hasPlanFeature,
+  type PlanConfig,
+} from '@/domain/entities';
 import {
   Dialog,
   DialogContent,
@@ -22,9 +28,55 @@ import { useLocale, useTranslations } from 'next-intl';
 
 export interface AdminPlansViewProps {
   initialPlanConfigs: PlanConfig[];
+  initialEditingTier?: SubscriptionPlanTier;
 }
 
-export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
+const PLAN_FEATURE_ROWS = [
+  { key: 'baseOperations', labelKey: 'baseOperations' as const, feature: null },
+  {
+    key: PlanFeature.PRESET_TEMPLATES,
+    labelKey: 'presetTemplates' as const,
+    feature: PlanFeature.PRESET_TEMPLATES,
+  },
+  {
+    key: PlanFeature.PRINT_PDF_REPORT,
+    labelKey: 'printPdfReport' as const,
+    feature: PlanFeature.PRINT_PDF_REPORT,
+  },
+  {
+    key: PlanFeature.EXCEL_2SHEET_EXPORT,
+    labelKey: 'excelExport' as const,
+    feature: PlanFeature.EXCEL_2SHEET_EXPORT,
+  },
+  {
+    key: PlanFeature.CLONE_CAMPAIGN,
+    labelKey: 'cloneCampaign' as const,
+    feature: PlanFeature.CLONE_CAMPAIGN,
+  },
+  {
+    key: PlanFeature.MULTI_CAMPAIGN_REPORT,
+    labelKey: 'multiCampaignReport' as const,
+    feature: PlanFeature.MULTI_CAMPAIGN_REPORT,
+  },
+  {
+    key: PlanFeature.SUPPORT_247,
+    labelKey: 'support247' as const,
+    feature: PlanFeature.SUPPORT_247,
+  },
+] as const;
+
+function isCapabilityEnabled(
+  tier: SubscriptionPlanTier,
+  feature: PlanFeature | null
+): boolean {
+  if (feature === null) return true;
+  return Boolean(PLAN_CAPABILITIES[tier]?.[feature]) && hasPlanFeature(tier, feature);
+}
+
+export function AdminPlansView({
+  initialPlanConfigs,
+  initialEditingTier,
+}: AdminPlansViewProps) {
   const t = useTranslations('admin.plans');
   const locale = useLocale();
   const router = useRouter();
@@ -33,14 +85,28 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const [editingPlan, setEditingPlan] = useState<PlanConfig | null>(null);
-  const [formName, setFormName] = useState('');
-  const [formPrice, setFormPrice] = useState<number | ''>(0);
-  const [formMaxCampaigns, setFormMaxCampaigns] = useState<number | ''>(2);
-  const [formDescription, setFormDescription] = useState('');
-  const [formFeatures, setFormFeatures] = useState('');
-  const [formIsPopular, setFormIsPopular] = useState(false);
-  const [formIsActive, setFormIsActive] = useState(true);
+  const initialEditingPlan = initialEditingTier
+    ? (initialPlanConfigs.find((p) => p.tier === initialEditingTier) ??
+      PLAN_CONFIGS[initialEditingTier])
+    : null;
+
+  const [editingPlan, setEditingPlan] = useState<PlanConfig | null>(initialEditingPlan);
+  const [formName, setFormName] = useState(initialEditingPlan?.name ?? '');
+  const [formPrice, setFormPrice] = useState<number | ''>(
+    initialEditingPlan ? initialEditingPlan.priceMonthlyVnd : 0
+  );
+  const [formMaxCampaigns, setFormMaxCampaigns] = useState<number | ''>(
+    initialEditingPlan ? initialEditingPlan.maxActiveCampaigns : 2
+  );
+  const [formDescription, setFormDescription] = useState(
+    initialEditingPlan?.description ?? ''
+  );
+  const [formIsPopular, setFormIsPopular] = useState(
+    initialEditingPlan?.isPopular ?? false
+  );
+  const [formIsActive, setFormIsActive] = useState(
+    initialEditingPlan?.isActive ?? true
+  );
   const [formError, setFormError] = useState<string | null>(null);
 
   if (prevInitialPlanConfigs !== initialPlanConfigs) {
@@ -70,7 +136,6 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
     setFormPrice(plan.priceMonthlyVnd);
     setFormMaxCampaigns(plan.maxActiveCampaigns);
     setFormDescription(plan.description);
-    setFormFeatures(plan.features ? plan.features.join('\n') : '');
     setFormIsPopular(plan.isPopular);
     setFormIsActive(plan.isActive);
     setFormError(null);
@@ -94,17 +159,12 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
 
     startTransition(async () => {
       try {
-        const featureLines = formFeatures
-          .split('\n')
-          .map((f) => f.trim())
-          .filter((f) => f.length > 0);
-
         await updateAdminPlanConfigAction(editingPlan.tier, {
           name: formName.trim(),
           priceMonthlyVnd: Number(formPrice),
           maxActiveCampaigns: Number(formMaxCampaigns),
           description: formDescription.trim(),
-          features: featureLines,
+          features: editingPlan.features,
           isPopular: formIsPopular,
           isActive: formIsActive,
         });
@@ -239,6 +299,17 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                       {t('campaignUnit', { count: plan.maxActiveCampaigns })}
                     </dd>
                   </div>
+                  {PLAN_FEATURE_ROWS.filter((row) =>
+                    isCapabilityEnabled(plan.tier, row.feature)
+                  ).map((row) => (
+                    <div key={row.key} className="flex items-center justify-between gap-3 py-2.5">
+                      <dt className="text-[var(--ad-muted)]">{t(row.labelKey)}</dt>
+                      <dd className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--ad-fg)]">
+                        <Check className="size-3.5 text-[var(--ad-fg)]" aria-hidden="true" />
+                        <span>{t('featureIncluded')}</span>
+                      </dd>
+                    </div>
+                  ))}
                 </dl>
 
                 <button
@@ -346,56 +417,21 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                   </td>
                 </tr>
 
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    <span>{t('cloneCampaign')}</span>{' '}
-                    <span className="text-xs font-normal text-[var(--ad-muted)]">{t('planned')}</span>
-                  </td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    <span>{t('presetTemplates')}</span>{' '}
-                    <span className="text-xs font-normal text-[var(--ad-muted)]">{t('planned')}</span>
-                  </td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    <span>{t('exportReports')}</span>{' '}
-                    <span className="text-xs font-normal text-[var(--ad-muted)]">
-                      {t('excelSupported')}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    <span>{t('multiCampaignReport')}</span>{' '}
-                    <span className="text-xs font-normal text-[var(--ad-muted)]">{t('planned')}</span>
-                  </td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                </tr>
-
-                <tr>
-                  <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
-                    {t('support247')}
-                  </td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(false)}</td>
-                  <td className="py-3.5 px-4 border-l border-[var(--ad-border)]">{renderCheckOrDash(true)}</td>
-                </tr>
+                {PLAN_FEATURE_ROWS.map((row) => (
+                  <tr key={row.key}>
+                    <td className="py-3.5 px-5 font-medium text-[var(--ad-fg)] sticky left-0 bg-[var(--ad-surface)] z-10 shadow-[1px_0_0_0_var(--ad-border)]">
+                      {t(row.labelKey)}
+                    </td>
+                    {plans.map((plan) => (
+                      <td
+                        key={plan.tier}
+                        className="py-3.5 px-4 border-l border-[var(--ad-border)]"
+                      >
+                        {renderCheckOrDash(isCapabilityEnabled(plan.tier, row.feature))}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
 
                 {/* Actions Row */}
                 <tr className="border-t border-[var(--ad-border)]">
@@ -507,17 +543,22 @@ export function AdminPlansView({ initialPlanConfigs }: AdminPlansViewProps) {
                 />
               </div>
 
-              <div>
-                <label className="font-medium text-[#2c2c2c] block mb-1.5">
-                  {t('fieldFeatures')}
-                </label>
-                <textarea
-                  rows={4}
-                  value={formFeatures}
-                  onChange={(e) => setFormFeatures(e.target.value)}
-                  className="w-full rounded-xl border border-[#e4e4e7] bg-white p-3.5 font-mono text-xs text-[#2c2c2c] outline-hidden focus:border-[#181818] focus:ring-2 focus:ring-black/10"
-                  placeholder={t('fieldFeaturesPlaceholder')}
-                />
+              <div className="rounded-xl border border-[#e4e4e7] bg-[#fafafa] p-3.5 space-y-2">
+                <div className="font-medium text-[#2c2c2c]">{t('fieldFeatures')}</div>
+                <p className="text-[11px] text-[#6e6e73]">{t('capabilitiesReadOnlyHint')}</p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {PLAN_FEATURE_ROWS.filter((row) =>
+                    isCapabilityEnabled(editingPlan.tier, row.feature)
+                  ).map((row) => (
+                    <span
+                      key={row.key}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#e4e4e7] bg-white px-2.5 py-1 text-[11px] font-medium text-[#2c2c2c]"
+                    >
+                      <Check className="size-3 text-emerald-700" aria-hidden="true" />
+                      <span>{t(row.labelKey)}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
 
               <div className="pt-2 border-t border-[#f0f0f3] space-y-2">

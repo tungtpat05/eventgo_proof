@@ -1,4 +1,10 @@
-import { PLAN_CONFIGS, type PlanConfig } from '@/domain/entities';
+import {
+  PLAN_CAPABILITIES,
+  PLAN_CONFIGS,
+  PlanFeature,
+  hasPlanFeature,
+  type PlanConfig,
+} from '@/domain/entities';
 import { SubscriptionPlanTier } from '@/domain/enums';
 
 export const MARKETING_PLAN_TIERS: readonly SubscriptionPlanTier[] = [
@@ -58,28 +64,25 @@ export function buildMarketingPricingCards(
 ): MarketingPricingCard[] {
   const tierMeta: Record<
     SubscriptionPlanTier,
-    { nameKey: string; descKey: string; ctaKey: string; href: string; includeSupport: boolean }
+    { nameKey: string; descKey: string; ctaKey: string; href: string }
   > = {
     [SubscriptionPlanTier.FREE]: {
       nameKey: 'freePlan',
       descKey: 'freeDesc',
       ctaKey: 'planFreeCta',
       href: '/login',
-      includeSupport: false,
     },
     [SubscriptionPlanTier.STARTER]: {
       nameKey: 'starterPlan',
       descKey: 'starterDesc',
       ctaKey: 'planStarterCta',
       href: '/login?plan=starter',
-      includeSupport: true,
     },
     [SubscriptionPlanTier.PRO]: {
       nameKey: 'proPlan',
       descKey: 'proDesc',
       ctaKey: 'planProCta',
       href: '/login?plan=pro',
-      includeSupport: true,
     },
   };
 
@@ -87,12 +90,27 @@ export function buildMarketingPricingCards(
     const config = planConfigs.find((item) => item.tier === tier) ?? PLAN_CONFIGS[tier];
     const meta = tierMeta[tier];
     const highlighted = Boolean(config.isPopular);
+    const capabilities = PLAN_CAPABILITIES[tier];
     const features = [
       t('featureCampaigns', { count: config.maxActiveCampaigns }),
       t('featurePhotos'),
-      t('featureReports'),
     ];
-    if (meta.includeSupport) {
+    if (
+      capabilities[PlanFeature.PRESET_TEMPLATES] &&
+      hasPlanFeature(tier, PlanFeature.PRINT_PDF_REPORT)
+    ) {
+      features.push(t('featurePresetAndPdf'));
+    }
+    if (
+      hasPlanFeature(tier, PlanFeature.EXCEL_2SHEET_EXPORT) &&
+      hasPlanFeature(tier, PlanFeature.CLONE_CAMPAIGN)
+    ) {
+      features.push(t('featureExcelAndClone'));
+    }
+    if (hasPlanFeature(tier, PlanFeature.MULTI_CAMPAIGN_REPORT)) {
+      features.push(t('featureMultiCampaign'));
+    }
+    if (hasPlanFeature(tier, PlanFeature.SUPPORT_247)) {
       features.push(t('featureSupport'));
     }
 
